@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Dynamic Programming: 2D — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Dynamic Programming: 2D</h1>
+<p>Pattern 22 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Dynamic Programming: 2D',
+story:'Comparing two words, you fill a table: one word down the side, one across. Each box answers the question for the two beginnings so far.',
+idea:'<strong>dp[i][j]</strong> = answer for the first i characters of one and first j of the other. Match: diagonal + 1. No match: best of up or left.',
+clues:['two strings or sequences','grid paths','edit, match, common'],
+demo:'Longest common subsequence of <code>abcde</code> and <code>ace</code>.',
+code:`def lcs(x, y):
+    dp = [[0]*(len(y)+1) for _ in range(len(x)+1)]   #@start
+    for i in range(1, len(x)+1):
+        for j in range(1, len(y)+1):
+            if x[i-1] == y[j-1]:
+                dp[i][j] = dp[i-1][j-1] + 1            #@match
+            else:
+                dp[i][j] = max(dp[i-1][j], dp[i][j-1])   #@miss
+    return dp[-1][-1]                      #@end`,
+trace(s){const x='abcde',y='ace',dp=Array.from({length:6},()=>Array(4).fill(0));const v=(cur,hit=[])=>[G(dp,{cur,hit,rows:['∅',...x],cols:['∅',...y]})];
+s('start','Row 0 and column 0 are zero: nothing matches an empty string.',v());
+for(let i=1;i<=5;i++)for(let j=1;j<=3;j++){const m=x[i-1]===y[j-1];dp[i][j]=m?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);s(m?'match':'miss',`"${x[i-1]}" vs "${y[j-1]}": ${m?'match, diagonal + 1':'no match, best of up and left'} = ${dp[i][j]}.`,v([i,j],m?[[i-1,j-1]]:[[i-1,j],[i,j-1]]),{},['Where does this box look?',['Diagonal','Up and left'],m?0:1]);}
+s('end',`Length of LCS: ${dp[5][3]}.`,v([5,3]));},
+cost:'O(m × n) time and space, reducible to one row.',
+traps:['The table is one bigger than the strings.','<code>[[0]*n]*m</code> copies the same row. Use a comprehension.','Subsequence is not substring.'],
+quiz:[['Minimum edits to turn one word into another.',true,'Classic 2D DP.'],['Longest substring without repeats.',false,'Sliding window.'],['Unique paths in a grid.',true,'dp[r][c] = up + left.'],['Is a string a palindrome?',false,'Two pointers.']],
+recall:[['Meaning of dp[i][j]?','Answer for prefixes of length i and j.'],['On a match?','1 + diagonal.']]};
+const MORE = {brute:['Plain recursion (n/100 each side)',n=>2**(n/50),'Fill the table',n=>(n/100)**2],
+drive:{intro:'Count paths in a grid moving only right or down. Fill the next box.',hint:'Add the box above and the box on the left.',
+init:()=>({g:[[1,1,1,1],[1,'?','?','?'],[1,'?','?','?']],k:0}),view:t=>[G(t.g,{cur:[1+(t.k/3|0),1+t.k%3]})],ask:()=>'Value of the orange box?',
+actions:t=>{const r=1+(t.k/3|0),c=1+t.k%3,x=t.g[r-1][c]+t.g[r][c-1];return [String(x-1),String(x),String(x+2)];},right:()=>1,
+go:t=>{const r=1+(t.k/3|0),c=1+t.k%3;t.g[r][c]=t.g[r-1][c]+t.g[r][c-1];t.k++;return 'Above + left.';},done:t=>t.k>=6?'Paths to the corner: '+t.g[2][3]:''},
+first:{title:'Walkthrough: longest common subsequence',inputs:{x:'abcde',y:'ace'},check:v=>v.x.length>6||v.y.length>6?'Up to 6 characters each.':'',
+trace(s,{x,y}){const dp=Array.from({length:x.length+1},()=>Array(y.length+1).fill(0));const v=(cur,hit=[])=>[G(dp,{cur,hit,rows:['∅',...x],cols:['∅',...y]})];s('start','Row 0 and column 0 are zero.',v());for(let i=1;i<=x.length;i++)for(let j=1;j<=y.length;j++){const m=x[i-1]===y[j-1];dp[i][j]=m?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);s(m?'match':'miss',`"${x[i-1]}" vs "${y[j-1]}": ${dp[i][j]}.`,v([i,j],m?[[i-1,j-1]]:[[i-1,j],[i,j-1]]),{},['Where does this box look?',['Diagonal','Up and left'],m?0:1]);}s('end',`LCS length: ${dp[x.length][y.length]}.`,v([x.length,y.length]));}},
+walks:[
+{title:'Walkthrough: unique paths (easy)',intro:'Ways into a box = from above + from the left.',inputs:{rows:3,cols:4},check:v=>v.rows<2||v.cols<2||v.rows>5||v.cols>6?'rows 2 to 5, cols 2 to 6.':'',
+code:`def paths(m, n):
+    dp = [[1]*n for _ in range(m)]         #@start
+    for r in range(1, m):
+        for c in range(1, n):
+            dp[r][c] = dp[r-1][c] + dp[r][c-1]   #@add
+    return dp[-1][-1]                      #@end`,
+trace(s,{rows,cols}){const dp=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>r&&c?'·':1));const v=(cur,hit)=>[G(dp,{cur,hit})];s('start','Edges have exactly one path.',v());for(let r=1;r<rows;r++)for(let c=1;c<cols;c++){const x=dp[r-1][c]+dp[r][c-1];dp[r][c]=x;s('add',`${dp[r-1][c]} + ${dp[r][c-1]} = ${x}.`,v([r,c],[[r-1,c],[r,c-1]]),{},['Value here?',[`${x}`,`${x+1}`],0]);}s('end',`Paths: ${dp[rows-1][cols-1]}.`,v([rows-1,cols-1]));}},
+{title:'Walkthrough: distinct subsequences (hard)',intro:'How many ways does <code>t</code> appear inside <code>s</code>? On a match you may use the letter, or not.',inputs:{s:'babgbag',t:'bag'},check:v=>v.s.length>8||v.t.length>4?'s up to 8, t up to 4.':'',
+code:`def count(s, t):
+    dp = [[1] + [0]*len(t) for _ in range(len(s)+1)]   #@start
+    for i in range(1, len(s)+1):
+        for j in range(1, len(t)+1):
+            dp[i][j] = dp[i-1][j]          #@skip
+            if s[i-1] == t[j-1]:
+                dp[i][j] += dp[i-1][j-1]   #@use
+    return dp[-1][-1]                      #@end`,
+trace(s,{s:a,t}){const dp=Array.from({length:a.length+1},()=>[1,...Array(t.length).fill(0)]);const v=(cur,hit)=>[G(dp,{cur,hit,rows:['∅',...a],cols:['∅',...t]})];s('start','The empty target can be made in 1 way.',v());for(let i=1;i<=a.length;i++)for(let j=1;j<=t.length;j++){const m=a[i-1]===t[j-1];dp[i][j]=dp[i-1][j]+(m?dp[i-1][j-1]:0);s(m?'use':'skip',m?`"${a[i-1]}" matches: skip ${dp[i-1][j]} + use ${dp[i-1][j-1]}.`:`No match: carry ${dp[i][j]} down.`,v([i,j],m?[[i-1,j],[i-1,j-1]]:[[i-1,j]]),{},['How many boxes feed this one?',['Two','One'],m?0:1]);}s('end',`Ways: ${dp[a.length][t.length]}.`,v([a.length,t.length]));}}]};
+mount(LESSON, [{"level": "Easy", "title": "Unique Paths", "statement": "<p>A robot is located at the top-left corner of an <code>m x n<\/code> grid. The robot can only move either <strong>down<\/strong> or <strong>right<\/strong> at any point in time. The robot is trying to reach the bottom-right corner of the grid.<\/p><p>Given the two integers <code>m<\/code> and <code>n<\/code>, return the number of possible unique paths that the robot can take to reach the bottom-right corner.<\/p>", "examples": "<h3>Examples<\/h3><div class=\"li\" style=\"margin-left:0px\">1. Input: <code>m = 3, n = 7<\/code> -&gt; Output: <code>28<\/code><\/div><p>Explanation: There are 28 distinct sequences of \"down\"/\"right\" moves that take the robot from (0,0) to (2,6).<\/p><div class=\"li\" style=\"margin-left:0px\">2. Input: <code>m = 3, n = 2<\/code> -&gt; Output: <code>3<\/code><\/div><p>Explanation: The three paths are: Right,Down,Down; Down,Right,Down; Down,Down,Right.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= m, n &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The answer is guaranteed to fit in a 32-bit integer.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: From every cell, recursively try moving right and moving down, and count how many of those recursive calls reach the bottom-right corner. This is a binary recursion tree of depth up to <code>m+n-2<\/code>, giving exponential time <code>O(2^(m+n))<\/code> in the worst case, because the same sub-grid (same cell) is reached via many different paths and gets recomputed every time.<\/p><p><strong>What's inefficient<\/strong>: The number of ways to reach cell <code>(i, j)<\/code> only depends on <code>(i, j)<\/code> itself, not on the path taken to get there \u2014 yet brute force recomputes it from scratch for every path that passes through it. This is the classic sign of overlapping subproblems.<\/p><p><strong>Insight<\/strong>: Define <code>dp[i][j]<\/code> = number of unique paths from the start <code>(0,0)<\/code> to cell <code>(i, j)<\/code>. Since the robot can only arrive at <code>(i, j)<\/code> from directly above <code>(i-1, j)<\/code> or directly to the left <code>(i, j-1)<\/code>, we get:<\/p><pre><span>dp[i][j] = dp[i-1][j] + dp[i][j-1]<\/span><\/pre><p>This is the canonical 2D-grid DP: build the table row by row (or column by column), reusing previously computed cells instead of re-deriving them.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Create a 2D table <code>dp<\/code> of size <code>m x n<\/code>, where <code>dp[i][j]<\/code> = number of unique paths from <code>(0,0)<\/code> to <code>(i,j)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Base case: the entire first row and first column are all <code>1<\/code> \u2014 there's exactly one way to reach any cell in the top row (keep moving right) or the leftmost column (keep moving down).<\/div><div class=\"li\" style=\"margin-left:0px\">3. For every other cell <code>(i, j)<\/code> with <code>i &gt;= 1<\/code> and <code>j &gt;= 1<\/code>:<\/div><p><code>dp[i][j] = dp[i-1][j] + dp[i][j-1]<\/code><\/p><div class=\"li\" style=\"margin-left:0px\">4. Fill the table in row-major order (so that <code>dp[i-1][j]<\/code> and <code>dp[i][j-1]<\/code> are always already computed).<\/div><div class=\"li\" style=\"margin-left:0px\">5. Return <code>dp[m-1][n-1]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. (Space optimization) Since row <code>i<\/code> only depends on row <code>i-1<\/code> and the current row being built left-to-right, a single 1D array of length <code>n<\/code> can be reused across rows.<\/div>", "solution": "<pre><span>def unique_paths(m: int, n: int) -&gt; int:<\/span><span>    # dp[j] will represent dp[current_row][j], reused across rows to save space.<\/span><span>    dp = [1] * n  # first row: exactly one way to reach every cell (all rights)<\/span><span><\/span><span>    for i in range(1, m):<\/span><span>        for j in range(1, n):<\/span><span>            # dp[j] currently holds dp[i-1][j] (value from previous row)<\/span><span>            # dp[j-1] already holds dp[i][j-1] (value from current row, just updated)<\/span><span>            dp[j] = dp[j] + dp[j - 1]<\/span><span>        # dp[0] stays 1 for every row (only one way: straight down)<\/span><span><\/span><span>    return dp[n - 1]<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(unique_paths(3, 7))  # Expected: 28<\/span><span>    print(unique_paths(3, 2))  # Expected: 3<\/span><span>    print(unique_paths(3, 3))  # Expected: 6 (matches dry run)<\/span><\/pre>", "dry": "<p>Example: <code>m = 3, n = 3<\/code> (a 3x3 grid).<\/p><p>Initialize <code>dp<\/code> as a 3x3 table, first row and first column set to 1:<\/p><pre><span>dp = [ [1, 1, 1],<\/span><span>       [1, ?, ?],<\/span><span>       [1, ?, ?] ]<\/span><\/pre><p>Fill <code>dp[1][1]<\/code>: <code>dp[0][1] + dp[1][0] = 1 + 1 = 2<\/code><\/p><p>Fill <code>dp[1][2]<\/code>: <code>dp[0][2] + dp[1][1] = 1 + 2 = 3<\/code><\/p><p>Fill <code>dp[2][1]<\/code>: <code>dp[1][1] + dp[2][0] = 2 + 1 = 3<\/code><\/p><p>Fill <code>dp[2][2]<\/code>: <code>dp[1][2] + dp[2][1] = 3 + 3 = 6<\/code><\/p><p>Final table:<\/p><pre><span>dp = [ [1, 1, 1],<\/span><span>       [1, 2, 3],<\/span><span>       [1, 3, 6] ]<\/span><\/pre><p>Answer: <code>dp[2][2] = 6<\/code>. (Matches the known result for a 3x3 grid.)<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(m * n) \u2014 each cell is computed exactly once.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) with the rolling 1D array optimization (O(m*n) if using the full 2D table).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This is the simplest possible instance of 2D grid DP: <code>dp[i][j] = dp[i-1][j] + dp[i][j-1]<\/code>, with the first row/column as base cases of all 1s.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting to initialize the first row and column to 1 (they have exactly one path each, not 0).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The 2D table can almost always be compressed to a 1D rolling array when each cell only depends on the row above and the current row \u2014 a very common space optimization for grid DP.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Unique Paths II<\/strong> (LeetCode #63, adds obstacles that block cells \u2014 <code>dp[i][j] = 0<\/code> if there's an obstacle) and <strong>Minimum Path Sum<\/strong> (LeetCode #64, same grid-traversal shape but minimizes a sum instead of counting paths).<\/div>"}, {"level": "Medium", "title": "Longest Common Subsequence", "statement": "<p>Given two strings <code>text1<\/code> and <code>text2<\/code>, return the length of their longest common subsequence. If there is no common subsequence, return <code>0<\/code>.<\/p><p>A <strong>subsequence<\/strong> of a string is a new string generated from the original string with some characters (can be none) deleted without changing the relative order of the remaining characters.<\/p><p>For example, <code>\"ace\"<\/code> is a subsequence of <code>\"abcde\"<\/code>.<\/p><p>A <strong>common subsequence<\/strong> of two strings is a subsequence that is common to both strings.<\/p>", "examples": "<h3>Examples<\/h3><div class=\"li\" style=\"margin-left:0px\">1. Input: <code>text1 = \"abcde\", text2 = \"ace\"<\/code> -&gt; Output: <code>3<\/code><\/div><p>Explanation: The longest common subsequence is <code>\"ace\"<\/code>, which has length 3.<\/p><div class=\"li\" style=\"margin-left:0px\">2. Input: <code>text1 = \"abc\", text2 = \"abc\"<\/code> -&gt; Output: <code>3<\/code><\/div><p>Explanation: The longest common subsequence is <code>\"abc\"<\/code>, which has length 3 (the whole string).<\/p><div class=\"li\" style=\"margin-left:0px\">3. Input: <code>text1 = \"abc\", text2 = \"def\"<\/code> -&gt; Output: <code>0<\/code><\/div><p>Explanation: There is no common subsequence between the two strings.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= text1.length, text2.length &lt;= 1000<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>text1<\/code> and <code>text2<\/code> consist of only lowercase English characters.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: For each pair of positions <code>(i, j)<\/code> in <code>text1<\/code> and <code>text2<\/code>, we could try every possible way of choosing/skipping characters \u2014 this is naturally expressed as a recursion: either the two current characters match (and we recurse on both strings shortened by one) or they don't (and we try skipping a character from either string). Without memoization this branches into up to <code>2^(m+n)<\/code> calls, since the same <code>(i, j)<\/code> state is revisited by many different decision paths.<\/p><p><strong>What's inefficient<\/strong>: The recursion <code>lcs(i, j)<\/code> \u2014 \"the LCS length of <code>text1[i:]<\/code> and <code>text2[j:]<\/code>\" \u2014 depends only on the pair <code>(i, j)<\/code>, not on how we arrived there. Yet brute force recomputes the same <code>(i, j)<\/code> state repeatedly. Classic overlapping-subproblems + optimal-substructure signature -&gt; DP.<\/p><p><strong>Insight<\/strong>: Since we have <strong>two sequences<\/strong> being compared index-by-index, we use a 2D DP table indexed by one position in each string. Define:<\/p><p><code>dp[i][j]<\/code> = length of the longest common subsequence of <code>text1[0:i]<\/code> and <code>text2[0:j]<\/code> (the first <code>i<\/code> characters of <code>text1<\/code> and first <code>j<\/code> characters of <code>text2<\/code>).<\/p><p>If the characters <code>text1[i-1]<\/code> and <code>text2[j-1]<\/code> match, they can both be part of the LCS, so we extend the LCS found without those two characters: <code>dp[i][j] = dp[i-1][j-1] + 1<\/code>. If they don't match, the best LCS either drops the last character of <code>text1<\/code> or the last character of <code>text2<\/code> (whichever gives a longer result): <code>dp[i][j] = max(dp[i-1][j], dp[i][j-1])<\/code>.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Let <code>m = len(text1)<\/code>, <code>n = len(text2)<\/code>. Create a <code>(m+1) x (n+1)<\/code> table <code>dp<\/code>, where <code>dp[i][j]<\/code> represents the LCS length using the first <code>i<\/code> characters of <code>text1<\/code> and the first <code>j<\/code> characters of <code>text2<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Base case: <code>dp[0][j] = 0<\/code> for all <code>j<\/code>, and <code>dp[i][0] = 0<\/code> for all <code>i<\/code> (an empty prefix has LCS length 0 with anything).<\/div><div class=\"li\" style=\"margin-left:0px\">3. For <code>i<\/code> from <code>1<\/code> to <code>m<\/code>, and for <code>j<\/code> from <code>1<\/code> to <code>n<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 If <code>text1[i-1] == text2[j-1]<\/code>: <code>dp[i][j] = dp[i-1][j-1] + 1<\/code><\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Else: <code>dp[i][j] = max(dp[i-1][j], dp[i][j-1])<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">4. The answer is <code>dp[m][n]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. (Space optimization) Since row <code>i<\/code> only depends on row <code>i-1<\/code> (and the current row being filled left to right), the table can be compressed to two 1D rows of length <code>n+1<\/code>.<\/div>", "solution": "<pre><span>def longest_common_subsequence(text1: str, text2: str) -&gt; int:<\/span><span>    m, n = len(text1), len(text2)<\/span><span>    # dp[i][j] = LCS length of text1[:i] and text2[:j]<\/span><span>    dp = [[0] * (n + 1) for _ in range(m + 1)]<\/span><span><\/span><span>    for i in range(1, m + 1):<\/span><span>        for j in range(1, n + 1):<\/span><span>            if text1[i - 1] == text2[j - 1]:<\/span><span>                dp[i][j] = dp[i - 1][j - 1] + 1<\/span><span>            else:<\/span><span>                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])<\/span><span><\/span><span>    return dp[m][n]<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(longest_common_subsequence(\"abcde\", \"ace\"))  # Expected: 3<\/span><span>    print(longest_common_subsequence(\"abc\", \"abc\"))    # Expected: 3<\/span><span>    print(longest_common_subsequence(\"abc\", \"def\"))    # Expected: 0<\/span><\/pre>", "dry": "<p>Example: <code>text1 = \"abcde\"<\/code>, <code>text2 = \"ace\"<\/code> (<code>m = 5<\/code>, <code>n = 3<\/code>). Expected output: <code>3<\/code>.<\/p><p>Build a <code>(6 x 4)<\/code> table, rows indexed 0..5 for <code>text1 = a b c d e<\/code>, columns indexed 0..3 for <code>text2 = a c e<\/code>. Row 0 and column 0 are all zero.<\/p><pre><span>        \"\"  a  c  e<\/span><span>    \"\"   0  0  0  0<\/span><span>    a    0  1  1  1<\/span><span>    b    0  1  1  1<\/span><span>    c    0  1  2  2<\/span><span>    d    0  1  2  2<\/span><span>    e    0  1  2  3<\/span><\/pre><p>Trace key cells:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>dp[1][1]<\/code> (text1[0]='a', text2[0]='a') -&gt; match -&gt; <code>dp[0][0] + 1 = 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>dp[1][2]<\/code> (text1[0]='a', text2[1]='c') -&gt; no match -&gt; <code>max(dp[0][2], dp[1][1]) = max(0, 1) = 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>dp[3][2]<\/code> (text1[2]='c', text2[1]='c') -&gt; match -&gt; <code>dp[2][1] + 1 = 1 + 1 = 2<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>dp[5][3]<\/code> (text1[4]='e', text2[2]='e') -&gt; match -&gt; <code>dp[4][2] + 1 = 2 + 1 = 3<\/code>.<\/div><p>Final answer: <code>dp[5][3] = 3<\/code>, matching the expected LCS <code>\"ace\"<\/code>.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(m * n) \u2014 one pass filling every cell of the table once.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(m * n) for the full table, reducible to O(min(m, n)) with the rolling-row optimization.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This is the archetypal \"two sequences\" 2D DP: <code>dp[i][j]<\/code> depends on <code>dp[i-1][j-1]<\/code>, <code>dp[i-1][j]<\/code>, <code>dp[i][j-1]<\/code> \u2014 the three neighbors forming an \"L\" shape above/left of the current cell.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: off-by-one errors between the DP table indices (<code>1<\/code>-based, representing prefix lengths) and the string indices (<code>0<\/code>-based, so <code>text1[i-1]<\/code> not <code>text1[i]<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Many string-comparison DP problems (Edit Distance, Distinct Subsequences, Interleaving String) reuse this exact table shape with a different recurrence at each cell.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Edit Distance<\/strong> (LeetCode #72, same table shape but recurrence models insert/delete/replace operations) and <strong>Longest Common Substring<\/strong> (a variant requiring contiguity, where a mismatch resets <code>dp[i][j]<\/code> to 0 instead of taking a max).<\/div>"}, {"level": "Hard", "title": "Distinct Subsequences", "statement": "<p>Given two strings <code>s<\/code> and <code>t<\/code>, return the number of distinct subsequences of <code>s<\/code> which equal <code>t<\/code>.<\/p><p>The test cases are generated so that the answer fits in a 32-bit integer.<\/p><p>A subsequence of a string is a new string formed from the original string by deleting some (can be none) of the characters without disturbing the relative positions of the remaining characters (i.e., <code>\"ACE\"<\/code> is a subsequence of <code>\"ABCDE\"<\/code> while <code>\"AEC\"<\/code> is not).<\/p>", "examples": "<h3>Examples<\/h3><div class=\"li\" style=\"margin-left:0px\">1. Input: <code>s = \"rabbbit\", t = \"rabbit\"<\/code> -&gt; Output: <code>3<\/code><\/div><p>Explanation: There are 3 ways to remove characters from <code>s<\/code> (removing exactly one of the three <code>b<\/code>'s in <code>\"rabbbit\"<\/code>, keeping two) so that the remaining string equals <code>\"rabbit\"<\/code>: <code>ra**b**b_bit -&gt; rabbit<\/code> picking b's at different positions gives 3 distinct index-choices, all producing <code>\"rabbit\"<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">2. Input: <code>s = \"babgbag\", t = \"bag\"<\/code> -&gt; Output: <code>5<\/code><\/div><p>Explanation: There are 5 distinct index-subsequences of <code>s<\/code> that spell out <code>\"bag\"<\/code>.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= s.length, t.length &lt;= 1000<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>s<\/code> and <code>t<\/code> consist of English letters.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Recursively decide, for each character of <code>s<\/code>, whether to \"use\" it to match the current character of <code>t<\/code> or skip it, backtracking over all <code>2^|s|<\/code> subsets of <code>s<\/code> and checking whether each equals <code>t<\/code>. This is astronomically slow and also re-derives the same <code>(i, j)<\/code> \u2014 \"how many ways to match <code>t[j:]<\/code> using <code>s[i:]<\/code>\" \u2014 state over and over.<\/p><p><strong>What's inefficient<\/strong>: The sub-problem \"number of ways to form <code>t[j:]<\/code> from <code>s[i:]<\/code>\" depends only on the pair of remaining suffixes <code>(i, j)<\/code>, never on the specific characters already consumed. Since <code>s<\/code> and <code>t<\/code> are the two sequences being compared position by position, this is exactly the shape of a two-sequence 2D DP problem \u2014 but unlike LCS (which takes a <code>max<\/code>), here we need to <strong>sum<\/strong> over choices, because we're counting distinct ways, not just checking feasibility or optimizing one quantity.<\/p><p><strong>Insight \u2014 the state<\/strong>: Define <code>dp[i][j]<\/code> = number of distinct subsequences of <code>s[0:i]<\/code> (the first <code>i<\/code> characters of <code>s<\/code>) that equal <code>t[0:j]<\/code> (the first <code>j<\/code> characters of <code>t<\/code>).<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 If <code>s[i-1] == t[j-1]<\/code>, the last character of <code>s<\/code>'s prefix can either be <strong>used<\/strong> to match the last character of <code>t<\/code>'s prefix (contributing <code>dp[i-1][j-1]<\/code> ways), or <strong>ignored<\/strong> entirely (contributing <code>dp[i-1][j]<\/code> ways, i.e., still trying to match all of <code>t[0:j]<\/code> using only <code>s[0:i-1]<\/code>). Both are valid, so we <strong>add<\/strong> them: <code>dp[i][j] = dp[i-1][j-1] + dp[i-1][j]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 If <code>s[i-1] != t[j-1]<\/code>, we cannot use <code>s[i-1]<\/code> to match <code>t[j-1]<\/code>, so the only option is to ignore it: <code>dp[i][j] = dp[i-1][j]<\/code>.<\/div><p>This \"hard\" twist relative to standard 2D grid/two-sequence DP (like LCS) is that the recurrence <strong>counts<\/strong> (sums branches) rather than optimizes (takes max/min), and the base case <code>dp[i][0] = 1<\/code> (there is exactly one way to form the empty string \u2014 delete everything) is easy to get wrong.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Let <code>m = len(s)<\/code>, <code>n = len(t)<\/code>. If <code>n &gt; m<\/code>, the answer is immediately <code>0<\/code> (can't form a longer string as a subsequence of a shorter one) \u2014 optional early exit, the DP handles it correctly anyway.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Create a <code>(m+1) x (n+1)<\/code> table <code>dp<\/code> where <code>dp[i][j]<\/code> = number of ways <code>s[0:i]<\/code> produces <code>t[0:j]<\/code> as a subsequence.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Base cases:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <code>dp[i][0] = 1<\/code> for all <code>i<\/code> from <code>0<\/code> to <code>m<\/code> (the empty target string can always be formed exactly one way \u2014 by deleting everything).<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <code>dp[0][j] = 0<\/code> for all <code>j<\/code> from <code>1<\/code> to <code>n<\/code> (a non-empty target can never be formed from an empty source).<\/div><div class=\"li\" style=\"margin-left:0px\">4. Fill the table for <code>i<\/code> from <code>1<\/code> to <code>m<\/code>, <code>j<\/code> from <code>1<\/code> to <code>n<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 If <code>s[i-1] == t[j-1]<\/code>: <code>dp[i][j] = dp[i-1][j-1] + dp[i-1][j]<\/code><\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Else: <code>dp[i][j] = dp[i-1][j]<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">5. Return <code>dp[m][n]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. (Space optimization) Since row <code>i<\/code> only depends on row <code>i-1<\/code>, roll the table down to a single 1D array of length <code>n+1<\/code>, iterating <code>j<\/code> from high to low within each row so <code>dp[j-1]<\/code> (needed as the *old*, row-<code>i-1<\/code> value) isn't overwritten before use \u2014 this mirrors the 0/1 knapsack \"iterate backwards\" trick.<\/div>", "solution": "<pre><span>def num_distinct(s: str, t: str) -&gt; int:<\/span><span>    m, n = len(s), len(t)<\/span><span>    if n &gt; m:<\/span><span>        return 0<\/span><span><\/span><span>    # dp[i][j] = number of ways s[:i] forms t[:j] as a subsequence<\/span><span>    dp = [[0] * (n + 1) for _ in range(m + 1)]<\/span><span>    for i in range(m + 1):<\/span><span>        dp[i][0] = 1  # empty target: exactly one way (delete everything)<\/span><span><\/span><span>    for i in range(1, m + 1):<\/span><span>        for j in range(1, n + 1):<\/span><span>            if s[i - 1] == t[j - 1]:<\/span><span>                dp[i][j] = dp[i - 1][j - 1] + dp[i - 1][j]<\/span><span>            else:<\/span><span>                dp[i][j] = dp[i - 1][j]<\/span><span><\/span><span>    return dp[m][n]<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(num_distinct(\"rabbbit\", \"rabbit\"))  # Expected: 3<\/span><span>    print(num_distinct(\"babgbag\", \"bag\"))     # Expected: 5<\/span><\/pre>", "dry": "<p>Example: <code>s = \"rabbbit\"<\/code>, <code>t = \"rabbit\"<\/code> (<code>m = 7<\/code>, <code>n = 6<\/code>). Expected output: <code>3<\/code>.<\/p><p>Index <code>s<\/code>: r(1) a(2) b(3) b(4) b(5) i(6) t(7)<\/p><p>Index <code>t<\/code>: r(1) a(2) b(3) b(4) i(5) t(6)<\/p><p>Row 0 (<code>i=0<\/code>): <code>[1, 0, 0, 0, 0, 0, 0]<\/code> (dp[0][0]=1, rest 0).<\/p><p>Build row by row (columns j=0..6 correspond to t-prefixes \"\", r, ra, rab, rabb, rabbi, rabbit):<\/p><pre><span>i=0 (\"\")     : 1 0 0 0 0 0 0<\/span><span>i=1 (\"r\")    : 1 1 0 0 0 0 0<\/span><span>i=2 (\"ra\")   : 1 1 1 0 0 0 0<\/span><span>i=3 (\"rab\")  : 1 1 1 1 0 0 0<\/span><span>i=4 (\"rabb\") : 1 1 1 2 1 0 0<\/span><span>i=5 (\"rabbb\"): 1 1 1 3 3 0 0<\/span><span>i=6 (\"rabbbi\"):1 1 1 3 3 3 0<\/span><span>i=7 (\"rabbbit\"):1 1 1 3 3 3 3<\/span><\/pre><p>Key transitions:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Row <code>i=4<\/code> (\"rabb\"), <code>s[3]='b'<\/code> matches <code>t[3]='b'<\/code> (j=4, \"rabb\"): <code>dp[4][4] = dp[3][3] + dp[3][4] = 1 + 0 = 1<\/code>. Also <code>dp[4][3]<\/code>(\"rab\") : <code>s[3]='b'<\/code> matches <code>t[2]='b'<\/code>(j=3): <code>dp[4][3] = dp[3][2] + dp[3][3] = 1+1=2<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Row <code>i=5<\/code> (\"rabbb\"), <code>s[4]='b'<\/code> matches <code>t[3]='b'<\/code>(j=4): <code>dp[5][4] = dp[4][3] + dp[4][4] = 2 + 1 = 3<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Row <code>i=6<\/code> (\"rabbbi\"), <code>s[5]='i'<\/code> matches <code>t[4]='i'<\/code>(j=5): <code>dp[6][5] = dp[5][4] + dp[5][5] = 3 + 0 = 3<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Row <code>i=7<\/code> (\"rabbbit\"), <code>s[6]='t'<\/code> matches <code>t[5]='t'<\/code>(j=6): <code>dp[7][6] = dp[6][5] + dp[6][6] = 3 + 0 = 3<\/code>.<\/div><p>Final answer: <code>dp[7][6] = 3<\/code>, matching the expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(m * n) \u2014 every cell of the table is computed exactly once with O(1) work.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(m * n) for the full table; reducible to O(n) with a rolling 1D array (iterating <code>j<\/code> from <code>n<\/code> down to <code>1<\/code> per row).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The key generalization from LCS-style problems: when a problem asks \"how many ways\" instead of \"what's the best/longest\", the recurrence <strong>sums<\/strong> the branches (<code>dp[i-1][j-1] + dp[i-1][j]<\/code>) instead of taking <code>max<\/code>/<code>min<\/code> \u2014 same table shape, different combination operator.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: setting <code>dp[0][j] = 1<\/code> for all <code>j<\/code> (copying the \"one way to reach empty\" base case to the wrong axis) \u2014 only <code>dp[i][0]<\/code> should be 1; <code>dp[0][j&gt;0]<\/code> must be 0.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Watch for integer overflow in other languages (not an issue in Python, but the LeetCode constraints call it out because the count can grow combinatorially large).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Interleaving String<\/strong> (LeetCode #97, two-sequence 2D DP with a boolean \"can we build this interleaving\" recurrence) and <strong>Edit Distance<\/strong> (LeetCode #72, same table shape, minimizing operation count instead of counting subsequences).<\/div>"}], "22_dp_2d-done", MORE);
+</script>
+</body>
+</html>

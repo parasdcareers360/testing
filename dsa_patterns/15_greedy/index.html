@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Greedy — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Greedy</h1>
+<p>Pattern 15 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Greedy',
+story:'Crossing a river on stepping stones: you only keep track of the farthest stone you can reach so far.',
+idea:'Make the <strong>best local choice</strong> and never undo it. Use it only when you can argue the local choice never hurts.',
+clues:['minimum or maximum count','can you reach','a natural order (earliest end, cheapest)'],
+demo:'Jump Game: can you reach the end of <code>[2,3,1,1,4]</code>?',
+code:`def can_jump(a):
+    reach = 0                              #@start
+    for i, x in enumerate(a):
+        if i > reach: return False         #@stuck
+        reach = max(reach, i + x)          #@grow
+    return True                            #@end`,
+trace(s){const a=[2,3,1,1,4];let reach=0;const v=i=>[A(a,{p:{i},hit:a.map((_,k)=>k).filter(k=>k<=reach)})];
+s('start','We can reach index 0.',v(-1),{reach});
+a.forEach((x,i)=>{const n=Math.max(reach,i+x),grew=n>reach;reach=n;s('grow',`From index ${i} you can jump up to ${i+x}. Farthest reach: ${reach}.`,v(i),{reach},['Does the farthest reach grow here?',['Yes','No'],grew?0:1]);});
+s('end','The end is inside our reach: True.',v(-1),{reach});},
+cost:'O(n) time, O(1) space (O(n log n) if sorting first).',
+traps:['Greedy is not always right: coins [1,3,4] for 6 breaks it.','For interval scheduling sort by END.'],
+quiz:[['Most non-overlapping meetings.',true,'Earliest end first.'],['Fewest coins with arbitrary values.',false,'DP.'],['Can a car complete the gas circuit?',true,'Gas Station greedy.'],['0/1 knapsack.',false,'DP.']],
+recall:[['How to justify greedy?','Exchange argument: swapping in the greedy choice never makes things worse.'],['When to doubt it?','When an early choice can block a better later one.']]};
+const MORE = {brute:['Try every combination of choices (n/100 items)',n=>2**(n/100),'One greedy pass',n=>n/100],
+drive:{intro:'Attend as many meetings as possible. They are sorted by <strong>end time</strong>.',hint:'Take it only if it starts after your last one ended.',
+init:()=>({x:[[1,3],[2,4],[3,5],[0,6],[5,7],[6,9]],i:0,took:[]}),view:t=>[I(t.x,{cur:t.i,hit:t.took,max:9})],ask:t=>`Meeting [${t.x[t.i]}]. You are busy until ${t.took.length?t.x[t.took.at(-1)][1]:0}.`,actions:()=>['Take it','Skip it'],
+right:t=>t.x[t.i][0]>=(t.took.length?t.x[t.took.at(-1)][1]:0)?0:1,go:t=>{const ok=t.x[t.i][0]>=(t.took.length?t.x[t.took.at(-1)][1]:0);if(ok)t.took.push(t.i);t.i++;return ok?'Booked.':'Skipped.';},done:t=>t.i>=t.x.length?'Meetings attended: '+t.took.length:''},
+first:{title:'Walkthrough: jump game',inputs:{nums:[2,3,1,1,4]},check:v=>v.nums.some(x=>x<0)?'Jumps cannot be negative.':'',
+trace(s,{nums:a}){let reach=0;const v=i=>[A(a,{p:{i},hit:a.map((_,k)=>k).filter(k=>k<=reach)})];s('start','Index 0 is reachable.',v(-1),{reach});for(let i=0;i<a.length;i++){if(i>reach){s('stuck',`Index ${i} is beyond reach: False.`,v(i),{reach});return;}const n=Math.max(reach,i+a[i]),g=n>reach;reach=n;s('grow',`Farthest reach: ${reach}.`,v(i),{reach},['Does the reach grow here?',['Yes','No'],g?0:1]);}s('end','True.',v(-1),{reach});}},
+walks:[
+{title:'Walkthrough: gas station (medium)',intro:'If the tank goes negative, no station in that stretch can be the start.',inputs:{gas:[1,2,3,4,5],cost:[3,4,5,1,2]},check:v=>v.gas.length!==v.cost.length?'gas and cost need the same length.':'',
+code:`def start_station(gas, cost):
+    if sum(gas) < sum(cost): return -1     #@total
+    tank = start = 0
+    for i in range(len(gas)):
+        tank += gas[i] - cost[i]           #@drive
+        if tank < 0:
+            start, tank = i + 1, 0         #@reset
+    return start                           #@end`,
+trace(s,{gas,cost}){const n=gas.length,d=gas.map((g,i)=>g-cost[i]);let tank=0,start=0;const v=i=>[A(gas,{p:{i}}),A(cost),A(d,{p:{start:start<n?start:-1}})];const tot=d.reduce((a,b)=>a+b,0);
+s('total',`Total gas − cost = ${tot}.`,v(-1));if(tot<0){s('total','Not enough gas overall: -1.',v(-1));return;}for(let i=0;i<n;i++){tank+=d[i];s('drive',`Net at station ${i}: ${d[i]}. Tank ${tank}.`,v(i),{tank});if(tank<0){start=i+1;tank=0;s('reset',`Stranded. Try starting at ${start}.`,v(i),{tank},['Tank went negative. New start?',['The next station','One station after the old start'],0]);}}s('end',`Start at station ${start}.`,v(-1));}},
+{title:'Walkthrough: candy (hard)',intro:'Two passes: satisfy the left neighbour, then the right neighbour.',inputs:{ratings:[1,3,4,5,2,1]},
+code:`def candy(r):
+    c = [1] * len(r)                       #@start
+    for i in range(1, len(r)):
+        if r[i] > r[i-1]: c[i] = c[i-1] + 1          #@lr
+    for i in range(len(r)-2, -1, -1):
+        if r[i] > r[i+1]: c[i] = max(c[i], c[i+1]+1) #@rl
+    return sum(c)                          #@end`,
+trace(s,{ratings:r}){const c=r.map(()=>1);const v=i=>[A(r,{p:{i}}),A(c,{p:{i}})];s('start','Everyone gets 1 candy.',v(-1));for(let i=1;i<r.length;i++){const up=r[i]>r[i-1];if(up)c[i]=c[i-1]+1;s('lr',up?`Higher than the left: ${c[i]}.`:'Not higher than the left.',v(i),{},[`Rating ${r[i]} after ${r[i-1]}. More candy than the left?`,['Yes','No'],up?0:1]);}
+for(let i=r.length-2;i>=0;i--)if(r[i]>r[i+1]){const was=c[i],n=Math.max(was,c[i+1]+1);c[i]=n;s('rl',`Higher than the right: ${n}.`,v(i),{},[`Has ${was}, right neighbour has ${c[i+1]}. New value?`,[`${n}`,`${n+1}`],0]);}s('end',`Total: ${c.reduce((a,b)=>a+b,0)} candies.`,v(-1));}}]};
+mount(LESSON, [{"level": "Easy", "title": "Jump Game", "statement": "<p>You are given an integer array <code>nums<\/code>. You start at index <code>0<\/code>. Each element <code>nums[i]<\/code> represents the maximum number of steps you are allowed to jump forward from index <code>i<\/code> (you may jump anywhere from <code>1<\/code> up to <code>nums[i]<\/code> steps forward, or choose to jump fewer steps \u2014 you are not required to use the maximum).<\/p><p>Return <code>true<\/code> if you can reach the last index of the array, or <code>false<\/code> otherwise.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>nums = [2, 3, 1, 1, 4]<\/code><\/p><p>Output: <code>true<\/code><\/p><p>Explanation: Jump 1 step from index 0 to index 1, then 3 steps to the last index (index 4).<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>nums = [3, 2, 1, 0, 4]<\/code><\/p><p>Output: <code>false<\/code><\/p><p>Explanation: No matter which jumps you make earlier, you will always land on index 3, whose value is 0, which permanently strands you there \u2014 index 4 becomes unreachable.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= nums[i] &lt;= 10^5<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: From index 0, try every possible jump length (recursively try all reachable next indices), and check if any sequence of choices reaches the last index. This is a backtracking/DFS search with branching factor up to <code>nums[i]<\/code> at each step, giving exponential O(2^n)-ish worst-case time \u2014 massively overkill for a question that's ultimately just \"yes or no, reachable\".<\/p><p><strong>What's inefficient<\/strong>: The brute force explores many different *paths* to the same index, redoing work. But we don't actually care *how* we get to an index \u2014 we only care about *the furthest index reachable so far*. Once we know the furthest reachable position after considering the first <code>i<\/code> elements, all specific path choices that achieve that same reach are equivalent for the purposes of answering the yes/no question.<\/p><p><strong>The insight (Greedy)<\/strong>: Scan through the array once, left to right, maintaining a single number: <code>max_reach<\/code>, the furthest index we know we can reach using any combination of jumps from index 0 through the current index. At each index <code>i<\/code>, if <code>i &gt; max_reach<\/code>, we've hit a gap we can never cross (nothing before <code>i<\/code> could ever jump this far), so return <code>false<\/code> immediately. Otherwise, greedily update <code>max_reach = max(max_reach, i + nums[i])<\/code> \u2014 always keep the best (furthest) reach seen so far, since a strictly greater reach can never hurt and only helps future steps. If we finish the scan without ever failing, or if <code>max_reach<\/code> ever reaches or exceeds the last index, we know it's reachable.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Let <code>n = len(nums)<\/code>. If <code>n &lt;= 1<\/code>, return <code>true<\/code> immediately (you start on the last index already).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize <code>max_reach = 0<\/code> (before considering any jumps, you can trivially \"reach\" index 0 \u2014 where you start).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Iterate <code>i<\/code> from <code>0<\/code> to <code>n - 1<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. If <code>i &gt; max_reach<\/code>, index <code>i<\/code> is unreachable given everything seen so far \u2014 return <code>false<\/code> immediately.<\/div><div class=\"li\" style=\"margin-left:18px\">b. Update <code>max_reach = max(max_reach, i + nums[i])<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. (Optional early exit) If <code>max_reach &gt;= n - 1<\/code>, you can already reach the last index \u2014 return <code>true<\/code> immediately.<\/div><div class=\"li\" style=\"margin-left:0px\">4. If the loop completes without returning <code>false<\/code>, return <code>true<\/code> (the fact that we processed every index without ever finding <code>i &gt; max_reach<\/code> means the last index was always reachable along the way).<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def can_jump(nums: List[int]) -&gt; bool:<\/span><span>    \"\"\"Greedily track the furthest reachable index in a single left-to-right pass.\"\"\"<\/span><span>    n = len(nums)<\/span><span>    if n &lt;= 1:<\/span><span>        return True<\/span><span><\/span><span>    max_reach = 0<\/span><span>    for i in range(n):<\/span><span>        if i &gt; max_reach:<\/span><span>            return False<\/span><span>        max_reach = max(max_reach, i + nums[i])<\/span><span>        if max_reach &gt;= n - 1:<\/span><span>            return True<\/span><span><\/span><span>    return True<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(can_jump([2, 3, 1, 1, 4]))  # Expected: True<\/span><span>    print(can_jump([3, 2, 1, 0, 4]))  # Expected: False<\/span><\/pre>", "dry": "<p>Trace <code>nums = [2, 3, 1, 1, 4]<\/code> (<code>n = 5<\/code>, last index = 4).<\/p><p>Initialize <code>max_reach = 0<\/code>.<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>i<\/th><th>nums[i]<\/th><th>i &gt; max_reach?<\/th><th>max_reach = max(max_reach, i+nums[i])<\/th><th>max_reach &gt;= 4 (n-1)?<\/th><\/tr><tr><td>0<\/td><td>2<\/td><td>0 &gt; 0? no<\/td><td>max(0, 0+2)=2<\/td><td>2&gt;=4? no<\/td><\/tr><tr><td>1<\/td><td>3<\/td><td>1 &gt; 2? no<\/td><td>max(2, 1+3)=4<\/td><td>4&gt;=4? <strong>yes<\/strong> -&gt; return <code>true<\/code><\/td><\/tr><\/table><\/div><p>The loop exits early at <code>i = 1<\/code> because <code>max_reach<\/code> already reached <code>4<\/code>, the last index. Return <code>true<\/code> \u2014 matches the expected output.<\/p><p>Now trace <code>nums = [3, 2, 1, 0, 4]<\/code> (<code>n = 5<\/code>, last index = 4) to confirm the failure path.<\/p><p>Initialize <code>max_reach = 0<\/code>.<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>i<\/th><th>nums[i]<\/th><th>i &gt; max_reach?<\/th><th>max_reach update<\/th><th>max_reach &gt;= 4?<\/th><\/tr><tr><td>0<\/td><td>3<\/td><td>0 &gt; 0? no<\/td><td>max(0, 0+3)=3<\/td><td>3&gt;=4? no<\/td><\/tr><tr><td>1<\/td><td>2<\/td><td>1 &gt; 3? no<\/td><td>max(3, 1+2)=3<\/td><td>3&gt;=4? no<\/td><\/tr><tr><td>2<\/td><td>1<\/td><td>2 &gt; 3? no<\/td><td>max(3, 2+1)=3<\/td><td>3&gt;=4? no<\/td><\/tr><tr><td>3<\/td><td>0<\/td><td>3 &gt; 3? no<\/td><td>max(3, 3+0)=3<\/td><td>3&gt;=4? no<\/td><\/tr><tr><td>4<\/td><td>4<\/td><td><strong>4 &gt; 3? yes<\/strong> -&gt; return <code>false<\/code><\/td><td><\/td><td><\/td><\/tr><\/table><\/div><p>At <code>i = 4<\/code>, <code>max_reach<\/code> is still stuck at <code>3<\/code> (index 3's own value of <code>0<\/code> contributed nothing), and <code>4 &gt; 3<\/code>, meaning index 4 is unreachable given everything scanned so far. Return <code>false<\/code> \u2014 matches the expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 a single pass through the array, constant work per index.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(1) \u2014 only the <code>max_reach<\/code> accumulator is used.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The greedy insight in reachability/scheduling problems is often \"track the best single summary value seen so far\" (here, furthest reachable index) instead of enumerating every possible path \u2014 this collapses an exponential search into a linear scan.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 A common mistake is checking <code>i &gt;= max_reach<\/code> instead of <code>i &gt; max_reach<\/code> for the failure condition \u2014 <code>i == max_reach<\/code> is still fine (you can stand exactly at the current furthest-reachable index), only strictly exceeding it is fatal.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Greedy correctness here relies on the fact that a larger <code>max_reach<\/code> is *never* worse than a smaller one for any future decision \u2014 this \"monotonic dominance\" argument is the hallmark of when greedy is provably optimal, and it's worth explicitly checking for in any greedy problem you attempt.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Jump Game II<\/strong> (LeetCode #45 \u2014 find the *minimum number* of jumps needed, not just feasibility, via a greedy \"level expansion\" variant) and <strong>Gas Station<\/strong> (a greedy problem with a similar \"track a running feasibility metric\" flavor) and <strong>Jump Game III/IV<\/strong> (variants that add different reachability constraints, sometimes requiring BFS instead of pure greedy).<\/div>"}, {"level": "Medium", "title": "Gas Station", "statement": "<p>There are <code>n<\/code> gas stations arranged in a <strong>circle<\/strong>, numbered <code>0<\/code> to <code>n-1<\/code>. You are given two integer arrays <code>gas<\/code> and <code>cost<\/code> of length <code>n<\/code>, where <code>gas[i]<\/code> is the amount of gas available at station <code>i<\/code>, and <code>cost[i]<\/code> is the amount of gas required to travel from station <code>i<\/code> to the next station <code>(i + 1) % n<\/code>.<\/p><p>You begin the journey with an empty gas tank at one of the gas stations. Determine the index of the starting gas station from which you can travel around the entire circuit exactly once in the clockwise direction, without ever running out of gas. If no such starting station exists, return <code>-1<\/code>. It is guaranteed that if a solution exists, it is unique.<\/p><p>The twist compared to the Easy problem in this pattern: the array is <strong>circular<\/strong> (you must wrap around from the last station back to the first), and instead of a simple reachability yes/no, you must identify a specific <strong>starting index<\/strong>, which requires a greedy insight about where a valid start *cannot* be, layered on top of a running-feasibility-tracking scan.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>gas = [1, 2, 3, 4, 5]<\/code>, <code>cost = [3, 4, 5, 1, 2]<\/code><\/p><p>Output: <code>3<\/code><\/p><p>Explanation: Starting at station 3: tank = 0 + gas[3] - cost[3] = 4 - 1 = 3 (travel to station 4). Tank = 3 + gas[4] - cost[4] = 3 + 5 - 2 = 6 (travel to station 0, wrapping around). Tank = 6 + gas[0] - cost[0] = 6 + 1 - 3 = 4 (travel to station 1). Tank = 4 + gas[1] - cost[1] = 4 + 2 - 4 = 2 (travel to station 2). Tank = 2 + gas[2] - cost[2] = 2 + 3 - 5 = 0 (arrive back at station 3, completing the circuit with an empty but never-negative tank). Starting anywhere else fails at some point.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>gas = [2, 3, 4]<\/code>, <code>cost = [3, 4, 3]<\/code><\/p><p>Output: <code>-1<\/code><\/p><p>Explanation: Total gas = 9, total cost = 10. Since total gas &lt; total cost, it is impossible to complete the circuit from any starting station \u2014 you will always run out somewhere.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n == gas.length == cost.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= n &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= gas[i], cost[i] &lt;= 10^4<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: Try every possible starting station <code>s<\/code> from <code>0<\/code> to <code>n-1<\/code>; for each, simulate the entire circular trip, tracking the tank level, and check whether it ever goes negative. This costs O(n) work per starting station, giving O(n^2) total \u2014 too slow for <code>n<\/code> up to <code>10^5<\/code>.<\/p><p><strong>What's inefficient<\/strong>: The brute force restarts the simulation completely from scratch for every candidate starting station, even though a lot of that work is redundant \u2014 if starting at station <code>a<\/code> fails somewhere before reaching station <code>b<\/code>, that failure carries useful information about station <code>b<\/code> (and everything between <code>a<\/code> and the failure point) that the brute force throws away.<\/p><p><strong>The insight (Greedy, two-part)<\/strong>:<\/p><div class=\"li\" style=\"margin-left:0px\">1. <strong>Feasibility check<\/strong>: A full circuit is possible at all if and only if <code>sum(gas) &gt;= sum(cost)<\/code> \u2014 total gas produced must be at least total gas consumed, otherwise no starting point can ever work (this mirrors \"Example 2\" above).<\/div><div class=\"li\" style=\"margin-left:0px\">2. <strong>Finding the starting index<\/strong>: Do a single pass around the array (starting arbitrarily, say at index 0), maintaining a running <code>tank<\/code> that accumulates <code>gas[i] - cost[i]<\/code> at each step, and a candidate <code>start<\/code> index (initially 0). Whenever <code>tank<\/code> goes negative at some index <code>i<\/code>, it proves that <strong>no station between the current <code>start<\/code> and <code>i<\/code> (inclusive) could possibly be a valid starting point<\/strong> \u2014 because each of those stations, if tried, would inherit a tank level that is *the same or worse* than what we just accumulated starting from <code>start<\/code> (by the time we simulate through to index <code>i<\/code>, any of those intermediate starting choices would have hit the same net deficit or worse). So we can safely jump our candidate start to <code>i + 1<\/code> and reset <code>tank = 0<\/code>, without ever re-examining any station in the discarded range. Because the problem guarantees a unique solution exists whenever <code>sum(gas) &gt;= sum(cost)<\/code>, the <code>start<\/code> value we land on after one full pass through all n stations is guaranteed correct.<\/div><p>This reduces the total work from O(n^2) to a single O(n) pass \u2014 every station is examined exactly once, and the \"which prefixes to skip\" decision is made greedily and never revisited.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Compute <code>total_gas = sum(gas)<\/code> and <code>total_cost = sum(cost)<\/code>. If <code>total_gas &lt; total_cost<\/code>, return <code>-1<\/code> immediately (no solution can exist).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize <code>tank = 0<\/code> and <code>start = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Iterate <code>i<\/code> from <code>0<\/code> to <code>n - 1<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Update <code>tank += gas[i] - cost[i]<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>tank &lt; 0<\/code>, this means starting anywhere from <code>start<\/code> through <code>i<\/code> fails by the time we reach <code>i<\/code> \u2014 set <code>start = i + 1<\/code> and reset <code>tank = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. After the loop, return <code>start<\/code> (guaranteed to be a valid answer given the problem's uniqueness guarantee and the feasibility check in step 1).<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def can_complete_circuit(gas: List[int], cost: List[int]) -&gt; int:<\/span><span>    \"\"\"Find the unique valid starting gas station index via a single greedy<\/span><span>    pass, or return -1 if the circuit is infeasible.\"\"\"<\/span><span>    n = len(gas)<\/span><span><\/span><span>    if sum(gas) &lt; sum(cost):<\/span><span>        return -1<\/span><span><\/span><span>    tank = 0<\/span><span>    start = 0<\/span><span><\/span><span>    for i in range(n):<\/span><span>        tank += gas[i] - cost[i]<\/span><span>        if tank &lt; 0:<\/span><span>            start = i + 1<\/span><span>            tank = 0<\/span><span><\/span><span>    return start<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(can_complete_circuit([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]))  # Expected: 3<\/span><span>    print(can_complete_circuit([2, 3, 4], [3, 4, 3]))              # Expected: -1<\/span><\/pre>", "dry": "<p>Trace <code>gas = [1, 2, 3, 4, 5]<\/code>, <code>cost = [3, 4, 5, 1, 2]<\/code>, <code>n = 5<\/code>.<\/p><p><strong>Feasibility check:<\/strong> <code>total_gas = 1+2+3+4+5 = 15<\/code>. <code>total_cost = 3+4+5+1+2 = 15<\/code>. <code>15 &gt;= 15<\/code> \u2014 feasible, proceed.<\/p><p>Initialize <code>tank = 0<\/code>, <code>start = 0<\/code>.<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>i<\/th><th>gas[i]-cost[i]<\/th><th>tank += (...)<\/th><th>tank &lt; 0?<\/th><th>action<\/th><\/tr><tr><td>0<\/td><td>1-3=-2<\/td><td>0 + (-2) = -2<\/td><td>yes<\/td><td>start = 1, tank = 0<\/td><\/tr><tr><td>1<\/td><td>2-4=-2<\/td><td>0 + (-2) = -2<\/td><td>yes<\/td><td>start = 2, tank = 0<\/td><\/tr><tr><td>2<\/td><td>3-5=-2<\/td><td>0 + (-2) = -2<\/td><td>yes<\/td><td>start = 3, tank = 0<\/td><\/tr><tr><td>3<\/td><td>4-1=3<\/td><td>0 + 3 = 3<\/td><td>no<\/td><td>(no change to start)<\/td><\/tr><tr><td>4<\/td><td>5-2=3<\/td><td>3 + 3 = 6<\/td><td>no<\/td><td>(no change to start)<\/td><\/tr><\/table><\/div><p>Loop ends. Return <code>start = 3<\/code> \u2014 matches the expected output.<\/p><p>Notice how stations 0, 1, and 2 were each ruled out the moment <code>tank<\/code> went negative right after considering them \u2014 the algorithm never had to separately re-simulate starting from station 1 or station 2 to know they'd fail; the cumulative deficit already proved it.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 one pass to compute the sums (or fold into the main loop), plus one pass for the greedy scan.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(1) \u2014 only a handful of accumulator variables.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The key greedy proof technique here \u2014 \"if a running total goes negative after including some suffix of already-tried starts, none of those starting points could have worked, so they can all be discarded at once\" \u2014 recurs across many circular/prefix-sum greedy problems; it's worth internalizing as a reusable proof pattern, not just memorizing for this problem.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Always check the *global* feasibility condition first (<code>sum(gas) &gt;= sum(cost)<\/code>) before trusting the single-pass scan's output \u2014 the scan alone will still produce *some* index even when no valid solution exists, so skipping the feasibility check is a common source of wrong answers.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 A common implementation mistake is resetting <code>start<\/code> but forgetting to also reset <code>tank<\/code> to 0 at the same time \u2014 without the reset, the accumulated deficit incorrectly carries over into the next candidate window.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Jump Game<\/strong> (a simpler non-circular greedy feasibility scan, good prerequisite) and <strong>Jump Game II<\/strong> (greedy that computes a minimum count rather than a boolean/index) and <strong>Candy<\/strong> (a two-directional greedy that builds on the \"single running feasibility pass\" idea but requires combining a left-to-right and a right-to-left pass).<\/div>"}, {"level": "Hard", "title": "Candy", "statement": "<p>There are <code>n<\/code> children standing in a line, each assigned a <code>rating<\/code> value given in the integer array <code>ratings<\/code> (0-indexed). You are giving out candies to these children subject to the following requirements:<\/p><div class=\"li\" style=\"margin-left:0px\">1. Every child must receive <strong>at least one<\/strong> candy.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Any child with a <strong>higher rating<\/strong> than an <strong>immediately adjacent<\/strong> neighbor must receive <strong>more candies<\/strong> than that neighbor.<\/div><p>Return the <strong>minimum<\/strong> total number of candies you need to distribute to satisfy both requirements.<\/p><p>The twist compared to the earlier problems in this pattern: the constraint is <strong>bidirectional<\/strong> \u2014 a child's candy count depends on comparisons with *both* the neighbor to the left and the neighbor to the right simultaneously \u2014 so a single left-to-right (or right-to-left) greedy pass alone is insufficient; you need to combine <strong>two<\/strong> greedy passes and merge their results correctly to guarantee the true minimum.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>ratings = [1, 0, 2]<\/code><\/p><p>Output: <code>5<\/code><\/p><p>Explanation: One optimal distribution is <code>[2, 1, 2]<\/code>. Child 0 (rating 1) &gt; child 1 (rating 0), so child 0 gets more candy than child 1 (<code>2 &gt; 1<\/code>, satisfied). Child 2 (rating 2) &gt; child 1 (rating 0), so child 2 gets more than child 1 (<code>2 &gt; 1<\/code>, satisfied). Total = 2+1+2 = 5.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>ratings = [1, 2, 2]<\/code><\/p><p>Output: <code>4<\/code><\/p><p>Explanation: One optimal distribution is <code>[1, 2, 1]<\/code>. Child 1 (rating 2) &gt; child 0 (rating 1), so child 1 gets more than child 0 (<code>2 &gt; 1<\/code>, satisfied). Child 1 and child 2 have equal ratings (both 2) \u2014 the \"more candy\" rule does NOT apply between equal ratings, so child 2 can validly get just 1 candy (there's no requirement forcing it higher, and giving it only 1 keeps the total minimal). Total = 1+2+1 = 4.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n == ratings.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= n &lt;= 2 * 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= ratings[i] &lt;= 2 * 10^4<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: Start everyone at 1 candy, then repeatedly scan the whole array looking for any adjacent pair that violates the rating/candy relationship, bump up the violating child's candy count, and repeat the scan until no violations remain (a \"relax until stable\" / Bellman-Ford-like approach). This can take many passes to converge (each violation fix can trigger new violations elsewhere), giving a much worse than O(n) time bound in the worst case, and it's easy to under- or over-count if implemented carelessly.<\/p><p><strong>What's inefficient<\/strong>: The naive relaxation approach doesn't recognize that each child's requirement decomposes cleanly into two <strong>independent, one-directional sub-constraints<\/strong>: \"am I greater than my left neighbor?\" and \"am I greater than my right neighbor?\" Each of these can be satisfied by its own single greedy pass, without ever needing to re-visit earlier decisions.<\/p><p><strong>The insight (Greedy, two passes, then combine)<\/strong>:<\/p><div class=\"li\" style=\"margin-left:0px\">1. <strong>Left-to-right pass<\/strong>: Initialize every child's candy count to 1. Scan left to right; whenever <code>ratings[i] &gt; ratings[i-1]<\/code>, set <code>left[i] = left[i-1] + 1<\/code> (this greedily satisfies only the \"compare to left neighbor\" half of the constraint, and is provably minimal for that half in isolation, using the exact same reasoning as the Jump Game \"track a running best\" greedy).<\/div><div class=\"li\" style=\"margin-left:0px\">2. <strong>Right-to-left pass<\/strong>: Symmetrically, initialize every child's candy count to 1 again (a separate array), scan right to left; whenever <code>ratings[i] &gt; ratings[i+1]<\/code>, set <code>right[i] = right[i+1] + 1<\/code>. This satisfies only the \"compare to right neighbor\" half.<\/div><div class=\"li\" style=\"margin-left:0px\">3. <strong>Combine<\/strong>: For each child <code>i<\/code>, the true minimum candy count that satisfies *both* halves simultaneously is <code>max(left[i], right[i])<\/code> \u2014 taking the max of the two independently-greedy-optimal values guarantees both constraints hold at once, and it can be proven this is still the overall minimum (giving less than <code>max(left[i], right[i])<\/code> to child <code>i<\/code> would violate whichever of the two one-directional constraints demanded the larger value).<\/div><p>This two-pass-then-combine technique turns what looks like a genuinely coupled bidirectional constraint into two independent O(n) greedy scans plus an O(n) merge \u2014 O(n) total, with a clean correctness argument, instead of an uncertain-convergence relaxation loop.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Let <code>n = len(ratings)<\/code>. If <code>n == 0<\/code>, return <code>0<\/code> (edge case; not reachable given constraints but good practice).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize <code>left = [1] * n<\/code> (everyone starts with 1 candy for the left-to-right pass).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Left-to-right pass: for <code>i<\/code> from <code>1<\/code> to <code>n - 1<\/code>: if <code>ratings[i] &gt; ratings[i - 1]<\/code>, set <code>left[i] = left[i - 1] + 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Initialize <code>right = [1] * n<\/code> (everyone starts with 1 candy for the right-to-left pass).<\/div><div class=\"li\" style=\"margin-left:0px\">5. Right-to-left pass: for <code>i<\/code> from <code>n - 2<\/code> down to <code>0<\/code>: if <code>ratings[i] &gt; ratings[i + 1]<\/code>, set <code>right[i] = right[i + 1] + 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. Combine: compute <code>total = sum(max(left[i], right[i]) for i in range(n))<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">7. Return <code>total<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def candy(ratings: List[int]) -&gt; int:<\/span><span>    \"\"\"Minimum total candies satisfying the adjacent-rating rule, via two<\/span><span>    independent greedy passes (left-to-right, right-to-left) combined with<\/span><span>    an elementwise max.\"\"\"<\/span><span>    n = len(ratings)<\/span><span>    if n == 0:<\/span><span>        return 0<\/span><span><\/span><span>    left = [1] * n<\/span><span>    for i in range(1, n):<\/span><span>        if ratings[i] &gt; ratings[i - 1]:<\/span><span>            left[i] = left[i - 1] + 1<\/span><span><\/span><span>    right = [1] * n<\/span><span>    for i in range(n - 2, -1, -1):<\/span><span>        if ratings[i] &gt; ratings[i + 1]:<\/span><span>            right[i] = right[i + 1] + 1<\/span><span><\/span><span>    return sum(max(left[i], right[i]) for i in range(n))<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(candy([1, 0, 2]))     # Expected: 5<\/span><span>    print(candy([1, 2, 2]))     # Expected: 4<\/span><\/pre>", "dry": "<p>Trace <code>ratings = [1, 0, 2]<\/code> (<code>n = 3<\/code>).<\/p><p><strong>Left-to-right pass:<\/strong> <code>left = [1, 1, 1]<\/code> initially.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=1<\/code>: <code>ratings[1]=0 &gt; ratings[0]=1<\/code>? No (<code>0 &gt; 1<\/code> is false). <code>left[1]<\/code> stays <code>1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=2<\/code>: <code>ratings[2]=2 &gt; ratings[1]=0<\/code>? Yes. <code>left[2] = left[1] + 1 = 1 + 1 = 2<\/code>.<\/div><p>Final <code>left = [1, 1, 2]<\/code>.<\/p><p><strong>Right-to-left pass:<\/strong> <code>right = [1, 1, 1]<\/code> initially.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=1<\/code> (going from <code>n-2=1<\/code> down to <code>0<\/code>): <code>ratings[1]=0 &gt; ratings[2]=2<\/code>? No. <code>right[1]<\/code> stays <code>1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=0<\/code>: <code>ratings[0]=1 &gt; ratings[1]=0<\/code>? Yes. <code>right[0] = right[1] + 1 = 1 + 1 = 2<\/code>.<\/div><p>Final <code>right = [2, 1, 1]<\/code>.<\/p><p><strong>Combine:<\/strong><\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Child 0: <code>max(left[0], right[0]) = max(1, 2) = 2<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Child 1: <code>max(left[1], right[1]) = max(1, 1) = 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Child 2: <code>max(left[2], right[2]) = max(2, 1) = 2<\/code>.<\/div><p>Distribution: <code>[2, 1, 2]<\/code>. Total = <code>2 + 1 + 2 = 5<\/code> \u2014 matches the expected output.<\/p><p>Sanity check against the constraints: child 0 (rating 1) &gt; child 1 (rating 0) and gets more candy (<code>2 &gt; 1<\/code>, correct). Child 2 (rating 2) &gt; child 1 (rating 0) and gets more candy (<code>2 &gt; 1<\/code>, correct). Both adjacent-pair rules are satisfied, and the total (5) matches the known minimum for this input.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 two linear passes to build <code>left<\/code> and <code>right<\/code>, plus one linear pass to combine and sum. All constant work per index.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the two auxiliary arrays <code>left<\/code> and <code>right<\/code> (this can be optimized to O(1) extra space with a more intricate single right-to-left pass that tracks run lengths of increasing/decreasing streaks, but the two-array version is clearer and still meets typical interview expectations).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 When a constraint is genuinely bidirectional (depends on both neighbors), a strong general technique is to <strong>decompose it into two independent one-directional greedy passes<\/strong> and then <strong>combine with an elementwise max (or min, depending on the problem)<\/strong> \u2014 this is a reusable escalation of the single-pass greedy idea seen in Jump Game and Gas Station.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 A common mistake is trying to solve this with a single pass and ad-hoc \"look both ways\" logic at each index \u2014 this either misses cases or requires unbounded backtracking; the clean two-pass decomposition avoids that entirely.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Remember that <strong>equal adjacent ratings impose no ordering constraint at all<\/strong> \u2014 don't accidentally force strictly increasing/decreasing candy counts across ties, or you'll overcount the total (see Example 2, where the tie between child 1 and child 2's ratings is what allows child 2 to receive just 1 candy).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Jump Game<\/strong> and <strong>Gas Station<\/strong> (single-direction greedy warm-ups building toward this two-pass technique) and <strong>Trapping Rain Water<\/strong> (a classic problem that similarly decomposes into a left-max pass and a right-max pass combined with a min/formula, structurally very similar to this two-pass greedy merge).<\/div>"}], "15_greedy-done", MORE);
+</script>
+</body>
+</html>

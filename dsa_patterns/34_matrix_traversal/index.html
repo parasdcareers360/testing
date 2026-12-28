@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Matrix Traversal — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Matrix Traversal</h1>
+<p>Pattern 34 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Matrix Traversal',
+story:'Peeling an onion: walk the outer ring, then move the walls inward and walk the next ring.',
+idea:'Keep four walls: <strong>top, bottom, left, right</strong>. After walking a side, move that wall in.',
+clues:['spiral, diagonal, rotate','in place update of a grid','visit order matters'],
+demo:'Read a 3×4 matrix in spiral order.',
+code:`def spiral(m):
+    out = []
+    t, b, l, r = 0, len(m)-1, 0, len(m[0])-1
+    while t <= b and l <= r:
+        out += [m[t][c] for c in range(l, r+1)]; t += 1      #@top
+        out += [m[i][r] for i in range(t, b+1)]; r -= 1      #@right
+        if t <= b:
+            out += [m[b][c] for c in range(r, l-1, -1)]; b -= 1   #@bot
+        if l <= r:
+            out += [m[i][l] for i in range(b, t-1, -1)]; l += 1   #@left
+    return out                             #@end`,
+trace(s){const m=[[1,2,3,4],[5,6,7,8],[9,10,11,12]];let t=0,b=2,l=0,r=3;const out=[],seen=[];const v=()=>[G(m,{hit:seen}),S('out',out)];const R=(a,z)=>{const x=[];if(a<=z)for(let i=a;i<=z;i++)x.push(i);else for(let i=a;i>=z;i--)x.push(i);return x;};
+const walk=(tag,say,cells)=>{cells.forEach(([i,j])=>{seen.push([i,j]);out.push(m[i][j]);});s(tag,say,v(),{top:t,bottom:b,left:l,right:r},out.length>4?['Which way do we walk now?',['Right','Down','Left','Up'],{top:0,right:1,bot:2,left:3}[tag]]:null);};
+s('top','Four walls surround the unread area.',v());
+while(t<=b&&l<=r){walk('top','Walk the top side.',(l<=r?R(l,r):[]).map(c=>[t,c]));t++;if(t<=b)walk('right','Walk down the right side.',R(t,b).map(i=>[i,r]));r--;if(t<=b&&l<=r){walk('bot','Walk back along the bottom.',R(r,l).map(c=>[b,c]));b--;}if(l<=r&&t<=b){walk('left','Walk up the left side.',R(b,t).map(i=>[i,l]));l++;}}
+s('end','Every cell visited exactly once.',v());},
+cost:'O(rows × cols) time, O(1) extra.',
+traps:['Re-check the walls before bottom and left.','Game of Life: encode old and new state together to update in place.'],
+quiz:[['Print a matrix diagonally.',true,'Index pattern r + c.'],['Count islands.',false,'DFS or BFS.'],['Rotate an image 90°.',true,'Transpose then reverse rows.'],['Cheapest path in a grid.',false,'DP or Dijkstra.']],
+recall:[['Cells on one diagonal share?','The same r + c.'],['Transpose then reverse rows gives?','Clockwise rotation.']]};
+const MORE = {brute:['Keep a visited grid (extra cells, n×n)',n=>n*n,'Four walls (extra variables)',n=>4],
+drive:{intro:'Rotate a matrix 90°: where does each value go?',hint:'Row r, column c moves to row c, column n−1−r.',
+init:()=>({m:[[1,2,3],[4,5,6],[7,8,9]],out:[['','',''],['','',''],['','','']],k:0}),view:t=>[G(t.m,{cur:[t.k/3|0,t.k%3]}),G(t.out)],ask:t=>`Value ${t.m[t.k/3|0][t.k%3]} goes to (row, col)?`,
+actions:t=>{const r=t.k/3|0,c=t.k%3;return [[c,2-r],[2-c,r],[r,c]].map(x=>x+'').filter((v,i,a)=>a.indexOf(v)===i).sort().map(x=>'('+x+')');},
+right(t){const r=t.k/3|0,c=t.k%3;return this.actions(t).indexOf('('+c+','+(2-r)+')');},go:t=>{const r=t.k/3|0,c=t.k%3;t.out[c][2-r]=t.m[r][c];t.k++;return 'Placed.';},done:t=>t.k>=9?'Rotated clockwise.':''},
+first:{title:'Walkthrough: spiral order',inputs:{rows:3,cols:4},check:v=>v.rows<1||v.cols<1||v.rows>5||v.cols>5?'rows and cols from 1 to 5.':'',
+trace(s,{rows,cols}){const m=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>r*cols+c+1));let t=0,b=rows-1,l=0,r=cols-1;const out=[],seen=[];const v=()=>[G(m,{hit:seen}),S('out',out)],R=(a,z,d)=>Array.from({length:Math.max(0,(z-a)*d+1)},(_,i)=>a+i*d);const walk=(tag,say,cells,dir)=>{cells.forEach(([i,j])=>{seen.push([i,j]);out.push(m[i][j]);});s(tag,say,v(),{top:t,bottom:b,left:l,right:r},tag!=='top'?['Which way now?',['Right','Down','Left','Up'],dir]:null);};s('top','Four walls.',v());while(t<=b&&l<=r){walk('top','Top side.',R(l,r,1).map(c=>[t,c]),0);t++;if(t<=b)walk('right','Right side.',R(t,b,1).map(i=>[i,r]),1);r--;if(t<=b&&l<=r){walk('bot','Bottom side.',R(r,l,-1).map(c=>[b,c]),2);b--;}if(l<=r&&t<=b){walk('left','Left side.',R(b,t,-1).map(i=>[i,l]),3);l++;}}s('end','All read.',v());}},
+walks:[
+{title:'Walkthrough: diagonal traverse (easy)',intro:'Cells on one diagonal share <code>r + c</code>. Flip direction every other diagonal.',inputs:{},
+code:`def diagonal(m):
+    out = []
+    for d in range(len(m) + len(m[0]) - 1):
+        cells = [(r, d-r) for r in range(len(m)) if 0 <= d-r < len(m[0])]   #@pick
+        if d % 2 == 0: cells.reverse()     #@flip
+        out += [m[r][c] for r, c in cells] #@add
+    return out                             #@end`,
+trace(s){const m=[[1,2,3],[4,5,6],[7,8,9]],out=[];const v=h=>[G(m,{hit:h}),S('out',out)];for(let d=0;d<5;d++){const c=[0,1,2].filter(r=>d-r>=0&&d-r<3).map(r=>[r,d-r]);s('pick',`Diagonal r + c = ${d}.`,v(c));if(d%2===0)c.reverse();s('flip',d%2?'Go down-left.':'Go up-right.',v(c),{},['Direction of this diagonal?',['Up-right','Down-left'],d%2]);c.forEach(([r,k])=>out.push(m[r][k]));s('add','Append the values.',v(c));}s('end',`Result: [${out}].`,v([]));}},
+{title:'Walkthrough: game of life (hard)',intro:'Update in place: store the new state in a second bit so the old one stays readable.',inputs:{},
+code:`def step(b):
+    for r, c in cells(b):
+        live = sum(b[x][y] & 1 for x, y in around(r, c))   #@count
+        if live == 3 or (b[r][c] & 1 and live == 2):
+            b[r][c] |= 2                   #@alive
+    for r, c in cells(b):
+        b[r][c] >>= 1                      #@shift`,
+trace(s){const b=[[0,1,0],[0,1,0],[0,1,0]],v=c=>[G(b,{cur:c,hit:b.flatMap((row,r)=>row.map((x,y)=>x&1?[r,y]:null)).filter(Boolean)})];s('count','A blinker. Green = alive now.',v());for(let r=0;r<3;r++)for(let c=0;c<3;c++){let n=0;for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)if((x||y)&&b[r+x]?.[c+y]&1)n++;const live=n===3||((b[r][c]&1)&&n===2);s('count',`(${r},${c}) has ${n} live neighbour(s).`,v([r,c]));if(live)b[r][c]|=2;s('alive',live?'It lives next turn (bit 2 set).':'It is dead next turn.',v([r,c]),{},['Alive next turn?',['Yes','No'],live?0:1]);}b.forEach(row=>row.forEach((x,i)=>row[i]=x>>1));s('shift','Shift: the vertical line became horizontal.',v());}}]};
+mount(LESSON, [{"level": "Easy", "title": "Diagonal Traverse", "statement": "<p>Given an <code>m x n<\/code> matrix <code>mat<\/code>, return an array of all the elements of the matrix in a diagonal order: starting at the top-left corner, traverse the first (shortest) diagonal upward, then the next diagonal downward, alternating direction after each diagonal, until every element has been visited exactly once.<\/p><p>Concretely: diagonals are the sets of cells <code>(r, c)<\/code> where <code>r + c<\/code> is constant. Diagonal <code>0<\/code> contains just <code>(0,0)<\/code>. Traverse diagonal <code>0<\/code>, then diagonal <code>1<\/code>, then diagonal <code>2<\/code>, etc., but alternate the direction you walk along each diagonal \u2014 odd-indexed diagonals (by <code>r+c<\/code>) go from bottom-left to top-right, even-indexed diagonals go from top-right to bottom-left (or vice versa, matching the \"zig-zag\" pattern shown in the examples).<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>mat = [[1,2,3],[4,5,6],[7,8,9]]<\/code><\/p><p>Output: <code>[1,2,4,7,5,3,6,8,9]<\/code><\/p><p>Explanation: Diagonal <code>r+c=0<\/code> is <code>[1]<\/code>. Diagonal <code>r+c=1<\/code> contains <code>(0,1)=2<\/code> and <code>(1,0)=4<\/code>, walked as <code>[2,4]<\/code> (top-right to bottom-left). Diagonal <code>r+c=2<\/code> contains <code>(0,2)=3,(1,1)=5,(2,0)=7<\/code>, walked as <code>[7,5,3]<\/code> (bottom-left to top-right \u2014 direction flips). Diagonal <code>r+c=3<\/code> contains <code>(1,2)=6,(2,1)=8<\/code>, walked as <code>[6,8]<\/code> (flips back). Diagonal <code>r+c=4<\/code> is <code>[9]<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>mat = [[1,2],[3,4]]<\/code><\/p><p>Output: <code>[1,2,3,4]<\/code><\/p><p>Explanation: Diagonal <code>r+c=0<\/code> is just <code>[1]<\/code>. Diagonal <code>r+c=1<\/code> contains <code>(0,1)=2<\/code> and <code>(1,0)=3<\/code>, walked in the order <code>2, 3<\/code> (top-right to bottom-left). Diagonal <code>r+c=2<\/code> is just <code>[4]<\/code>.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>m == mat.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n == mat[i].length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= m, n &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= m * n &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^5 &lt;= mat[i][j] &lt;= 10^5<\/code><\/div>", "intuition": "<p>The brute-force mental model is to actually simulate walking diagonal-by-diagonal with explicit bounds-checking and direction flips at every single step \u2014 which works, but it is easy to get the boundary conditions wrong (this problem is notorious for off-by-one errors at the matrix edges), and thinking about it step-by-step obscures a much simpler structural fact.<\/p><p>The key insight: <strong>every diagonal is simply the set of cells sharing the same value of <code>r + c<\/code>.<\/strong> If you group all <code>m*n<\/code> cells by <code>d = r + c<\/code> (there are <code>m + n - 1<\/code> such groups, <code>d<\/code> ranging from <code>0<\/code> to <code>m+n-2<\/code>), you get exactly the diagonals in the order they should be visited. Within a group, the cells naturally come out sorted by row if you scan the matrix in row-major order (top-to-bottom, left-to-right) and simply append each cell to the bucket for its <code>d<\/code> value \u2014 no per-cell direction logic needed during collection.<\/p><p>Once every diagonal's cells are collected (always in increasing-row order, i.e., \"downward\"), the only remaining work is to <strong>reverse every other diagonal's list<\/strong> \u2014 specifically, the alternation is: even-indexed diagonals (<code>d<\/code> even, when zero-indexed from the top-left, using the convention that diagonal 0 goes \"upward\"/gets reversed) get reversed, odd-indexed diagonals are kept as collected. This turns a fiddly boundary-tracking simulation into a clean two-pass \"bucket by <code>r+c<\/code>, then flip alternating buckets\" algorithm \u2014 the essence of the \"track boundaries, exploit index structure\" spirit of matrix-traversal patterns, applied along diagonals instead of along rows/columns/rings.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Read <code>m = len(mat)<\/code>, <code>n = len(mat[0])<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Create <code>m + n - 1<\/code> empty buckets (a list of lists), one per possible diagonal index <code>d = r + c<\/code> (ranging <code>0<\/code> to <code>m+n-2<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Scan the matrix in simple row-major order: for each <code>r<\/code> from <code>0<\/code> to <code>m-1<\/code>, for each <code>c<\/code> from <code>0<\/code> to <code>n-1<\/code>, append <code>mat[r][c]<\/code> to <code>buckets[r + c]<\/code>. (Because we scan rows top-to-bottom, each bucket naturally fills in increasing-row order.)<\/div><div class=\"li\" style=\"margin-left:0px\">4. For each diagonal index <code>d<\/code> from <code>0<\/code> to <code>m+n-2<\/code>: if <code>d<\/code> is even, reverse <code>buckets[d]<\/code> in place (so it reads top-right to bottom-left instead of bottom-left to top-right); if <code>d<\/code> is odd, leave it as-is.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Concatenate all buckets in order <code>d = 0, 1, 2, ..., m+n-2<\/code> into the final result list and return it.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def find_diagonal_order(mat: List[List[int]]) -&gt; List[int]:<\/span><span>    if not mat or not mat[0]:<\/span><span>        return []<\/span><span><\/span><span>    m, n = len(mat), len(mat[0])<\/span><span>    buckets = [[] for _ in range(m + n - 1)]<\/span><span><\/span><span>    for r in range(m):<\/span><span>        for c in range(n):<\/span><span>            buckets[r + c].append(mat[r][c])<\/span><span><\/span><span>    result = []<\/span><span>    for d, bucket in enumerate(buckets):<\/span><span>        if d % 2 == 0:<\/span><span>            bucket.reverse()<\/span><span>        result.extend(bucket)<\/span><span><\/span><span>    return result<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(find_diagonal_order([[1, 2, 3], [4, 5, 6], [7, 8, 9]]))  # Expected: [1,2,4,7,5,3,6,8,9]<\/span><span>    print(find_diagonal_order([[1, 2], [3, 4]]))                    # Expected: [1,2,3,4]<\/span><span>    print(find_diagonal_order([[3]]))                               # Expected: [3]<\/span><\/pre>", "dry": "<p>Input: <code>mat = [[1,2,3],[4,5,6],[7,8,9]]<\/code> (<code>m=3, n=3<\/code>, so <code>5<\/code> diagonals, <code>d<\/code> from 0 to 4)<\/p><p><strong>Step 3 \u2014 bucket by <code>r+c<\/code><\/strong> (row-major scan):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>(0,0)=1<\/code> \u2192 bucket[0]<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>(0,1)=2<\/code> \u2192 bucket[1]<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>(0,2)=3<\/code> \u2192 bucket[2]<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>(1,0)=4<\/code> \u2192 bucket[1]<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>(1,1)=5<\/code> \u2192 bucket[2]<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>(1,2)=6<\/code> \u2192 bucket[3]<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>(2,0)=7<\/code> \u2192 bucket[2]<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>(2,1)=8<\/code> \u2192 bucket[3]<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>(2,2)=9<\/code> \u2192 bucket[4]<\/div><p>Buckets after scanning: <code>bucket[0]=[1]<\/code>, <code>bucket[1]=[2,4]<\/code>, <code>bucket[2]=[3,5,7]<\/code>, <code>bucket[3]=[6,8]<\/code>, <code>bucket[4]=[9]<\/code>.<\/p><p><strong>Step 4 \u2014 reverse even-indexed buckets<\/strong> (<code>d=0,2,4<\/code>):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>d=0<\/code> (even): reverse <code>[1]<\/code> \u2192 <code>[1]<\/code> (no change, single element).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>d=1<\/code> (odd): keep <code>[2,4]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>d=2<\/code> (even): reverse <code>[3,5,7]<\/code> \u2192 <code>[7,5,3]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>d=3<\/code> (odd): keep <code>[6,8]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>d=4<\/code> (even): reverse <code>[9]<\/code> \u2192 <code>[9]<\/code>.<\/div><p><strong>Step 5 \u2014 concatenate<\/strong>: <code>[1] + [2,4] + [7,5,3] + [6,8] + [9] = [1,2,4,7,5,3,6,8,9]<\/code>. \u2705 matches Example 1.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(m*n)<\/code> \u2014 every cell is visited exactly once during bucketing, and every cell is emitted exactly once during concatenation.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(m*n)<\/code> for the buckets (in addition to the <code>O(m*n)<\/code> output itself, which is required regardless).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Grouping cells by <code>r + c<\/code> (anti-diagonals) or by <code>r - c<\/code> (main diagonals) is a reusable trick any time a problem talks about \"diagonals\" of a matrix \u2014 it turns a 2D traversal into a simple 1D bucketing problem.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: getting the \"which diagonals get reversed\" parity backwards \u2014 always sanity-check against a small example (like the 2x2 case here) rather than trusting intuition alone.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 This bucket-and-flip approach avoids the classic off-by-one bugs that plague a direct step-by-step diagonal walk with manual boundary checks.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Spiral Matrix<\/strong> (boundary-shrinking traversal instead of diagonal bucketing), <strong>Rotate Image<\/strong> (index-transformation traversal).<\/div>"}, {"level": "Medium", "title": "Spiral Matrix", "statement": "<p>Given an <code>m x n<\/code> matrix <code>matrix<\/code>, return all elements of the matrix in spiral order: starting at the top-left corner, walk right across the top row, then down the right column, then left across the bottom row, then up the left column (staying just inside the boundary already traversed), and repeat this right/down/left/up cycle on the progressively shrinking inner rectangle until every element has been visited exactly once.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>matrix = [[1,2,3],[4,5,6],[7,8,9]]<\/code><\/p><p>Output: <code>[1,2,3,6,9,8,7,4,5]<\/code><\/p><p>Explanation: Walk right along the top row <code>1,2,3<\/code>; down the right column <code>6,9<\/code>; left along the bottom row <code>8,7<\/code>; up the left column <code>4<\/code>; then the only remaining cell is the center <code>5<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>matrix = [[1,2,3,4],[5,6,7,8],[9,10,11,12]]<\/code><\/p><p>Output: <code>[1,2,3,4,8,12,11,10,9,5,6,7]<\/code><\/p><p>Explanation: Right along the top row <code>1,2,3,4<\/code>; down the right column <code>8,12<\/code>; left along the bottom row <code>11,10,9<\/code>; up the left column <code>5<\/code>; then right along the remaining single middle row <code>6,7<\/code>. Note this matrix is non-square (3 rows, 4 columns), so the boundaries shrink at different rates for rows vs. columns.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>m == matrix.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n == matrix[i].length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= m, n &lt;= 10<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-100 &lt;= matrix[i][j] &lt;= 100<\/code><\/div>", "intuition": "<p>The brute-force temptation is to hard-code direction changes by tracking a <code>(row, col)<\/code> position and a \"current direction,\" stepping one cell at a time and detecting when you've hit a wall or an already-visited cell (using a separate <code>visited<\/code> matrix) to know when to turn. This works but needs <code>O(m*n)<\/code> extra space for the visited matrix and involves fiddly \"have I gone out of bounds or onto a visited cell\" checks at every single step.<\/p><p>The pattern's core insight: a spiral is really just <strong>four straight-line walks per \"ring,\" with the valid region shrinking by one row or column after each full ring is consumed.<\/strong> Instead of testing \"is this cell visited,\" maintain four boundary variables \u2014 <code>top<\/code>, <code>bottom<\/code>, <code>left<\/code>, <code>right<\/code> \u2014 that describe the current unclaimed rectangle. After walking along one edge of the rectangle, shrink the corresponding boundary inward (e.g., after walking the top row left-to-right, increment <code>top<\/code>), and the next edge's walk automatically starts and ends at the right places with no need to check \"have I already visited this cell\" \u2014 the shrinking boundaries make that impossible by construction.<\/p><p>The one subtlety that makes this \"medium\" rather than \"easy\": the matrix need not be square, and after each of the four edge-walks you must <strong>re-check whether any rows/columns remain<\/strong> before attempting the next edge \u2014 otherwise, walking the \"bottom row\" or \"left column\" of a ring that has already been fully consumed by the top/right walks (which happens for very thin matrices, e.g., a single row or single column) would incorrectly re-emit already-visited cells.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Handle the empty-matrix edge case: if <code>matrix<\/code> is empty, return <code>[]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize four boundaries: <code>top = 0<\/code>, <code>bottom = m - 1<\/code>, <code>left = 0<\/code>, <code>right = n - 1<\/code>. Initialize an empty <code>result<\/code> list.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Loop while <code>top &lt;= bottom<\/code> and <code>left &lt;= right<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. <strong>Walk right<\/strong> along row <code>top<\/code>, from column <code>left<\/code> to <code>right<\/code> inclusive; append each value. Then increment <code>top<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. <strong>If <code>top &lt;= bottom<\/code><\/strong> (rows still remain): walk <strong>down<\/strong> along column <code>right<\/code>, from row <code>top<\/code> to <code>bottom<\/code> inclusive; append each value. Then decrement <code>right<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. <strong>If <code>top &lt;= bottom<\/code> and <code>left &lt;= right<\/code><\/strong> (both a row and a column still remain): walk <strong>left<\/strong> along row <code>bottom<\/code>, from column <code>right<\/code> down to <code>left<\/code> inclusive; append each value. Then decrement <code>bottom<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">d. <strong>If <code>left &lt;= right<\/code><\/strong> (columns still remain): walk <strong>up<\/strong> along column <code>left<\/code>, from row <code>bottom<\/code> down to <code>top<\/code> inclusive; append each value. Then increment <code>left<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Once the loop condition <code>top &lt;= bottom and left &lt;= right<\/code> fails, every cell has been emitted exactly once; return <code>result<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def spiral_order(matrix: List[List[int]]) -&gt; List[int]:<\/span><span>    if not matrix or not matrix[0]:<\/span><span>        return []<\/span><span><\/span><span>    m, n = len(matrix), len(matrix[0])<\/span><span>    top, bottom, left, right = 0, m - 1, 0, n - 1<\/span><span>    result = []<\/span><span><\/span><span>    while top &lt;= bottom and left &lt;= right:<\/span><span>        # Walk right along the top row.<\/span><span>        for c in range(left, right + 1):<\/span><span>            result.append(matrix[top][c])<\/span><span>        top += 1<\/span><span><\/span><span>        # Walk down along the right column.<\/span><span>        if top &lt;= bottom:<\/span><span>            for r in range(top, bottom + 1):<\/span><span>                result.append(matrix[r][right])<\/span><span>            right -= 1<\/span><span><\/span><span>        # Walk left along the bottom row.<\/span><span>        if top &lt;= bottom and left &lt;= right:<\/span><span>            for c in range(right, left - 1, -1):<\/span><span>                result.append(matrix[bottom][c])<\/span><span>            bottom -= 1<\/span><span><\/span><span>        # Walk up along the left column.<\/span><span>        if left &lt;= right:<\/span><span>            for r in range(bottom, top - 1, -1):<\/span><span>                result.append(matrix[r][left])<\/span><span>            left += 1<\/span><span><\/span><span>    return result<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(spiral_order([[1, 2, 3], [4, 5, 6], [7, 8, 9]]))                 # Expected: [1,2,3,6,9,8,7,4,5]<\/span><span>    print(spiral_order([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]))     # Expected: [1,2,3,4,8,12,11,10,9,5,6,7]<\/span><span>    print(spiral_order([[1]]))                                             # Expected: [1]<\/span><span>    print(spiral_order([[1, 2, 3]]))                                       # Expected: [1,2,3]<\/span><\/pre>", "dry": "<p>Input: <code>matrix = [[1,2,3,4],[5,6,7,8],[9,10,11,12]]<\/code> (<code>m=3, n=4<\/code>)<\/p><p>Initial: <code>top=0, bottom=2, left=0, right=3<\/code>, <code>result=[]<\/code>.<\/p><p><strong>Iteration 1<\/strong> (<code>top&lt;=bottom<\/code> and <code>left&lt;=right<\/code>: <code>0&lt;=2<\/code>, <code>0&lt;=3<\/code> \u2705):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 (a) Walk right along row 0, cols 0\u21923: append <code>1,2,3,4<\/code>. <code>result=[1,2,3,4]<\/code>. <code>top<\/code> \u2192 1.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 (b) <code>top(1) &lt;= bottom(2)<\/code> \u2705: walk down along col 3, rows 1\u21922: append <code>8,12<\/code>. <code>result=[1,2,3,4,8,12]<\/code>. <code>right<\/code> \u2192 2.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 (c) <code>top(1)&lt;=bottom(2)<\/code> and <code>left(0)&lt;=right(2)<\/code> \u2705: walk left along row 2, cols 2\u21920: append <code>11,10,9<\/code>. <code>result=[1,2,3,4,8,12,11,10,9]<\/code>. <code>bottom<\/code> \u2192 1.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 (d) <code>left(0)&lt;=right(2)<\/code> \u2705: walk up along col 0, rows 1\u21921 (bottom=1 down to top=1, just row 1): append <code>5<\/code>. <code>result=[1,2,3,4,8,12,11,10,9,5]<\/code>. <code>left<\/code> \u2192 1.<\/div><p><strong>Iteration 2<\/strong> (<code>top(1)&lt;=bottom(1)<\/code> \u2705, <code>left(1)&lt;=right(2)<\/code> \u2705):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 (a) Walk right along row 1, cols 1\u21922: append <code>6,7<\/code>. <code>result=[1,2,3,4,8,12,11,10,9,5,6,7]<\/code>. <code>top<\/code> \u2192 2.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 (b) <code>top(2) &lt;= bottom(1)<\/code>? <code>2&lt;=1<\/code> is <strong>False<\/strong> \u2192 skip.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 (c) condition requires <code>top&lt;=bottom<\/code> too, which just failed \u2192 skip.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 (d) condition requires <code>left&lt;=right<\/code>: <code>1&lt;=2<\/code> true, but this branch also implicitly needs remaining rows \u2014 since we already appended everything from row 1, and there's no row above <code>top=2<\/code> and below <code>bottom=1<\/code> left to walk (the \"up\" walk range would be <code>bottom(1)<\/code> down to <code>top(2)<\/code>, an empty/invalid range) \u2014 no cells appended.<\/div><p><strong>Loop check<\/strong>: <code>top(2) &lt;= bottom(1)<\/code>? False \u2192 loop ends.<\/p><p>Final <code>result = [1,2,3,4,8,12,11,10,9,5,6,7]<\/code>. \u2705 matches Example 2.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(m*n)<\/code> \u2014 every cell is appended to <code>result<\/code> exactly once across all the edge-walks combined.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(1)<\/code> extra space beyond the output itself (only four boundary integers are tracked \u2014 no visited matrix needed).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Four shrinking boundaries (<code>top, bottom, left, right<\/code>) replace the need for an explicit <code>visited<\/code> matrix \u2014 this is the general template for *any* ring/spiral/layer-based matrix traversal.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: omitting the <code>if top &lt;= bottom<\/code> / <code>if left &lt;= right<\/code> guards before the down/left/up walks \u2014 without them, non-square or single-row/column matrices cause already-emitted cells to be re-emitted (or cause the \"up\" walk to run backwards over cells the \"right\" walk just consumed).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The same four-boundary skeleton, with the walk bodies replaced by *writes* instead of *reads*, directly solves <strong>Spiral Matrix II<\/strong> (generate an <code>n x n<\/code> matrix filled <code>1..n^2<\/code> in spiral order).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Spiral Matrix II<\/strong> (LC 59), <strong>Rotate Image<\/strong> (LC 48, layer-by-layer instead of full-perimeter-per-ring).<\/div>"}, {"level": "Hard", "title": "Game of Life", "statement": "<p>Given an <code>m x n<\/code> binary grid <code>board<\/code> representing a Conway's Game of Life board, where <code>board[r][c] = 1<\/code> means the cell is currently <strong>live<\/strong> and <code>board[r][c] = 0<\/code> means it is currently <strong>dead<\/strong>, compute the board's next state according to these rules, applied <strong>simultaneously<\/strong> to every cell based on the *current* state (not on any already-updated cells):<\/p><div class=\"li\" style=\"margin-left:0px\">1. A live cell with fewer than 2 live neighbors dies (underpopulation).<\/div><div class=\"li\" style=\"margin-left:0px\">2. A live cell with 2 or 3 live neighbors stays live.<\/div><div class=\"li\" style=\"margin-left:0px\">3. A live cell with more than 3 live neighbors dies (overpopulation).<\/div><div class=\"li\" style=\"margin-left:0px\">4. A dead cell with exactly 3 live neighbors becomes live (reproduction).<\/div><p>A cell's \"neighbors\" are the up to 8 horizontally, vertically, and diagonally adjacent cells (cells outside the grid don't count).<\/p><p>You must update <code>board<\/code> <strong>in-place<\/strong> to reflect the next state. As a hard follow-up constraint: solve it using <strong>O(1) extra space<\/strong> \u2014 i.e., you may not allocate a second <code>m x n<\/code> grid (or any other O(m*n) auxiliary structure) to hold the next state while you compute it; the only extra memory allowed is a constant number of variables.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>board = [[0,1,0],[0,0,1],[1,1,1],[0,0,0]]<\/code><\/p><p>Output: <code>[[0,0,0],[1,0,1],[0,1,1],[0,1,0]]<\/code><\/p><p>Explanation: For instance, cell <code>(1,0)<\/code> (dead) has live neighbors <code>(0,1)=1<\/code>, <code>(2,0)=1<\/code>, <code>(2,1)=1<\/code> \u2192 exactly 3 live neighbors \u2192 becomes live. Cell <code>(2,0)<\/code> (live) has only 1 live neighbor (<code>(2,1)<\/code>) \u2192 dies from underpopulation.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>board = [[1,1],[1,0]]<\/code><\/p><p>Output: <code>[[1,1],[1,1]]<\/code><\/p><p>Explanation: Cell <code>(1,1)<\/code> (dead) has 3 live neighbors (<code>(0,0)<\/code>, <code>(0,1)<\/code>, <code>(1,0)<\/code>) \u2192 becomes live. Every other cell is live with either 2 or 3 live neighbors \u2192 stays live.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>m == board.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n == board[i].length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= m, n &lt;= 25<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>board[i][j]<\/code> is <code>0<\/code> or <code>1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <strong>Follow-up requirement<\/strong>: the algorithm must use <code>O(1)<\/code> additional space beyond the input <code>board<\/code> itself, and must not read any cell's *already-updated next-state* value while computing another cell's neighbor count.<\/div>", "intuition": "<p>The natural brute-force approach allocates a second <code>m x n<\/code> grid <code>next_board<\/code>, computes each cell's next state by counting live neighbors in the *original* <code>board<\/code>, writes the result into <code>next_board<\/code>, and finally copies <code>next_board<\/code> back over <code>board<\/code>. This is correct and simple \u2014 <code>O(m*n)<\/code> time, <code>O(m*n)<\/code> extra space \u2014 but the hard follow-up explicitly forbids that extra grid.<\/p><p>The core tension: you need to count neighbors using each cell's <strong>original<\/strong> state, but you're required to overwrite <code>board<\/code> in place as you go \u2014 so by the time you get to computing a later cell's neighbor count, some of its neighbors (the ones already processed earlier in your scan order) will already have been overwritten. A naive in-place overwrite (writing <code>0<\/code> or <code>1<\/code> directly) would destroy the information needed by cells processed later, corrupting their neighbor counts.<\/p><p>The insight that resolves this: you don't actually need to *erase* the original value when you write a cell's next state \u2014 you only need <strong>two bits of information<\/strong> per cell at any time: \"what was it originally?\" and \"what will it become?\" Encode both into a single integer using two extra sentinel values beyond plain <code>0<\/code>/<code>1<\/code>:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>2<\/code> = \"was live, becomes dead\" (instead of overwriting a live cell that dies with <code>0<\/code>, write <code>2<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-1<\/code> = \"was dead, becomes live\" (instead of overwriting a dead cell that turns live with <code>1<\/code>, write <code>-1<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Cells that don't change state keep their plain <code>0<\/code> or <code>1<\/code>.<\/div><p>Now, \"was this neighbor cell originally live?\" can be answered by checking <code>value in (1, 2)<\/code> regardless of whether that neighbor has already been updated during this same pass \u2014 the encoding preserves the original information no matter the scan order. After a full pass computing and encoding every cell's transition, a quick second pass decodes <code>2 \u2192 0<\/code> and <code>-1 \u2192 1<\/code> (leaving plain <code>0<\/code>/<code>1<\/code> untouched), yielding the true next state with zero extra grids allocated.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Read <code>m = len(board)<\/code>, <code>n = len(board[0])<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Define a helper <code>count_live_neighbors(r, c)<\/code>: for each of the 8 neighbor offsets <code>(dr, dc)<\/code> in <code>{-1,0,1} x {-1,0,1} \\ {(0,0)}<\/code>, if <code>0 &lt;= r+dr &lt; m<\/code> and <code>0 &lt;= c+dc &lt; n<\/code>, check whether <code>board[r+dr][c+dc]<\/code> is in <code>{1, 2}<\/code> (both encode \"originally live\") \u2014 if so, count it.<\/div><div class=\"li\" style=\"margin-left:0px\">3. <strong>First pass<\/strong> \u2014 for every cell <code>(r, c)<\/code> in row-major order:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Compute <code>live = count_live_neighbors(r, c)<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>board[r][c] == 1<\/code> (currently live) and (<code>live &lt; 2<\/code> or <code>live &gt; 3<\/code>): set <code>board[r][c] = 2<\/code> (live \u2192 dead).<\/div><div class=\"li\" style=\"margin-left:18px\">c. Else if <code>board[r][c] == 0<\/code> (currently dead) and <code>live == 3<\/code>: set <code>board[r][c] = -1<\/code> (dead \u2192 live).<\/div><div class=\"li\" style=\"margin-left:18px\">d. Otherwise, leave <code>board[r][c]<\/code> unchanged (it stays in the same state).<\/div><div class=\"li\" style=\"margin-left:0px\">4. <strong>Second pass<\/strong> \u2014 for every cell <code>(r, c)<\/code>: if <code>board[r][c] == 2<\/code>, set it to <code>0<\/code>; if <code>board[r][c] == -1<\/code>, set it to <code>1<\/code>; otherwise leave it as-is.<\/div><div class=\"li\" style=\"margin-left:0px\">5. <code>board<\/code> now holds the correct next state, computed and written entirely in place with O(1) extra space.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def game_of_life(board: List[List[int]]) -&gt; None:<\/span><span>    \"\"\"Modifies board in-place to its next Game of Life state, O(1) extra space.\"\"\"<\/span><span>    if not board or not board[0]:<\/span><span>        return<\/span><span><\/span><span>    m, n = len(board), len(board[0])<\/span><span>    LIVE_VALUES = (1, 2)  # encodes \"was originally live\" regardless of transition<\/span><span><\/span><span>    def count_live_neighbors(r: int, c: int) -&gt; int:<\/span><span>        count = 0<\/span><span>        for dr in (-1, 0, 1):<\/span><span>            for dc in (-1, 0, 1):<\/span><span>                if dr == 0 and dc == 0:<\/span><span>                    continue<\/span><span>                nr, nc = r + dr, c + dc<\/span><span>                if 0 &lt;= nr &lt; m and 0 &lt;= nc &lt; n and board[nr][nc] in LIVE_VALUES:<\/span><span>                    count += 1<\/span><span>        return count<\/span><span><\/span><span>    # First pass: encode transitions using sentinel values 2 and -1.<\/span><span>    for r in range(m):<\/span><span>        for c in range(n):<\/span><span>            live = count_live_neighbors(r, c)<\/span><span>            if board[r][c] == 1 and (live &lt; 2 or live &gt; 3):<\/span><span>                board[r][c] = 2   # live -&gt; dead<\/span><span>            elif board[r][c] == 0 and live == 3:<\/span><span>                board[r][c] = -1  # dead -&gt; live<\/span><span>            # else: no change needed, leave as 0 or 1<\/span><span><\/span><span>    # Second pass: decode sentinel values into the true next state.<\/span><span>    for r in range(m):<\/span><span>        for c in range(n):<\/span><span>            if board[r][c] == 2:<\/span><span>                board[r][c] = 0<\/span><span>            elif board[r][c] == -1:<\/span><span>                board[r][c] = 1<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    board1 = [[0, 1, 0], [0, 0, 1], [1, 1, 1], [0, 0, 0]]<\/span><span>    game_of_life(board1)<\/span><span>    print(board1)  # Expected: [[0,0,0],[1,0,1],[0,1,1],[0,1,0]]<\/span><span><\/span><span>    board2 = [[1, 1], [1, 0]]<\/span><span>    game_of_life(board2)<\/span><span>    print(board2)  # Expected: [[1,1],[1,1]]<\/span><\/pre>", "dry": "<p>Input: <code>board = [[0,1,0],[0,0,1],[1,1,1],[0,0,0]]<\/code> (Example 1)<\/p><p><strong>First pass, processed in row-major order<\/strong> (showing each cell's original value, live-neighbor count using the encoding-aware check, and resulting encoded value):<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>Cell<\/th><th>Original<\/th><th>Live neighbor count<\/th><th>Rule applied<\/th><th>Encoded value written<\/th><\/tr><tr><td>(0,0)<\/td><td>0<\/td><td>1 (neighbor (0,1)=1)<\/td><td>dead, not exactly 3 \u2192 no change<\/td><td>0<\/td><\/tr><tr><td>(0,1)<\/td><td>1<\/td><td>1 (neighbor (1,2)=1)<\/td><td>live, &lt;2 \u2192 dies<\/td><td>2<\/td><\/tr><tr><td>(0,2)<\/td><td>0<\/td><td>2 (neighbors (0,1)=1 [still counts as live via value 1], (1,2)=1)<\/td><td>dead, not 3 \u2192 no change<\/td><td>0<\/td><\/tr><tr><td>(1,0)<\/td><td>0<\/td><td>3 (neighbors (0,1)=<strong>2<\/strong> [counts as live!], (2,0)=1, (2,1)=1)<\/td><td>dead, exactly 3 \u2192 becomes live<\/td><td>-1<\/td><\/tr><tr><td>(1,1)<\/td><td>0<\/td><td>5 (neighbors (0,1)=2, (2,0)=1, (2,1)=1, (2,2)=1, (1,2)=1)<\/td><td>dead, not 3 \u2192 no change<\/td><td>0<\/td><\/tr><tr><td>(1,2)<\/td><td>1<\/td><td>3 (neighbors (0,1)=2, (2,1)=1, (2,2)=1)<\/td><td>live, =3 \u2192 stays live<\/td><td>1<\/td><\/tr><tr><td>(2,0)<\/td><td>1<\/td><td>1 (neighbor (2,1)=1; (1,0) is now <strong>-1<\/strong>, which is NOT in {1,2}, so correctly not counted as live)<\/td><td>live, &lt;2 \u2192 dies<\/td><td>2<\/td><\/tr><tr><td>(2,1)<\/td><td>1<\/td><td>3 (neighbors (1,2)=1, (2,0)=<strong>2<\/strong> [counts as live], (2,2)=1)<\/td><td>live, =3 \u2192 stays live<\/td><td>1<\/td><\/tr><tr><td>(2,2)<\/td><td>1<\/td><td>2 (neighbors (1,2)=1, (2,1)=1)<\/td><td>live, =2 \u2192 stays live<\/td><td>1<\/td><\/tr><tr><td>(3,0)<\/td><td>0<\/td><td>2 (neighbors (2,0)=2 [live], (2,1)=1)<\/td><td>dead, not 3 \u2192 no change<\/td><td>0<\/td><\/tr><tr><td>(3,1)<\/td><td>0<\/td><td>3 (neighbors (2,0)=2, (2,1)=1, (2,2)=1)<\/td><td>dead, exactly 3 \u2192 becomes live<\/td><td>-1<\/td><\/tr><tr><td>(3,2)<\/td><td>0<\/td><td>2 (neighbors (2,1)=1, (2,2)=1)<\/td><td>dead, not 3 \u2192 no change<\/td><td>0<\/td><\/tr><\/table><\/div><p>Note the critical check at <code>(1,0)<\/code>: it counts <code>(0,1)<\/code>'s encoded value <code>2<\/code> as live \u2014 correct, since <code>2<\/code> means \"was live.\" And at <code>(2,0)<\/code>: it correctly does <strong>not<\/strong> count <code>(1,0)<\/code>'s encoded value <code>-1<\/code> as live \u2014 because <code>-1<\/code> means \"was dead,\" even though <code>(1,0)<\/code> will become live next.<\/p><p>Encoded board after the first pass:<\/p><pre><span>[ 0,  2,  0]<\/span><span>[-1,  0,  1]<\/span><span>[ 2,  1,  1]<\/span><span>[ 0, -1,  0]<\/span><\/pre><p><strong>Second pass \u2014 decode<\/strong>: replace every <code>2<\/code> with <code>0<\/code>, every <code>-1<\/code> with <code>1<\/code>, leave <code>0<\/code>/<code>1<\/code> unchanged:<\/p><pre><span>[0, 0, 0]<\/span><span>[1, 0, 1]<\/span><span>[0, 1, 1]<\/span><span>[0, 1, 0]<\/span><\/pre><p>\u2705 matches Example 1's expected output <code>[[0,0,0],[1,0,1],[0,1,1],[0,1,0]]<\/code>.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(m*n)<\/code> \u2014 two full passes over the grid, each cell doing <code>O(1)<\/code> work to inspect up to 8 fixed neighbor offsets.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(1)<\/code> extra space \u2014 only the sentinel-encoded values <code>2<\/code> and <code>-1<\/code> are used within the existing <code>board<\/code>; no second grid is allocated.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The \"encode two states into one cell using extra sentinel values, decode in a second pass\" trick generalizes to any problem requiring simultaneous in-place cell updates that depend on neighbors' original values (e.g., certain cellular-automaton or flood-fill variants with an O(1)-space constraint).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: checking <code>board[nr][nc] == 1<\/code> for \"is this neighbor live\" instead of <code>board[nr][nc] in (1, 2)<\/code> \u2014 forgetting that a neighbor already transitioned to the sentinel <code>2<\/code> in this same pass is still \"originally live\" and must be counted.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The two passes are not optional/cosmetic \u2014 skipping the decode pass leaves the sentinel values <code>2<\/code>/<code>-1<\/code> in the final board instead of proper <code>0<\/code>/<code>1<\/code>, which is a subtly wrong (and easy to miss in testing with only 0/1 outputs expected) result.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Set Matrix Zeroes<\/strong> (LC 73, a simpler instance of the same \"encode extra info in-place, decode in a second pass\" idea), <strong>Rotate Image<\/strong> (LC 48, in-place layer rotation without a second grid).<\/div>"}], "34_matrix_traversal-done", MORE);
+</script>
+</body>
+</html>

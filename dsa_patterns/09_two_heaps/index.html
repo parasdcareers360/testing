@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Two Heaps — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Two Heaps</h1>
+<p>Pattern 09 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Two Heaps',
+story:'To always know the middle height in a class, split students into a shorter half and a taller half. You only ever need the tallest of the short group and the shortest of the tall group.',
+idea:'A <strong>max-heap</strong> holds the small half and a <strong>min-heap</strong> the big half. Keep sizes equal or small one bigger. The median sits on top.',
+clues:['median of a stream','split into two halves','pick the best affordable next'],
+demo:'Running median of <code>5, 2, 8, 1, 9</code>.',
+code:`def add(small, big, x):           # small stores negatives
+    heappush(small, -x)                    #@push
+    heappush(big, -heappop(small))         #@pass
+    if len(big) > len(small):              #@check
+        heappush(small, -heappop(big))     #@back
+
+def median(small, big):
+    if len(small) > len(big): return -small[0]     #@med
+    return (-small[0] + big[0]) / 2`,
+trace(s){let lo=[],hi=[];const v=()=>[S('small half (max on top)',[...lo].sort((a,b)=>b-a)),S('big half (min on top)',[...hi].sort((a,b)=>a-b))];
+for(const x of [5,2,8,1,9]){lo.push(x);s('push',`${x} arrives. Put it in the small half.`,v(),{x});
+const m=Math.max(...lo);lo.splice(lo.indexOf(m),1);hi.push(m);s('pass',`Hand the largest of the small half (${m}) to the big half.`,v(),{x},['Which number crosses over?',[`The max of small (${m})`,'Always the new number'],0]);
+const bal=hi.length>lo.length;s('check','Compare the sizes.',v(),{});
+if(bal){const n=Math.min(...hi);hi.splice(hi.indexOf(n),1);lo.push(n);s('back',`Big half is larger, so ${n} comes back.`,v(),{},['Sizes are uneven. Which returns?',['Smallest of big','Largest of big'],0]);}
+const med=lo.length>hi.length?Math.max(...lo):(Math.max(...lo)+Math.min(...hi))/2;s('med',`Median is now ${med}.`,v(),{median:med});}},
+cost:'O(log n) per insert, O(1) median, O(n) space.',
+traps:['Python only has a min-heap. Negate for max-heap.','Rebalance after every insert.'],
+quiz:[['Median after each new number.',true,'Exactly this.'],['Kth largest element once.',false,'One heap of size k is enough.'],['Choose projects you can afford for most profit.',true,'IPO: one heap by cost, one by profit.'],['Sort an array.',false,'Just sort.']],
+recall:[['Why two heaps?','Each gives one side of the middle in O(1).'],['Invariant?','All small ≤ all big, sizes differ by at most 1.']]};
+const MORE = {brute:['Sort again after every number',n=>n*n*Math.log2(n),'Two heaps',n=>n*Math.log2(n)],
+drive:{intro:'Place each new number into the small half or the big half, keeping them balanced.',hint:'Smaller than the top of small goes to small. Sizes may differ by at most 1.',
+init:()=>({in:[5,15,1,12,2],lo:[],hi:[],moved:false}),
+view:t=>[S('waiting',t.in),S('small half',[...t.lo].sort((a,b)=>b-a)),S('big half',[...t.hi].sort((a,b)=>a-b))],
+ask:t=>Math.abs(t.lo.length-t.hi.length)>1?'The halves are unbalanced. Fix it.':`Where does ${t.in[0]} go?`,actions:t=>['Small half','Big half'],
+right:t=>Math.abs(t.lo.length-t.hi.length)>1?(t.lo.length>t.hi.length?1:0):(!t.lo.length||t.in[0]<=Math.max(...t.lo)?0:1),
+go:t=>{if(Math.abs(t.lo.length-t.hi.length)>1){const big=t.lo.length>t.hi.length,x=big?Math.max(...t.lo):Math.min(...t.hi);(big?t.lo:t.hi).splice((big?t.lo:t.hi).indexOf(x),1);(big?t.hi:t.lo).push(x);return `${x} moved across.`;}const x=t.in.shift();(!t.lo.length||x<=Math.max(...t.lo)?t.lo:t.hi).push(x);return `${x} placed.`;},
+done:t=>!t.in.length&&Math.abs(t.lo.length-t.hi.length)<2?'All placed and balanced. The median is on top.':''},
+first:{title:'Walkthrough: running median',inputs:{nums:[5,2,8,1,9]},
+trace(s,{nums}){const lo=[],hi=[];const v=()=>[S('small half (max first)',[...lo].sort((a,b)=>b-a)),S('big half (min first)',[...hi].sort((a,b)=>a-b))],take=(h,x)=>h.splice(h.indexOf(x),1);
+for(const x of nums){lo.push(x);s('push',`${x} goes into the small half.`,v());const m=Math.max(...lo);take(lo,m);hi.push(m);s('pass',`The small half's largest (${m}) crosses over.`,v(),{},['Which crosses over?',[`Largest: ${m}`,'Smallest of small'],0]);s('check','Compare sizes.',v());if(hi.length>lo.length){const n=Math.min(...hi);take(hi,n);lo.push(n);s('back',`${n} comes back.`,v());}const med=lo.length>hi.length?Math.max(...lo):(Math.max(...lo)+Math.min(...hi))/2;s('med',`Median: ${med}.`,v(),{median:med},['What is the median now?',[`${med}`,`${med+1}`],0]);}}},
+walks:[
+{title:'Walkthrough: sliding window median (medium)',intro:'Same two halves, but the number leaving the window must also be removed.',inputs:{nums:[1,3,-1,-3,5,3],k:3},check:v=>v.k<1||v.k>v.nums.length?'k must be between 1 and the length.':'',
+code:`def medians(a, k):
+    win, out = SortedList(), []
+    for i, x in enumerate(a):
+        win.add(x)                         #@add
+        if i >= k: win.remove(a[i-k])      #@drop
+        if i >= k - 1:
+            out.append((win[(k-1)//2] + win[k//2]) / 2)   #@med
+    return out                             #@end`,
+trace(s,{nums:a,k}){const w=[],out=[];const v=i=>[A(a,{p:{i},dim:a.map((_,j)=>j).filter(j=>j>i||j<=i-k)}),S('sorted window',w),S('medians',out)];
+a.forEach((x,i)=>{w.push(x);w.sort((p,q)=>p-q);s('add',`Add ${x}.`,v(i));if(i>=k){w.splice(w.indexOf(a[i-k]),1);s('drop',`${a[i-k]} leaves the window.`,v(i),{},['Which value leaves?',[`Index ${i-k}`,`Index ${i-k+1}`],0]);}if(i>=k-1){const m=(w[(k-1)>>1]+w[k>>1])/2;out.push(m);s('med',`Median is ${m}.`,v(i),{},['Median of this window?',[`${m}`,`${m+1}`],0]);}});s('end','Done.',v(a.length-1));}},
+{title:'Walkthrough: IPO, maximise capital (hard)',intro:'One heap holds locked projects by cost, the other holds affordable profits.',inputs:{k:3,capital:0,profits:[1,2,3,5],costs:[0,1,1,3]},check:v=>v.profits.length!==v.costs.length?'profits and costs need the same length.':'',
+code:`def max_capital(k, w, profits, capital):
+    locked = sorted(zip(capital, profits)); avail = []; i = 0
+    for _ in range(k):
+        while i < len(locked) and locked[i][0] <= w:
+            heappush(avail, -locked[i][1]); i += 1   #@unlock
+        if not avail: break                #@none
+        w -= heappop(avail)                #@do
+    return w                               #@end`,
+trace(s,{k,capital:w,profits,costs}){const L=costs.map((c,i)=>[c,profits[i]]).sort((a,b)=>a[0]-b[0]),av=[];let i=0;const v=()=>[S('locked cost→profit',L.slice(i).map(x=>x[0]+'→'+x[1])),S('affordable profits',av)];
+for(let r=0;r<k;r++){while(i<L.length&&L[i][0]<=w){av.push(L[i][1]);av.sort((a,b)=>b-a);s('unlock',`Cost ${L[i][0]} ≤ ${w}: unlock profit ${L[i][1]}.`,v(),{capital:w});i++;}if(!av.length){s('none','Nothing affordable.',v(),{capital:w});break;}const p=av.shift(),low=av.at(-1);w+=p;s('do',`Do the project worth ${p}.`,v(),{capital:w},low!==undefined&&low!==p?['Which profit do we take?',[`${p}`,`${low}`],0]:null);}s('end',`Final capital: ${w}.`,v(),{capital:w});}}]};
+mount(LESSON, [{"level": "Easy", "title": "Find Median from Data Stream", "statement": "<p>Design a data structure that supports the following two operations on a stream of integers arriving one at a time:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>add_num(num)<\/code>: adds an integer from the data stream to the data structure.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>find_median()<\/code>: returns the median of all elements added so far.<\/div><p>The median is the middle value when the numbers are sorted. If the count of numbers is even, the median is the average of the two middle values. Answers within <code>1e-5<\/code> of the actual value are accepted.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Operations: <code>add_num(1)<\/code>, <code>add_num(2)<\/code>, <code>find_median()<\/code><\/p><p>Output of <code>find_median()<\/code>: <code>1.5<\/code><\/p><p>Explanation: After adding <code>1<\/code> and <code>2<\/code>, the sorted data is <code>[1, 2]<\/code>; the median is the average of both, <code>1.5<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Operations: <code>add_num(1)<\/code>, <code>add_num(2)<\/code>, <code>find_median()<\/code>, <code>add_num(3)<\/code>, <code>find_median()<\/code><\/p><p>Output of the two <code>find_median()<\/code> calls: <code>1.5<\/code>, then <code>2.0<\/code><\/p><p>Explanation: After adding <code>3<\/code>, the sorted data becomes <code>[1, 2, 3]<\/code>; the median is the single middle value, <code>2<\/code>.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^5 &lt;= num &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The total number of calls to <code>add_num<\/code> and <code>find_median<\/code> combined does not exceed <code>5 * 10^4<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>find_median<\/code> is only called after at least one call to <code>add_num<\/code>.<\/div>", "intuition": "<p>A naive approach keeps a list of every number seen so far and, on every <code>find_median()<\/code> call, sorts the whole list and reads off the middle element(s) \u2014 O(n log n) per query, or O(n^2 log n) across n queries in total. A slightly better naive approach keeps the list always sorted by inserting each new number at its correct position (e.g., via <code>bisect.insort<\/code>), but insertion into a sorted list still requires shifting elements, costing O(n) per insertion \u2014 still O(n^2) overall for a long stream. The real problem is that both approaches maintain a *fully* sorted order when all we actually need is fast access to the *middle*.<\/p><p>The insight: split the stream into two halves \u2014 a max-heap holding the smaller half (so its largest element, sitting right at the boundary, is instantly available at the top) and a min-heap holding the larger half (so its smallest element, the other boundary value, is instantly available at the top). If we keep the two heaps balanced in size (differing by at most one), the median is always derivable in O(1) from just the two heap tops, and each insertion costs only O(log n) to push/rebalance \u2014 no full sort ever needed.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Maintain <code>small<\/code>, a max-heap holding the smaller half of the numbers (implemented as a min-heap of <strong>negated<\/strong> values, since Python's <code>heapq<\/code> only supports min-heaps).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Maintain <code>large<\/code>, a plain min-heap holding the larger half.<\/div><div class=\"li\" style=\"margin-left:0px\">3. <code>add_num(num)<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Push <code>-num<\/code> onto <code>small<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If both heaps are non-empty and the max of <code>small<\/code> (<code>-small[0]<\/code>) exceeds the min of <code>large<\/code> (<code>large[0]<\/code>), pop from <code>small<\/code> and push that value onto <code>large<\/code> \u2014 this fixes any ordering violation.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Rebalance sizes: if <code>small<\/code> has grown more than one larger than <code>large<\/code>, move its top to <code>large<\/code>; if <code>large<\/code> has grown larger than <code>small<\/code>, move its top to <code>small<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. <code>find_median()<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. If <code>len(small) &gt; len(large)<\/code>, return <code>-small[0]<\/code> (small holds the extra middle element).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Otherwise (equal sizes), return the average of <code>-small[0]<\/code> and <code>large[0]<\/code>.<\/div>", "solution": "<pre><span>import heapq<\/span><span><\/span><span><\/span><span>class MedianFinder:<\/span><span>    def __init__(self):<\/span><span>        self.small = []  # max-heap, storing negated values (smaller half)<\/span><span>        self.large = []  # min-heap (larger half)<\/span><span><\/span><span>    def add_num(self, num: int) -&gt; None:<\/span><span>        heapq.heappush(self.small, -num)<\/span><span><\/span><span>        # Ensure every element in `small` &lt;= every element in `large`<\/span><span>        if self.small and self.large and (-self.small[0] &gt; self.large[0]):<\/span><span>            val = -heapq.heappop(self.small)<\/span><span>            heapq.heappush(self.large, val)<\/span><span><\/span><span>        # Rebalance sizes so they differ by at most 1<\/span><span>        if len(self.small) &gt; len(self.large) + 1:<\/span><span>            val = -heapq.heappop(self.small)<\/span><span>            heapq.heappush(self.large, val)<\/span><span>        elif len(self.large) &gt; len(self.small):<\/span><span>            val = heapq.heappop(self.large)<\/span><span>            heapq.heappush(self.small, -val)<\/span><span><\/span><span>    def find_median(self) -&gt; float:<\/span><span>        if len(self.small) &gt; len(self.large):<\/span><span>            return float(-self.small[0])<\/span><span>        return (-self.small[0] + self.large[0]) / 2.0<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    mf = MedianFinder()<\/span><span>    mf.add_num(1)<\/span><span>    mf.add_num(2)<\/span><span>    print(mf.find_median())  # Expected: 1.5<\/span><span>    mf.add_num(3)<\/span><span>    print(mf.find_median())  # Expected: 2.0<\/span><\/pre>", "dry": "<p>Operations: <code>add_num(1)<\/code>, <code>add_num(2)<\/code>, <code>find_median()<\/code>, <code>add_num(3)<\/code>, <code>find_median()<\/code><\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>Step<\/th><th>Action<\/th><th>small (max-heap, negated)<\/th><th>large (min-heap)<\/th><th>find_median()<\/th><\/tr><tr><td>1<\/td><td><code>add_num(1)<\/code><\/td><td>push -1 \u2192 <code>[-1]<\/code><\/td><td><code>[]<\/code><\/td><td>\u2014<\/td><\/tr><tr><td>2<\/td><td><code>add_num(2)<\/code><\/td><td>push -2 \u2192 <code>[-1,-2]<\/code>, top max=2; sizes 2 vs 0 \u2192 move max (2) to large<\/td><td><code>small=[-1]<\/code>, <code>large=[2]<\/code><\/td><td>\u2014<\/td><\/tr><tr><td>3<\/td><td><code>find_median()<\/code><\/td><td>sizes equal (1,1)<\/td><td><\/td><td>avg(1, 2) = <strong>1.5<\/strong><\/td><\/tr><tr><td>4<\/td><td><code>add_num(3)<\/code><\/td><td>push -3 \u2192 <code>small=[-1,-3]<\/code>, max=3; but max(3) &gt; min(large)=2 \u2192 move 3 to large; now <code>small=[-1]<\/code>, <code>large=[2,3]<\/code>; sizes 1 vs 2 \u2192 move large's min (2) back to small<\/td><td><code>small=[-1,-2]<\/code>, <code>large=[3]<\/code><\/td><td>\u2014<\/td><\/tr><tr><td>5<\/td><td><code>find_median()<\/code><\/td><td>sizes: small=2, large=1, small bigger<\/td><td><\/td><td><code>-small[0]<\/code> = <code>-(-2)<\/code> = <strong>2.0<\/strong><\/td><\/tr><\/table><\/div><p>Both <code>find_median()<\/code> calls return <code>1.5<\/code> then <code>2.0<\/code>, matching the expected outputs.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(log n) per <code>add_num<\/code> call (heap push/pop); O(1) per <code>find_median<\/code> call.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) to store all numbers seen so far, split across the two heaps.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The Two Heaps pattern maintains an always-balanced split (max-heap for the lower half, min-heap for the upper half), trading O(log n) insertion for O(1) median lookup.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting that Python's <code>heapq<\/code> is min-heap only, so a max-heap must be simulated via negation \u2014 and forgetting to negate values back when reading or returning them.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Another common bug: fixing the size balance *before* fixing the small-vs-large ordering violation. Always resolve ordering first, then rebalance sizes.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Sliding Window Median<\/strong>, <strong>IPO (Maximize Capital)<\/strong>.<\/div>"}, {"level": "Medium", "title": "Sliding Window Median", "statement": "<p>The median is the middle value in an ordered list of numbers; if the list size is even, the median is the average of the two middle values. Given an integer array <code>nums<\/code> and an integer <code>k<\/code>, there is a sliding window of size <code>k<\/code> that moves from the very left of the array to the very right, one position at a time. Only <code>k<\/code> numbers are inside the window at any point. Each time the window slides one position to the right, return the median of the current window's contents. Return an array of the medians of all windows.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>nums = [1,3,-1,-3,5,3,6,7]<\/code>, <code>k = 3<\/code><\/p><p>Output: <code>[1,-1,-1,3,5,6]<\/code><\/p><p>Explanation: Window <code>[1,3,-1]<\/code> sorted is <code>[-1,1,3]<\/code>, median <code>1<\/code>. Window <code>[3,-1,-3]<\/code> sorted is <code>[-3,-1,3]<\/code>, median <code>-1<\/code>. Window <code>[-1,-3,5]<\/code> sorted is <code>[-3,-1,5]<\/code>, median <code>-1<\/code>. Window <code>[-3,5,3]<\/code> sorted is <code>[-3,3,5]<\/code>, median <code>3<\/code>. Window <code>[5,3,6]<\/code> sorted is <code>[3,5,6]<\/code>, median <code>5<\/code>. Window <code>[3,6,7]<\/code> sorted is <code>[3,6,7]<\/code>, median <code>6<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>nums = [1,2,3,4,2,3,1,4,2]<\/code>, <code>k = 3<\/code><\/p><p>Output: <code>[2,3,3,3,2,3,2]<\/code><\/p><p>Explanation: The seven windows are <code>[1,2,3]<\/code>, <code>[2,3,4]<\/code>, <code>[3,4,2]<\/code>, <code>[4,2,3]<\/code>, <code>[2,3,1]<\/code>, <code>[3,1,4]<\/code>, <code>[1,4,2]<\/code>, with medians <code>2, 3, 3, 3, 2, 3, 2<\/code> respectively.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= k &lt;= nums.length &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-2^31 &lt;= nums[i] &lt;= 2^31 - 1<\/code><\/div>", "intuition": "<p>The brute-force approach re-sorts the current window from scratch at every position \u2014 O(k log k) per window, O(n * k log k) overall \u2014 even though each new window shares <code>k-1<\/code> elements with the previous one, throwing away almost all of that reusable work.<\/p><p>The basic two-heaps median finder (as used for \"Find Median from Data Stream\") supports fast *insertion*, but a plain heap has no efficient way to remove an arbitrary value buried in the middle \u2014 heaps only support O(log n) removal of their own top. That is exactly the new twist this problem adds: elements must be <strong>removed<\/strong> (the window's expiring left element) as well as added (the window's incoming right element).<\/p><p>The fix is <strong>lazy deletion<\/strong>: keep the same max-heap(<code>small<\/code>)/min-heap(<code>large<\/code>) split, but when an element needs to leave, don't dig it out of the heap immediately \u2014 just record it in a \"pending deletion\" counter. Whenever a heap's top happens to be a value that's pending deletion, pop and discard it at that point (this is the only place we ever need to check). This lets both insertion and removal be handled in amortized O(log k) time, without ever needing true arbitrary-position heap deletion.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Maintain <code>small<\/code> (max-heap via negation) and <code>large<\/code> (min-heap), tracking the current window's elements split at the median boundary, with logical size counters <code>small_count<\/code> / <code>large_count<\/code> (counts of *active*, non-pending-deletion elements \u2014 the physical heaps may also contain stale entries not yet popped).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Maintain a <code>delayed<\/code> map counting how many times each value is currently pending lazy deletion.<\/div><div class=\"li\" style=\"margin-left:0px\">3. <code>prune(heap)<\/code>: while the heap's top value has a positive pending-deletion count, decrement that count and physically pop it.<\/div><div class=\"li\" style=\"margin-left:0px\">4. <code>add(num)<\/code>: decide which heap <code>num<\/code> belongs to by comparing it against the current max of <code>small<\/code>; push it there; then rebalance.<\/div><div class=\"li\" style=\"margin-left:0px\">5. <code>remove(num)<\/code> (the window's outgoing left element): decide its side the same way. If it happens to be sitting exactly at that heap's top, pop it immediately; otherwise mark it in <code>delayed<\/code> for later lazy removal. Then rebalance.<\/div><div class=\"li\" style=\"margin-left:0px\">6. <code>rebalance()<\/code>: prune both heaps' tops first (so comparisons are never against stale entries), then move one real element between heaps if the size difference exceeds the allowed balance (<code>small_count<\/code> should equal <code>large_count<\/code>, or be exactly one more, for odd <code>k<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">7. Slide across <code>nums<\/code>: for each index <code>i<\/code>, <code>add(nums[i])<\/code>; once <code>i &gt;= k<\/code>, <code>remove(nums[i-k])<\/code>; once the window is full (<code>i &gt;= k-1<\/code>), prune both tops and record the median (<code>-small[0]<\/code> if <code>k<\/code> is odd, else the average of both tops).<\/div>", "solution": "<pre><span>import heapq<\/span><span>from collections import defaultdict<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>def median_sliding_window(nums: List[int], k: int) -&gt; List[float]:<\/span><span>    small: List[int] = []   # max-heap of the smaller half, stored negated<\/span><span>    large: List[int] = []   # min-heap of the larger half<\/span><span>    small_count = 0<\/span><span>    large_count = 0<\/span><span>    delayed = defaultdict(int)<\/span><span><\/span><span>    def prune(heap: List[int], negate: bool) -&gt; None:<\/span><span>        while heap:<\/span><span>            top = -heap[0] if negate else heap[0]<\/span><span>            if delayed[top] &gt; 0:<\/span><span>                delayed[top] -= 1<\/span><span>                heapq.heappop(heap)<\/span><span>            else:<\/span><span>                return<\/span><span><\/span><span>    def rebalance() -&gt; None:<\/span><span>        nonlocal small_count, large_count<\/span><span>        prune(small, True)<\/span><span>        prune(large, False)<\/span><span>        if small_count &gt; large_count + 1:<\/span><span>            val = -heapq.heappop(small)<\/span><span>            small_count -= 1<\/span><span>            heapq.heappush(large, val)<\/span><span>            large_count += 1<\/span><span>            prune(small, True)<\/span><span>        elif large_count &gt; small_count:<\/span><span>            val = heapq.heappop(large)<\/span><span>            large_count -= 1<\/span><span>            heapq.heappush(small, -val)<\/span><span>            small_count += 1<\/span><span>            prune(large, False)<\/span><span><\/span><span>    def add(num: int) -&gt; None:<\/span><span>        nonlocal small_count, large_count<\/span><span>        prune(small, True)<\/span><span>        if small_count == 0 or num &lt;= -small[0]:<\/span><span>            heapq.heappush(small, -num)<\/span><span>            small_count += 1<\/span><span>        else:<\/span><span>            heapq.heappush(large, num)<\/span><span>            large_count += 1<\/span><span>        rebalance()<\/span><span><\/span><span>    def remove(num: int) -&gt; None:<\/span><span>        nonlocal small_count, large_count<\/span><span>        prune(small, True)<\/span><span>        if small_count &gt; 0 and num &lt;= -small[0]:<\/span><span>            small_count -= 1<\/span><span>            if num == -small[0]:<\/span><span>                heapq.heappop(small)<\/span><span>            else:<\/span><span>                delayed[num] += 1<\/span><span>        else:<\/span><span>            large_count -= 1<\/span><span>            if large and num == large[0]:<\/span><span>                heapq.heappop(large)<\/span><span>            else:<\/span><span>                delayed[num] += 1<\/span><span>        rebalance()<\/span><span><\/span><span>    result: List[float] = []<\/span><span>    for i, num in enumerate(nums):<\/span><span>        add(num)<\/span><span>        if i &gt;= k:<\/span><span>            remove(nums[i - k])<\/span><span>        if i &gt;= k - 1:<\/span><span>            prune(small, True)<\/span><span>            prune(large, False)<\/span><span>            if k % 2 == 1:<\/span><span>                result.append(float(-small[0]))<\/span><span>            else:<\/span><span>                result.append((-small[0] + large[0]) / 2.0)<\/span><span>    return result<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(median_sliding_window([1, 3, -1, -3, 5, 3, 6, 7], 3))  # Expected: [1, -1, -1, 3, 5, 6]<\/span><span>    print(median_sliding_window([1, 2, 3, 4, 2, 3, 1, 4, 2], 3))  # Expected: [2, 3, 3, 3, 2, 3, 2]<\/span><\/pre>", "dry": "<p>Input: <code>nums = [1,3,-1,-3,5,3,6,7]<\/code>, <code>k = 3<\/code> (odd, so median = top of <code>small<\/code>)<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>i<\/th><th>num added<\/th><th>num removed<\/th><th>small (active values)<\/th><th>large (active values)<\/th><th>median recorded<\/th><\/tr><tr><td>0<\/td><td>1<\/td><td>\u2014<\/td><td>{1}<\/td><td>{}<\/td><td>\u2014 (window not full)<\/td><\/tr><tr><td>1<\/td><td>3<\/td><td>\u2014<\/td><td>{1}<\/td><td>{3}<\/td><td>\u2014 (window not full)<\/td><\/tr><tr><td>2<\/td><td>-1<\/td><td>\u2014<\/td><td>{-1, 1}<\/td><td>{3}<\/td><td><strong>1<\/strong><\/td><\/tr><tr><td>3<\/td><td>-3<\/td><td>1<\/td><td>{-3, -1}<\/td><td>{3}<\/td><td><strong>-1<\/strong><\/td><\/tr><tr><td>4<\/td><td>5<\/td><td>3<\/td><td>{-3, -1}<\/td><td>{5}<\/td><td><strong>-1<\/strong><\/td><\/tr><tr><td>5<\/td><td>3<\/td><td>-1<\/td><td>{-3, 3}<\/td><td>{5}<\/td><td><strong>3<\/strong><\/td><\/tr><tr><td>6<\/td><td>6<\/td><td>-3<\/td><td>{3, 5}<\/td><td>{6}<\/td><td><strong>5<\/strong><\/td><\/tr><tr><td>7<\/td><td>7<\/td><td>5<\/td><td>{3, 6}<\/td><td>{7}<\/td><td><strong>6<\/strong><\/td><\/tr><\/table><\/div><p>At every step, <code>small<\/code> holds the two smallest active values in the current window (with its top being the median), and <code>large<\/code> holds the single largest. The recorded medians are <code>[1, -1, -1, 3, 5, 6]<\/code>, exactly matching the expected output. (Internally, some outgoing values \u2014 like the <code>1<\/code> removed at <code>i=3<\/code> \u2014 are not sitting at a heap's top when removed, so they are only marked in <code>delayed<\/code> and physically discarded later once they surface at the top; this never affects the reported median because <code>prune<\/code> always runs before a top is read.)<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n log k) amortized \u2014 each element is pushed and eventually popped a bounded number of times across the whole run, and lazy deletion means removals never require scanning a heap for an arbitrary element.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(k) for the two heaps, plus O(k) for the <code>delayed<\/code> map in the worst case.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Lazy deletion is the standard technique for supporting \"remove an arbitrary element\" from a heap-based structure: never search for it, just mark it and let <code>prune<\/code> discard it later once it naturally surfaces at the top.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: comparing a heap's top against another value *before* pruning it \u2014 a stale, already-deleted entry sitting at the top will silently produce a wrong answer if it's read before being pruned away.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Find Median from Data Stream<\/strong> (the same two-heap balancing idea without the removal twist), <strong>Sliding Window Maximum<\/strong> (a different pattern \u2014 Monotonic Deque \u2014 for a related but distinct sliding-window aggregate).<\/div>"}, {"level": "Hard", "title": "IPO (Maximize Capital)", "statement": "<p>You are given <code>n<\/code> projects, where the <code>i<\/code>-th project has a pure profit <code>profits[i]<\/code> and requires a minimum capital <code>capital[i]<\/code> to start. You start with <code>w<\/code> capital. Whenever you finish a project, you gain its profit, which is added to your current capital (you may only work on one project at a time, but since profit is added immediately upon completion, the order of completion is the only thing that matters). You may pick <strong>at most<\/strong> <code>k<\/code> distinct projects from the given list, choosing greedily to maximize your final capital. You can only start a project if your current capital is greater than or equal to that project's required capital. Return the maximum final capital you can end up with after completing at most <code>k<\/code> projects.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>k = 2<\/code>, <code>w = 0<\/code>, <code>profits = [1,2,3]<\/code>, <code>capital = [0,1,1]<\/code><\/p><p>Output: <code>4<\/code><\/p><p>Explanation: With <code>w=0<\/code>, only project 0 (needs capital <code>0<\/code>) is affordable; completing it gives profit <code>1<\/code>, so capital becomes <code>1<\/code>. Now projects 1 and 2 (both need capital <code>1<\/code>) are affordable; picking the more profitable one (project 2, profit <code>3<\/code>) gives capital <code>1+3=4<\/code>. We've used both of our <code>k=2<\/code> picks.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>k = 3<\/code>, <code>w = 0<\/code>, <code>profits = [1,2,3]<\/code>, <code>capital = [0,1,2]<\/code><\/p><p>Output: <code>6<\/code><\/p><p>Explanation: Complete project 0 (capital <code>0 -&gt; 1<\/code>), then project 1 (capital <code>1 -&gt; 3<\/code>), then project 2 (capital <code>3 -&gt; 6<\/code>). All three projects get used since <code>k=3<\/code>.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= k &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= w &lt;= 10^9<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n == profits.length == capital.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= n &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= profits[i] &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= capital[i] &lt;= 10^9<\/code><\/div>", "intuition": "<p>A brute-force approach scans, at every one of the <code>k<\/code> rounds, through *all* remaining projects to find which ones are currently affordable and picks the most profitable among them \u2014 O(n) work per round, giving O(n*k) overall. With both <code>n<\/code> and <code>k<\/code> up to <code>10^5<\/code>, that's up to <code>10^10<\/code> operations \u2014 far too slow. The wasted work is re-scanning the *entire* remaining project list every round, even though from one round to the next, most projects' affordability status hasn't changed at all \u2014 only a handful of newly-affordable projects need attention.<\/p><p>The insight, using two complementary heaps: pre-sort all projects into a min-heap ordered by their capital *requirement* \u2014 call it the \"gatekeeper\" heap. Separately maintain a max-heap of *profits* for projects that have already been unlocked (i.e., whose capital requirement is already met) \u2014 the \"opportunity\" heap. At each round: first pop every project from the gatekeeper heap whose requirement is now met and push its profit into the opportunity heap (crucially, each project only ever makes this move <strong>once<\/strong>, across the *entire* algorithm \u2014 not once per round); then simply take the single best profit available from the opportunity heap. This turns O(n*k) into O(n log n + k log n).<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Build a min-heap <code>capital_heap<\/code> of <code>(capital[i], profits[i])<\/code> pairs for every project, ordered by capital requirement.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize an empty max-heap <code>profit_heap<\/code> (as negated values, for Python's min-heap-only <code>heapq<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Repeat up to <code>k<\/code> times:<\/div><div class=\"li\" style=\"margin-left:18px\">a. While <code>capital_heap<\/code> is non-empty and its top's capital requirement is <code>&lt;= w<\/code>: pop it and push its profit (negated) onto <code>profit_heap<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>profit_heap<\/code> is empty, stop early \u2014 no project is currently affordable, and since <code>w<\/code> hasn't changed, it never will be, so further rounds are pointless.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Otherwise, pop the maximum profit from <code>profit_heap<\/code> and add it to <code>w<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Return <code>w<\/code>.<\/div>", "solution": "<pre><span>import heapq<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>def max_capital(k: int, w: int, profits: List[int], capital: List[int]) -&gt; int:<\/span><span>    n = len(profits)<\/span><span>    capital_heap = [(capital[i], profits[i]) for i in range(n)]<\/span><span>    heapq.heapify(capital_heap)  # min-heap by capital requirement<\/span><span>    profit_heap: List[int] = []  # max-heap of unlocked profits (stored negated)<\/span><span><\/span><span>    for _ in range(k):<\/span><span>        while capital_heap and capital_heap[0][0] &lt;= w:<\/span><span>            _, profit = heapq.heappop(capital_heap)<\/span><span>            heapq.heappush(profit_heap, -profit)<\/span><span><\/span><span>        if not profit_heap:<\/span><span>            break  # no project is affordable; capital can never grow further<\/span><span><\/span><span>        w += -heapq.heappop(profit_heap)<\/span><span><\/span><span>    return w<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(max_capital(2, 0, [1, 2, 3], [0, 1, 1]))  # Expected: 4<\/span><span>    print(max_capital(3, 0, [1, 2, 3], [0, 1, 2]))  # Expected: 6<\/span><\/pre>", "dry": "<p>Input: <code>k = 3<\/code>, <code>w = 0<\/code>, <code>profits = [1,2,3]<\/code>, <code>capital = [0,1,2]<\/code><\/p><p><code>capital_heap<\/code> built from pairs <code>(capital, profit)<\/code>: <code>(0,1), (1,2), (2,3)<\/code>, ordered as a min-heap by capital.<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>Round<\/th><th>w before<\/th><th>Projects unlocked this round (capital &lt;= w)<\/th><th>profit_heap<\/th><th>Best profit taken<\/th><th>w after<\/th><\/tr><tr><td>1<\/td><td>0<\/td><td><code>(0,1)<\/code> (capital 0 &lt;= 0)<\/td><td><code>{1}<\/code><\/td><td>1<\/td><td>1<\/td><\/tr><tr><td>2<\/td><td>1<\/td><td><code>(1,2)<\/code> (capital 1 &lt;= 1)<\/td><td><code>{2}<\/code><\/td><td>2<\/td><td>3<\/td><\/tr><tr><td>3<\/td><td>3<\/td><td><code>(2,3)<\/code> (capital 2 &lt;= 3)<\/td><td><code>{3}<\/code><\/td><td>3<\/td><td>6<\/td><\/tr><\/table><\/div><p>After 3 rounds (<code>k=3<\/code>), <code>w = 6<\/code>, matching the expected output.<\/p><p>For Example 1 (<code>k=2, w=0, profits=[1,2,3], capital=[0,1,1]<\/code>): Round 1 unlocks only <code>(0,1)<\/code> (capital <code>0&lt;=0<\/code>), taking profit <code>1<\/code> gives <code>w=1<\/code>. Round 2: both <code>(1,2)<\/code> and <code>(1,3)<\/code> now unlock (capital <code>1&lt;=1<\/code>), so <code>profit_heap<\/code> holds <code>{2,3}<\/code>; taking the max, <code>3<\/code>, gives <code>w=1+3=4<\/code>. After <code>k=2<\/code> rounds, <code>w=4<\/code>, matching the expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n log n + k log n) \u2014 building <code>capital_heap<\/code> costs O(n log n) in total (each project is pushed/popped at most once across the entire run, not once per round); each of the <code>k<\/code> rounds does O(log n) work for the profit pop.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the two heaps.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This is the \"greedy + heap-gatekeeping\" variant of Two Heaps: rather than splitting one stream into \"smaller/larger\" halves as in median-finding, we split project eligibility into \"locked (by capital)\" versus \"unlocked (by profit),\" using two heaps ordered by two different keys, and greedily take the best currently-unlocked option each round.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: re-scanning the full remaining project list every round (O(n*k), too slow) instead of ensuring each project moves from one heap to the other exactly once across the whole run.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Another subtlety: you must break out of the loop the moment <code>profit_heap<\/code> is empty mid-run \u2014 capital is then permanently stuck, and continuing would also error on popping from an empty heap.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Meeting Rooms II<\/strong> (a min-heap of end-times acts as a similar gatekeeper for room reuse), <strong>Task Scheduler<\/strong>, <strong>Course Schedule III<\/strong>.<\/div>"}], "09_two_heaps-done", MORE);
+</script>
+</body>
+</html>

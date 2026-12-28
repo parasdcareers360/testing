@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>String Matching (KMP) — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>String Matching (KMP)</h1>
+<p>Pattern 33 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'String Matching (KMP)',
+story:'You are matching a password pattern and fail at the fifth letter. You do not restart from nothing: you already know the last letters you saw.',
+idea:'Precompute <strong>lps[i]</strong>: the longest proper prefix that is also a suffix. On mismatch, jump the pattern back to lps, and never move the text pointer back.',
+clues:['find pattern in text','repeated pattern','prefix that is also suffix'],
+demo:'Find <code>ababc</code> inside <code>ababababc</code>.',
+code:`def kmp(text, p):
+    lps, j = build_lps(p), 0               #@start
+    for i, ch in enumerate(text):
+        while j and ch != p[j]:
+            j = lps[j-1]                   #@jump
+        if ch == p[j]:
+            j += 1                         #@adv
+        if j == len(p):
+            return i - j + 1               #@found
+    return -1`,
+trace(s){const t='ababababc',p='ababc',lps=[0,0,1,2,0];let j=0;const v=i=>[A([...t],{p:{i}}),A([...p],{p:{j},hit:[...Array(j).keys()]}),S('lps',lps)];
+s('start','Green letters of the pattern are already matched.',v(0));
+for(let i=0;i<t.length;i++){while(j&&t[i]!==p[j]){const old=j;j=lps[j-1];s('jump',`"${t[i]}" ≠ "${p[old]}". Keep ${j} matched letters.`,v(i),{},['Mismatch. What happens to the text pointer i?',['Stays','Goes back'],0]);}
+if(t[i]===p[j]){j++;s('adv',`"${t[i]}" matches. Matched ${j}.`,v(i),{},j===5?['Is the whole pattern matched now?',['Yes','No'],0]:null);}
+if(j===p.length){s('found',`Found at index ${i-j+1}.`,v(i));break;}}},
+cost:'O(n + m) time, O(m) space.',
+traps:['A proper prefix cannot be the whole string.','Use <code>while</code> for the fallback.','In interviews, say what Python\'s <code>find</code> does and why KMP is better in the worst case.'],
+quiz:[['Find a pattern in a huge text, worst case matters.',true,'KMP.'],['Check two words are anagrams.',false,'Count letters.'],['Is the string a repeated block?',true,'Use lps of the whole string.'],['Autocomplete many words.',false,'Trie.']],
+recall:[['What is lps?','Longest proper prefix equal to a suffix.'],['Why linear?','The text pointer never goes back.']]};
+const MORE = {brute:['Compare from every start (pattern n/10)',n=>n*n/10,'KMP',n=>n+n/10],
+drive:{intro:'Build the lps table of <code>aabaaab</code> yourself.',hint:'Longest proper prefix of this piece that is also its suffix.',
+init:()=>({p:'aabaaab',lps:[0],ans:[0,1,0,1,2,2,3]}),view:t=>[A([...t.p],{p:{i:t.lps.length}}),A(t.lps)],ask:t=>`lps for "${t.p.slice(0,t.lps.length+1)}"?`,actions:()=>['0','1','2','3'],
+right:t=>t.ans[t.lps.length],go:t=>{t.lps.push(t.ans[t.lps.length]);return 'Right.';},done:t=>t.lps.length>=t.p.length?'lps = ['+t.lps+']':''},
+first:{title:'Walkthrough: KMP search',inputs:{text:'ababababc',pattern:'ababc'},check:v=>v.text.length>14||v.pattern.length>7?'Text up to 14, pattern up to 7 characters.':'',
+trace(s,{text:t,pattern:p}){const lps=[0];for(let i=1,k=0;i<p.length;i++){while(k&&p[i]!==p[k])k=lps[k-1];if(p[i]===p[k])k++;lps[i]=k;}let j=0;const v=i=>[A([...t],{p:{i}}),A([...p],{p:{j},hit:[...Array(j).keys()]}),S('lps',lps)];s('start','Green = matched so far.',v(0));for(let i=0;i<t.length;i++){while(j&&t[i]!==p[j]){const o=p[j];j=lps[j-1];s('jump',`"${t[i]}" ≠ "${o}": keep ${j}.`,v(i),{},['What does the text pointer do?',['Stays','Goes back'],0]);}if(t[i]===p[j]){j++;s('adv',`Matched ${j}.`,v(i));}if(j===p.length){s('found',`Found at index ${i-j+1}.`,v(i));return;}}s('found','Not found: -1.',v(t.length-1));}},
+walks:[
+{title:'Walkthrough: repeated substring (medium)',intro:'Build lps. If the leftover length divides n, the string is a repeated block.',inputs:{text:'abcabcabc'},check:v=>v.text.length>14?'Up to 14 characters.':'',
+code:`def repeated(s):
+    lps = build_lps(s)                     #@build
+    k = lps[-1]; block = len(s) - k        #@block
+    return k > 0 and len(s) % block == 0   #@ans`,
+trace(s,{text:t}){const lps=[0];const v=i=>[A([...t],{p:{i}}),A(lps)];s('build','lps[0] is 0.',v(0));for(let i=1,k=0;i<t.length;i++){while(k&&t[i]!==t[k])k=lps[k-1];const m=t[i]===t[k];if(m)k++;lps[i]=k;s('build',`lps[${i}] = ${k}.`,v(i),{},i>1?[`lps for "${t.slice(0,i+1)}"?`,[`${k}`,`${k+1}`],0]:null);}const k=lps.at(-1),b=t.length-k,ok=k>0&&t.length%b===0;s('block',`Candidate block length ${t.length} − ${k} = ${b}.`,v(-1));s('ans',ok?`True: "${t.slice(0,b)}" repeated.`:'False.',v(-1),{},[`Does ${b} divide ${t.length} with a real overlap?`,['Yes','No'],ok?0:1]);}},
+{title:'Walkthrough: shortest palindrome (hard)',intro:'Find the longest palindromic <strong>prefix</strong> using lps of <code>s + "#" + reverse(s)</code>.',inputs:{text:'aacecaaa'},check:v=>v.text.length>8?'Up to 8 characters.':'',
+code:`def shortest(s):
+    t = s + "#" + s[::-1]                  #@join
+    k = build_lps(t)[-1]                   #@lps
+    return s[k:][::-1] + s                 #@ans`,
+trace(s,{text:w}){const r=[...w].reverse().join(''),t=w+'#'+r,lps=[0];for(let i=1,k=0;i<t.length;i++){while(k&&t[i]!==t[k])k=lps[k-1];if(t[i]===t[k])k++;lps[i]=k;}const k=lps.at(-1);s('join',`Join: ${t}`,[A([...t])]);s('lps',`The last lps value is ${k}.`,[A([...t],{hit:[...Array(k).keys()]}),A(lps)],{},['What does that number measure?',['Longest palindromic prefix','Longest common letter'],0]);const add=[...w.slice(k)].reverse().join('');s('ans',`Add "${add}" in front: ${add+w}.`,[A([...(add+w)],{hit:[...Array(add.length).keys()]})],{},['What must be added in front?',[`Reverse of "${w.slice(k)||'nothing'}"`,'The whole string'],0]);}}]};
+mount(LESSON, [{"level": "Easy", "title": "Implement strStr()", "statement": "<p>Given two strings <code>haystack<\/code> and <code>needle<\/code>, return the index of the first occurrence of <code>needle<\/code> in <code>haystack<\/code>, or <code>-1<\/code> if <code>needle<\/code> is not part of <code>haystack<\/code>.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>haystack = \"sadbutsad\"<\/code>, <code>needle = \"sad\"<\/code><\/p><p>Output: <code>0<\/code><\/p><p>Explanation: <code>\"sad\"<\/code> occurs starting at index 0 and again at index 6, but the first occurrence's index is <code>0<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>haystack = \"leetcode\"<\/code>, <code>needle = \"leeto\"<\/code><\/p><p>Output: <code>-1<\/code><\/p><p>Explanation: <code>\"leeto\"<\/code> does not appear as a substring of <code>\"leetcode\"<\/code> (it matches <code>\"leet\"<\/code> then fails on <code>o<\/code> vs <code>c<\/code>).<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= haystack.length, needle.length &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>haystack<\/code> and <code>needle<\/code> consist of only lowercase English characters.<\/div>", "intuition": "<p>The brute-force approach tries every starting position <code>i<\/code> in <code>haystack<\/code> and, for each one, compares up to <code>len(needle)<\/code> characters to see if they match. That's <code>O(n*m)<\/code> time where <code>n = len(haystack)<\/code>, <code>m = len(needle)<\/code>. For <code>n, m<\/code> up to <code>10^4<\/code> this is <code>10^8<\/code> in the worst case (e.g. <code>haystack = \"aaaa...a\"<\/code>, <code>needle = \"aaa...b\"<\/code>) \u2014 borderline, and exactly the kind of pathological case string-matching algorithms are designed to eliminate entirely.<\/p><p>The inefficiency: when a match attempt fails partway through (say after matching <code>k<\/code> characters of <code>needle<\/code>), brute force throws away all that information and restarts the next attempt from scratch at <code>i+1<\/code>, re-comparing characters it has effectively already seen.<\/p><p>The Knuth-Morris-Pratt (KMP) insight: precompute, for the <code>needle<\/code> alone, a <strong>failure function<\/strong> (a.k.a. LPS array \u2014 \"Longest proper Prefix which is also a Suffix\") that tells you, the moment a mismatch occurs at some position <code>j<\/code> in <code>needle<\/code>, exactly how far back in <code>needle<\/code> you can jump to *without* re-scanning <code>haystack<\/code> \u2014 because the prefix of <code>needle<\/code> you already matched has internal structure that guarantees a partial re-match is possible. This lets you scan <code>haystack<\/code> left-to-right exactly once, achieving <code>O(n + m)<\/code> total time.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. <strong>Handle trivial case<\/strong>: if <code>needle<\/code> is empty, return <code>0<\/code> (not needed here since <code>needle.length &gt;= 1<\/code>, but a common real-world guard).<\/div><div class=\"li\" style=\"margin-left:0px\">2. <strong>Build the LPS array<\/strong> for <code>needle<\/code> (length <code>m<\/code>):<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <code>lps[0] = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Maintain <code>length = 0<\/code> (length of the current matched prefix-suffix) and iterate <code>i<\/code> from <code>1<\/code> to <code>m-1<\/code>:<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 While <code>length &gt; 0<\/code> and <code>needle[i] != needle[length]<\/code>, fall back: <code>length = lps[length - 1]<\/code>.<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 If <code>needle[i] == needle[length]<\/code>, increment <code>length<\/code>.<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 Set <code>lps[i] = length<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. <strong>Scan <code>haystack<\/code><\/strong> with two pointers: <code>i<\/code> (haystack index) and <code>j<\/code> (needle index, starts at 0):<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 While <code>i &lt; n<\/code>:<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 If <code>haystack[i] == needle[j]<\/code>: increment both <code>i<\/code> and <code>j<\/code>.<\/div><div class=\"li\" style=\"margin-left:42px\">\u2022 If <code>j == m<\/code>, a full match ends at <code>i - 1<\/code>; return <code>i - m<\/code> (start index).<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 Else if <code>j &gt; 0<\/code>: fall back <code>j = lps[j - 1]<\/code> (do <strong>not<\/strong> advance <code>i<\/code>).<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 Else (<code>j == 0<\/code> and mismatch): advance <code>i<\/code> only.<\/div><div class=\"li\" style=\"margin-left:0px\">4. If the loop finishes without <code>j<\/code> ever reaching <code>m<\/code>, return <code>-1<\/code>.<\/div>", "solution": "<pre><span>def build_lps(pattern: str) -&gt; list:<\/span><span>    m = len(pattern)<\/span><span>    lps = [0] * m<\/span><span>    length = 0<\/span><span>    for i in range(1, m):<\/span><span>        while length &gt; 0 and pattern[i] != pattern[length]:<\/span><span>            length = lps[length - 1]<\/span><span>        if pattern[i] == pattern[length]:<\/span><span>            length += 1<\/span><span>        lps[i] = length<\/span><span>    return lps<\/span><span><\/span><span><\/span><span>def str_str(haystack: str, needle: str) -&gt; int:<\/span><span>    n, m = len(haystack), len(needle)<\/span><span>    if m == 0:<\/span><span>        return 0<\/span><span><\/span><span>    lps = build_lps(needle)<\/span><span>    i = j = 0<\/span><span>    while i &lt; n:<\/span><span>        if haystack[i] == needle[j]:<\/span><span>            i += 1<\/span><span>            j += 1<\/span><span>            if j == m:<\/span><span>                return i - m<\/span><span>        elif j &gt; 0:<\/span><span>            j = lps[j - 1]<\/span><span>        else:<\/span><span>            i += 1<\/span><span><\/span><span>    return -1<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(str_str(\"sadbutsad\", \"sad\"))    # Expected: 0<\/span><span>    print(str_str(\"leetcode\", \"leeto\"))   # Expected: -1<\/span><span>    print(str_str(\"aaaaa\", \"bba\"))        # Expected: -1<\/span><span>    print(str_str(\"mississippi\", \"issip\"))# Expected: 4<\/span><\/pre>", "dry": "<p>Input: <code>haystack = \"sadbutsad\"<\/code>, <code>needle = \"sad\"<\/code><\/p><p><strong>Build LPS for <code>\"sad\"<\/code><\/strong>:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>lps[0] = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=1<\/code>: <code>needle[1]='a'<\/code> vs <code>needle[length=0]='s'<\/code> \u2192 mismatch, <code>length<\/code> stays 0 \u2192 <code>lps[1] = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=2<\/code>: <code>needle[2]='d'<\/code> vs <code>needle[length=0]='s'<\/code> \u2192 mismatch \u2192 <code>lps[2] = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>lps = [0, 0, 0]<\/code>.<\/div><p><strong>Scan <code>haystack<\/code><\/strong> (<code>i<\/code> over haystack, <code>j<\/code> over needle):<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>i<\/th><th>haystack[i]<\/th><th>j<\/th><th>needle[j]<\/th><th>action<\/th><\/tr><tr><td>0<\/td><td>s<\/td><td>0<\/td><td>s<\/td><td>match \u2192 i=1, j=1<\/td><\/tr><tr><td>1<\/td><td>a<\/td><td>1<\/td><td>a<\/td><td>match \u2192 i=2, j=2<\/td><\/tr><tr><td>2<\/td><td>d<\/td><td>2<\/td><td>d<\/td><td>match \u2192 i=3, j=3 \u2192 j==m=3 \u2192 <strong>found!<\/strong><\/td><\/tr><\/table><\/div><p>Return <code>i - m = 3 - 3 = 0<\/code>. \u2705 matches Example 1.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(n + m)<\/code> \u2014 <code>O(m)<\/code> to build the LPS array, <code>O(n)<\/code> to scan <code>haystack<\/code> once (each character is visited a bounded number of times due to the failure-function fallback).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(m)<\/code> for the LPS array.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The LPS/failure array is the reusable core of KMP \u2014 once you can build it correctly, it powers substring search, \"shortest palindrome,\" and \"longest happy prefix\" problems alike.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: advancing <code>i<\/code> when falling back <code>j<\/code> \u2014 only fall back <code>j<\/code>; <code>i<\/code> only advances on a match or when <code>j<\/code> is already <code>0<\/code> and a mismatch occurs.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i<\/code> never needs to move backward in <code>haystack<\/code> \u2014 that \"never rescan haystack\" property is exactly what gives KMP its linear time guarantee over brute force's quadratic worst case.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Repeated Substring Pattern<\/strong> (LC 459), <strong>Shortest Palindrome<\/strong> (LC 214).<\/div>"}, {"level": "Medium", "title": "Repeated Substring Pattern", "statement": "<p>Given a string <code>s<\/code>, determine if it can be constructed by taking a substring of it and appending multiple copies of that substring together to form the entirety of <code>s<\/code>. In other words, decide whether <code>s<\/code> is a repetition of some smaller (or equal) block of characters, repeated two or more times.<\/p><p>Return <code>True<\/code> if such a substring exists, <code>False<\/code> otherwise.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>s = \"abab\"<\/code><\/p><p>Output: <code>True<\/code><\/p><p>Explanation: <code>\"abab\"<\/code> is <code>\"ab\"<\/code> repeated 2 times.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>s = \"aba\"<\/code><\/p><p>Output: <code>False<\/code><\/p><p>Explanation: No substring shorter than <code>\"aba\"<\/code> itself, repeated an integer number of times, reconstructs <code>\"aba\"<\/code> (<code>\"a\"<\/code> repeated 3 times gives <code>\"aaa\"<\/code>, not <code>\"aba\"<\/code>; <code>\"ab\"<\/code>/<code>\"ba\"<\/code> don't divide evenly or match).<\/p><p><strong>Example 3<\/strong><\/p><p>Input: <code>s = \"abcabcabcabc\"<\/code><\/p><p>Output: <code>True<\/code><\/p><p>Explanation: <code>\"abc\"<\/code> repeated 4 times (or <code>\"abcabc\"<\/code> repeated 2 times) reconstructs <code>s<\/code>.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= s.length &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>s<\/code> consists of lowercase English letters only.<\/div>", "intuition": "<p>The brute-force approach tries every possible block length <code>L<\/code> that divides <code>len(s)<\/code> evenly (there are <code>O(d(n))<\/code> divisors, but naively you might just try every <code>L<\/code> from <code>1<\/code> to <code>n/2<\/code>), and for each candidate <code>L<\/code> checks whether repeating <code>s[0:L]<\/code> exactly <code>n/L<\/code> times reproduces <code>s<\/code> \u2014 an <code>O(n)<\/code> check per candidate, giving roughly <code>O(n^2 / d)<\/code> overall. That's acceptable for <code>n &lt;= 10^4<\/code> but doesn't generalize and misses the elegant one-pass insight this pattern is built around; it also requires explicitly enumerating divisors.<\/p><p>The twist that makes this a step up from plain substring search: there's no \"needle\" given at all \u2014 we must discover *whether some repeating block exists* using structural self-information about <code>s<\/code>, not compare <code>s<\/code> against a separate pattern. This is exactly what the KMP failure function (LPS array) captures for free: <code>lps[n-1]<\/code> tells you the length of the longest proper prefix of <code>s<\/code> that is also a suffix of <code>s<\/code>. If <code>s<\/code> is built from a repeating block of length <code>L<\/code>, then everything except the very first block is simultaneously a prefix (the tail end of <code>s<\/code>, shifted) and a suffix (also the tail end) \u2014 this forces <code>lps[n-1] = n - L<\/code>, i.e., <code>L = n - lps[n-1]<\/code>.<\/p><p>So instead of trying every candidate length, run the LPS-array builder <strong>once<\/strong> over the whole string <code>s<\/code> against itself, read off <code>lps[n-1]<\/code>, derive the one candidate period <code>L = n - lps[n-1]<\/code>, and check two conditions: <code>L<\/code> must be a proper divisor of <code>n<\/code> (<code>L &lt; n<\/code> and <code>n % L == 0<\/code>) \u2014 if both hold, <code>s<\/code> is exactly <code>s[0:L]<\/code> repeated <code>n/L<\/code> times.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Compute <code>n = len(s)<\/code>. If <code>n == 1<\/code>, return <code>False<\/code> immediately (a single character can't be \"multiple copies\" of anything shorter).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Build the LPS/failure array for <code>s<\/code> treated as its own pattern (same algorithm as in KMP's preprocessing step):<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <code>lps[0] = 0<\/code>; maintain <code>length = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 For <code>i<\/code> from <code>1<\/code> to <code>n-1<\/code>: while <code>length &gt; 0<\/code> and <code>s[i] != s[length]<\/code>, set <code>length = lps[length-1]<\/code>; if <code>s[i] == s[length]<\/code>, increment <code>length<\/code>; set <code>lps[i] = length<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Read <code>candidate_period = n - lps[n-1]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Return <code>True<\/code> if <code>candidate_period &lt; n<\/code> and <code>n % candidate_period == 0<\/code>; otherwise return <code>False<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <code>candidate_period &lt; n<\/code> rules out the degenerate case where <code>lps[n-1] == 0<\/code> (no nontrivial prefix-suffix overlap at all, meaning the only \"period\" candidate would be the whole string itself \u2014 not a repetition of anything *smaller*).<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <code>n % candidate_period == 0<\/code> ensures the block actually tiles <code>s<\/code> evenly (an integer number of full copies), not just partially.<\/div>", "solution": "<pre><span>def build_lps(pattern: str) -&gt; list:<\/span><span>    n = len(pattern)<\/span><span>    lps = [0] * n<\/span><span>    length = 0<\/span><span>    for i in range(1, n):<\/span><span>        while length &gt; 0 and pattern[i] != pattern[length]:<\/span><span>            length = lps[length - 1]<\/span><span>        if pattern[i] == pattern[length]:<\/span><span>            length += 1<\/span><span>        lps[i] = length<\/span><span>    return lps<\/span><span><\/span><span><\/span><span>def repeated_substring_pattern(s: str) -&gt; bool:<\/span><span>    n = len(s)<\/span><span>    if n &lt;= 1:<\/span><span>        return False<\/span><span><\/span><span>    lps = build_lps(s)<\/span><span>    candidate_period = n - lps[n - 1]<\/span><span><\/span><span>    return candidate_period &lt; n and n % candidate_period == 0<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(repeated_substring_pattern(\"abab\"))           # Expected: True<\/span><span>    print(repeated_substring_pattern(\"aba\"))            # Expected: False<\/span><span>    print(repeated_substring_pattern(\"abcabcabcabc\"))   # Expected: True<\/span><span>    print(repeated_substring_pattern(\"a\"))              # Expected: False<\/span><\/pre>", "dry": "<p>Input: <code>s = \"abcabcabcabc\"<\/code> (n = 12)<\/p><p><strong>Build LPS<\/strong>:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>lps[0] = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=1<\/code>: <code>s[1]='b'<\/code> vs <code>s[0]='a'<\/code> \u2192 mismatch \u2192 <code>lps[1]=0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=2<\/code>: <code>s[2]='c'<\/code> vs <code>s[0]='a'<\/code> \u2192 mismatch \u2192 <code>lps[2]=0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=3<\/code>: <code>s[3]='a'<\/code> vs <code>s[0]='a'<\/code> \u2192 match, <code>length=1<\/code> \u2192 <code>lps[3]=1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=4<\/code>: <code>s[4]='b'<\/code> vs <code>s[1]='b'<\/code> \u2192 match, <code>length=2<\/code> \u2192 <code>lps[4]=2<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=5<\/code>: <code>s[5]='c'<\/code> vs <code>s[2]='c'<\/code> \u2192 match, <code>length=3<\/code> \u2192 <code>lps[5]=3<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=6<\/code>: <code>s[6]='a'<\/code> vs <code>s[3]='a'<\/code> \u2192 match, <code>length=4<\/code> \u2192 <code>lps[6]=4<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=7<\/code>: <code>s[7]='b'<\/code> vs <code>s[4]='b'<\/code> \u2192 match, <code>length=5<\/code> \u2192 <code>lps[7]=5<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=8<\/code>: <code>s[8]='c'<\/code> vs <code>s[5]='c'<\/code> \u2192 match, <code>length=6<\/code> \u2192 <code>lps[8]=6<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=9<\/code>: <code>s[9]='a'<\/code> vs <code>s[6]='a'<\/code> \u2192 match, <code>length=7<\/code> \u2192 <code>lps[9]=7<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=10<\/code>: <code>s[10]='b'<\/code> vs <code>s[7]='b'<\/code> \u2192 match, <code>length=8<\/code> \u2192 <code>lps[10]=8<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=11<\/code>: <code>s[11]='c'<\/code> vs <code>s[8]='c'<\/code> \u2192 match, <code>length=9<\/code> \u2192 <code>lps[11]=9<\/code>.<\/div><p>Final <code>lps = [0,0,0,1,2,3,4,5,6,7,8,9]<\/code>, so <code>lps[n-1] = lps[11] = 9<\/code>.<\/p><p><strong>Derive period<\/strong>: <code>candidate_period = n - lps[11] = 12 - 9 = 3<\/code>.<\/p><p><strong>Check<\/strong>: <code>candidate_period (3) &lt; n (12)<\/code> \u2705, and <code>n % candidate_period = 12 % 3 = 0<\/code> \u2705 \u2192 return <code>True<\/code>. Indeed <code>s[0:3] = \"abc\"<\/code> repeated <code>12/3 = 4<\/code> times reconstructs <code>s<\/code>. \u2705 matches Example 3.<\/p><p><strong>Contrast with <code>s = \"aba\"<\/code><\/strong> (n=3): LPS build gives <code>lps = [0,0,1]<\/code> (<code>s[2]='a'<\/code> matches <code>s[0]='a'<\/code>, so <code>length=1<\/code>). <code>candidate_period = 3 - 1 = 2<\/code>. Check: <code>2 &lt; 3<\/code> \u2705 but <code>3 % 2 = 1 != 0<\/code> \u274c \u2192 return <code>False<\/code>. \u2705 matches Example 2.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(n)<\/code> \u2014 building the LPS array over the string of length <code>n<\/code> is linear (the standard KMP amortized-analysis argument: <code>length<\/code> can only increase up to <code>n<\/code> times total across the whole loop, and each fallback strictly decreases it, so the total work is bounded by <code>O(n)<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(n)<\/code> for the LPS array.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>lps[n-1]<\/code> (the failure function evaluated at the very last character) encodes deep global structure about the whole string's self-overlap \u2014 many \"does this string have property X\" problems (periodicity, borders, shortest rotation) reduce to reading this one value instead of searching explicitly.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting the <code>candidate_period &lt; n<\/code> guard \u2014 without it, a string with zero self-overlap (<code>lps[n-1] == 0<\/code>) would incorrectly compute <code>candidate_period = n<\/code> and then trivially pass <code>n % n == 0<\/code>, wrongly reporting a string as \"repeated\" when it isn't built from anything smaller.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The same LPS array reused here is *exactly* the one used for substring search (Implement strStr()) \u2014 building it is a completely reusable subroutine.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Longest Happy Prefix<\/strong> (LC 1392, literally returns <code>s[:lps[n-1]]<\/code>), <strong>Shortest Palindrome<\/strong> (LC 214, LPS on a concatenated string).<\/div>"}, {"level": "Hard", "title": "Shortest Palindrome", "statement": "<p>You are given a string <code>s<\/code>. You may add characters <strong>only in front of<\/strong> <code>s<\/code> (you cannot add characters anywhere else, and you cannot remove or reorder any existing character). Convert <code>s<\/code> into a palindrome by performing this front-insertion, using as few added characters as possible, and return the resulting shortest palindrome string.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>s = \"aacecaaa\"<\/code><\/p><p>Output: <code>\"aaacecaaa\"<\/code><\/p><p>Explanation: The longest prefix of <code>s<\/code> that is already a palindrome is <code>\"aacecaa\"<\/code> (length 7). The one leftover trailing character is <code>\"a\"<\/code>; reversing it gives <code>\"a\"<\/code>, which is prepended to <code>s<\/code> to get <code>\"a\" + \"aacecaaa\" = \"aaacecaaa\"<\/code>, a palindrome, using the minimum possible number of added characters (1).<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>s = \"abcd\"<\/code><\/p><p>Output: <code>\"dcbabcd\"<\/code><\/p><p>Explanation: The longest palindromic prefix of <code>\"abcd\"<\/code> is just <code>\"a\"<\/code> (length 1). The remaining suffix <code>\"bcd\"<\/code>, reversed, is <code>\"dcb\"<\/code>; prepending it gives <code>\"dcb\" + \"abcd\" = \"dcbabcd\"<\/code>, which reads the same forwards and backwards.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= s.length &lt;= 5 * 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>s<\/code> consists of lowercase English letters only.<\/div>", "intuition": "<p>The brute-force approach tries, for every possible cut point starting from the longest: is <code>s[0:k]<\/code> (the whole string, then <code>s[0:n-1]<\/code>, then <code>s[0:n-2]<\/code>, ...) a palindrome? The largest <code>k<\/code> for which <code>s[0:k]<\/code> is a palindrome tells you the longest palindromic <strong>prefix<\/strong>; everything after that prefix (<code>s[k:]<\/code>) must be mirrored and prepended, since it's the part with no palindromic partner already in front of it. Checking \"is <code>s[0:k]<\/code> a palindrome\" naively costs <code>O(k)<\/code>, and you may need to check up to <code>O(n)<\/code> candidate values of <code>k<\/code>, giving <code>O(n^2)<\/code> overall \u2014 too slow for <code>n<\/code> up to <code>5*10^4<\/code> (<code>2.5*10^9<\/code> operations).<\/p><p>The key realization that elevates this beyond a simple two-pointer palindrome check: <strong>finding the longest palindromic prefix of <code>s<\/code> is equivalent to finding the longest prefix of <code>s<\/code> that is also a suffix of <code>reverse(s)<\/code><\/strong> \u2014 because a string <code>p<\/code> is simultaneously a prefix of <code>s<\/code> and equal to its own reverse exactly when <code>p<\/code> (read from <code>s<\/code>'s front) lines up with <code>p<\/code> reversed (read from <code>reverse(s)<\/code>'s back). That \"longest prefix of X that is also a suffix of Y\" phrasing is *precisely* what the KMP failure function computes \u2014 just build it over the concatenation <code>s + separator + reverse(s)<\/code> (the separator, a character not in the alphabet, prevents the failure function from \"seeing across\" and falsely matching parts of <code>s<\/code> against parts of <code>reverse(s)<\/code> that shouldn't align at the boundary).<\/p><p>So instead of testing candidate prefixes one at a time, run the LPS-array construction <strong>once<\/strong> over <code>combined = s + '#' + reverse(s)<\/code>, and read the answer directly off the <strong>last<\/strong> entry of that array: <code>lps[-1]<\/code> is exactly the length of the longest palindromic prefix of <code>s<\/code>. Everything after that point in <code>s<\/code> gets reversed and prepended. This is the same LPS machinery as \"Implement strStr()\" and \"Repeated Substring Pattern,\" but applied to a cleverly constructed combined string rather than to <code>s<\/code> directly \u2014 the \"combine two strings around a separator, then run KMP's preprocessing once\" trick is what makes this a hard-tier application of the pattern.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Handle the trivial case: if <code>s<\/code> is empty or already a palindrome (or has length <code>&lt;= 1<\/code>), return <code>s<\/code> unchanged (0 characters needed) \u2014 the general algorithm below also naturally produces this, but it's worth noting as a base case.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Compute <code>rev = reverse(s)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Build <code>combined = s + '#' + rev<\/code>, using <code>'#'<\/code> (or any character guaranteed absent from <code>s<\/code>) as a separator to block false overlaps across the <code>s<\/code> / <code>rev<\/code> boundary.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Build the LPS/failure array for <code>combined<\/code> using the standard KMP preprocessing routine.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Let <code>longest_pal_prefix_len = lps[len(combined) - 1]<\/code> \u2014 the length of the longest prefix of <code>combined<\/code> that is also a suffix of <code>combined<\/code>, which (thanks to the separator) equals the longest palindromic prefix of <code>s<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. Compute <code>remainder = s[longest_pal_prefix_len:]<\/code> \u2014 the suffix of <code>s<\/code> that lies *outside* the palindromic prefix and therefore has no mirror already present.<\/div><div class=\"li\" style=\"margin-left:0px\">7. Return <code>reverse(remainder) + s<\/code> \u2014 this prepends exactly the missing mirror characters, producing the shortest possible palindrome achievable by front-insertion only.<\/div>", "solution": "<pre><span>def build_lps(pattern: str) -&gt; list:<\/span><span>    n = len(pattern)<\/span><span>    lps = [0] * n<\/span><span>    length = 0<\/span><span>    for i in range(1, n):<\/span><span>        while length &gt; 0 and pattern[i] != pattern[length]:<\/span><span>            length = lps[length - 1]<\/span><span>        if pattern[i] == pattern[length]:<\/span><span>            length += 1<\/span><span>        lps[i] = length<\/span><span>    return lps<\/span><span><\/span><span><\/span><span>def shortest_palindrome(s: str) -&gt; str:<\/span><span>    if len(s) &lt;= 1:<\/span><span>        return s<\/span><span><\/span><span>    rev = s[::-1]<\/span><span>    combined = s + '#' + rev<\/span><span>    lps = build_lps(combined)<\/span><span><\/span><span>    longest_pal_prefix_len = lps[-1]<\/span><span>    remainder = s[longest_pal_prefix_len:]<\/span><span><\/span><span>    return remainder[::-1] + s<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(shortest_palindrome(\"aacecaaa\"))  # Expected: \"aaacecaaa\"<\/span><span>    print(shortest_palindrome(\"abcd\"))      # Expected: \"dcbabcd\"<\/span><span>    print(shortest_palindrome(\"\"))          # Expected: \"\"<\/span><span>    print(shortest_palindrome(\"a\"))         # Expected: \"a\"<\/span><span>    print(shortest_palindrome(\"racecar\"))   # Expected: \"racecar\" (already a palindrome)<\/span><\/pre>", "dry": "<p>Input: <code>s = \"abcd\"<\/code> (Example 2, chosen for a compact trace)<\/p><p><strong>Step 1<\/strong>: <code>rev = reverse(\"abcd\") = \"dcba\"<\/code>.<\/p><p><strong>Step 2<\/strong>: <code>combined = \"abcd\" + \"#\" + \"dcba\" = \"abcd#dcba\"<\/code> (length 9, indices 0-8: <code>a b c d # d c b a<\/code>).<\/p><p><strong>Step 3 \u2014 build LPS for <code>combined<\/code><\/strong> (<code>length<\/code> = running matched prefix length):<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>i<\/th><th>combined[i]<\/th><th>comparing to combined[length]<\/th><th>result<\/th><th>lps[i]<\/th><\/tr><tr><td>0<\/td><td>a<\/td><td>(base case)<\/td><td>lps[0]=0<\/td><td>0<\/td><\/tr><tr><td>1<\/td><td>b<\/td><td>length=0, combined[0]='a' \u2192 mismatch<\/td><td>length stays 0<\/td><td>0<\/td><\/tr><tr><td>2<\/td><td>c<\/td><td>length=0, combined[0]='a' \u2192 mismatch<\/td><td>length stays 0<\/td><td>0<\/td><\/tr><tr><td>3<\/td><td>d<\/td><td>length=0, combined[0]='a' \u2192 mismatch<\/td><td>length stays 0<\/td><td>0<\/td><\/tr><tr><td>4<\/td><td>#<\/td><td>length=0, combined[0]='a' \u2192 mismatch<\/td><td>length stays 0<\/td><td>0<\/td><\/tr><tr><td>5<\/td><td>d<\/td><td>length=0, combined[0]='a' \u2192 mismatch<\/td><td>length stays 0<\/td><td>0<\/td><\/tr><tr><td>6<\/td><td>c<\/td><td>length=0, combined[0]='a' \u2192 mismatch<\/td><td>length stays 0<\/td><td>0<\/td><\/tr><tr><td>7<\/td><td>b<\/td><td>length=0, combined[0]='a' \u2192 mismatch<\/td><td>length stays 0<\/td><td>0<\/td><\/tr><tr><td>8<\/td><td>a<\/td><td>length=0, combined[0]='a' \u2192 <strong>match!<\/strong> length\u21921<\/td><td><\/td><td>1<\/td><\/tr><\/table><\/div><p>Final <code>lps = [0,0,0,0,0,0,0,0,1]<\/code>, so <code>lps[8] = 1<\/code>.<\/p><p><strong>Step 4<\/strong>: <code>longest_pal_prefix_len = 1<\/code> \u2192 the longest palindromic prefix of <code>\"abcd\"<\/code> is <code>\"a\"<\/code> (just the first character \u2014 correct, since <code>\"ab\"<\/code>, <code>\"abc\"<\/code>, <code>\"abcd\"<\/code> are none of them palindromes).<\/p><p><strong>Step 5<\/strong>: <code>remainder = s[1:] = \"bcd\"<\/code>.<\/p><p><strong>Step 6<\/strong>: <code>reverse(remainder) = \"dcb\"<\/code>. Return <code>\"dcb\" + \"abcd\" = \"dcbabcd\"<\/code>. \u2705 matches Example 2's expected output.<\/p><p>(Sanity check on Example 1 mentally: <code>s=\"aacecaaa\"<\/code>, the longest palindromic prefix is <code>\"aacecaa\"<\/code> (length 7, itself a palindrome), leaving <code>remainder = \"a\"<\/code>, so the answer is <code>reverse(\"a\") + s = \"a\" + \"aacecaaa\" = \"aaacecaaa\"<\/code>, matching Example 1.)<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(n)<\/code>, where <code>n = len(s)<\/code>. Building <code>rev<\/code> and <code>combined<\/code> is <code>O(n)<\/code>; building the LPS array over a string of length <code>2n+1<\/code> is linear in its length, i.e., <code>O(n)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(n)<\/code> for <code>rev<\/code>, <code>combined<\/code>, and the <code>lps<\/code> array.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 \"Longest prefix of A that is also a suffix of B\" is a general reduction target \u2014 whenever a problem can be rephrased that way, concatenating <code>A + separator + B<\/code> and running one LPS-array build solves it in linear time.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The separator character is not cosmetic \u2014 omitting it (or using a separator that might actually appear in the input) can let the failure function falsely \"see through\" the boundary and produce a wrong (too-large) prefix-suffix length. Always use a sentinel character guaranteed not to occur in the alphabet.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Only <code>lps[-1]<\/code> (the very last entry) is needed here \u2014 the rest of the array is scaffolding, not the answer itself. It's easy to mistakenly look at <code>max(lps)<\/code> instead, which is a different (and wrong) quantity.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Longest Happy Prefix<\/strong> (LC 1392, same LPS-over-<code>s<\/code> idea without the reverse-concatenation trick), <strong>Repeated Substring Pattern<\/strong> (LC 459, another \"read the answer off <code>lps[-1]<\/code>\" problem).<\/div>"}], "33_string_matching-done", MORE);
+</script>
+</body>
+</html>

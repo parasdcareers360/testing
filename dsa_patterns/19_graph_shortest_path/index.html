@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Shortest Path (Dijkstra) — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Shortest Path (Dijkstra)</h1>
+<p>Pattern 19 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Shortest Path (Dijkstra)',
+story:'Water flows out from your house along pipes of different lengths. The first time it reaches a place, that is the shortest way there.',
+idea:'Always expand the <strong>closest unfinished node</strong> (min-heap). Offer its neighbours a cheaper distance. Works only with non-negative weights.',
+clues:['weighted graph','minimum cost or time','signal reaches all nodes'],
+demo:'Shortest distance from A to everyone.',
+code:`def dijkstra(g, src):
+    dist = {src: 0}; heap = [(0, src)]     #@start
+    while heap:
+        d, u = heappop(heap)               #@pop
+        if d > dist[u]: continue           #@stale
+        for v, w in g[u]:
+            if d + w < dist.get(v, inf):
+                dist[v] = d + w            #@relax
+                heappush(heap, (d + w, v))
+    return dist                            #@end`,
+trace(s){const nodes={A:[40,95],B:[160,35],C:[160,160],D:[290,95],E:[385,95]},edges=[['A','B',4],['A','C',1],['C','B',2],['B','D',1],['C','D',5],['D','E',3]];const dist={A:0},h=[[0,'A']],done=[];
+const v=(cur,eh=[])=>[N(nodes,edges,{directed:true,cur:cur?[cur]:[],done,eh,sub:Object.fromEntries(Object.keys(nodes).map(k=>[k,dist[k]??'∞']))}),S('heap',[...h].sort((a,b)=>a[0]-b[0]).map(x=>`${x[1]}:${x[0]}`))];
+s('start','Distance to A is 0, everything else unknown.',v());
+while(h.length){h.sort((a,b)=>a[0]-b[0]);const [d,u]=h.shift();if(d>dist[u]){s('stale',`Old entry ${u}:${d}. We already know better, skip.`,v(u),{},['Do we use this entry?',['Yes','No, outdated'],1]);continue;}
+const others=Object.keys(nodes).find(k=>k!==u&&!done.includes(k));s('pop',`Closest unfinished node is ${u} at ${d}. It is now final.`,v(u),{},others?['Which node is finalised next?',[u,others],0]:null);done.push(u);
+for(const [a,b,w] of edges)if(a===u){const better=d+w<(dist[b]??1e9),old=dist[b]??'∞';if(better){dist[b]=d+w;h.push([d+w,b]);}s(better?'relax':'pop',`${u} → ${b}: ${d} + ${w} = ${d+w} against ${old}.`,v(u,[u+'-'+b]),{},[`Update ${b}?`,['Yes','No'],better?0:1]);}}
+s('end','Heap empty: all distances are final.',v());},
+cost:'O((V + E) log V).',
+traps:['Negative weights need Bellman-Ford.','Skip stale heap entries.','Limited number of stops: use Bellman-Ford by rounds.'],
+quiz:[['Cheapest flight with positive prices.',true,'Dijkstra.'],['Fewest moves, every move costs 1.',false,'Plain BFS.'],['Time for a signal to reach all servers.',true,'Max of the shortest distances.'],['Cheapest way to connect all cities.',false,'Minimum spanning tree.']],
+recall:[['Why is the popped node final?','Every other path goes through something already farther away.'],['Stale entry test?','d > dist[u]']]};
+const MORE = {brute:['Try every path (n/100 nodes)',n=>2**(n/100),'Dijkstra',n=>(n/100)*Math.log2(n/100+1)*4],
+drive:{intro:'You are the heap. Finalise nodes in the right order.',hint:'Always the unfinished node with the smallest distance.',
+init:()=>({d:{A:0,B:7,C:2,D:9,E:5},done:[]}),view:t=>[S('tentative distances',Object.entries(t.d).map(([k,x])=>k+':'+x)),S('final',t.done)],ask:()=>'Which node becomes final next?',
+actions:t=>Object.keys(t.d).filter(k=>!t.done.includes(k)),right(t){const a=this.actions(t);return a.indexOf([...a].sort((x,y)=>t.d[x]-t.d[y])[0]);},
+go(t){const k=this.actions(t)[this.right(t)];t.done.push(k);return k+' is final at '+t.d[k]+'.';},done:t=>t.done.length===5?'All final, in order: '+t.done.join(', '):''},
+walks:[
+{title:'Walkthrough: cheapest flight within k stops (medium)',intro:'Bellman-Ford by rounds: round r allows r flights. Use a copy so one round adds only one flight.',inputs:{k:1},check:v=>v.k<0||v.k>3?'k from 0 to 3.':'',
+code:`def cheapest(n, flights, src, dst, k):
+    d = [inf]*n; d[src] = 0                #@start
+    for _ in range(k + 1):
+        new = d[:]                         #@round
+        for u, v, w in flights:
+            new[v] = min(new[v], d[u] + w) #@relax
+        d = new
+    return d[dst] if d[dst] < inf else -1  #@end`,
+trace(s,{k}){const nodes={A:[50,95],B:[180,35],C:[310,95],D:[385,170]},F=[['A','B',100],['B','C',100],['A','C',500],['C','D',100]];let d={A:0};const v=(eh=[],x=d)=>[N(nodes,F,{directed:true,eh,sub:Object.fromEntries(Object.keys(nodes).map(n=>[n,x[n]??'∞']))})];
+s('start',`From A to D with at most ${k} stop(s).`,v());for(let r=1;r<=k+1;r++){const nw={...d};s('round',`Round ${r}: paths may now use ${r} flight(s).`,v());for(const [a,b,w] of F)if(d[a]!=null){const c=d[a]+w,better=c<(nw[b]??1e9);if(better)nw[b]=c;s('relax',`${a}→${b}: ${c}.`,v([a+'-'+b],nw),{},[`Does ${a}→${b} improve ${b}?`,['Yes','No'],better?0:1]);}d=nw;}s('end',d.D!=null?`Cheapest: ${d.D}.`:'Not reachable: -1.',v());}},
+{title:'Walkthrough: swim in rising water (hard)',intro:'Path cost is the HIGHEST cell on the path. Dijkstra, but combine with <code>max</code>.',inputs:{},
+code:`def swim(g):
+    heap = [(g[0][0], 0, 0)]; seen = {(0, 0)}   #@start
+    while heap:
+        t, r, c = heappop(heap)            #@pop
+        if (r, c) == (n-1, n-1): return t  #@goal
+        for nr, nc in neighbours(r, c):
+            if (nr, nc) not in seen:
+                seen.add((nr, nc))
+                heappush(heap, (max(t, g[nr][nc]), nr, nc))   #@push`,
+trace(s){const g=[[0,4,8],[1,7,6],[2,3,5]],h=[[0,0,0]],seen=['0,0'],done=[];const v=c=>[G(g,{cur:c,hit:done}),S('heap time(cell)',h.map(x=>x[0]+'('+x[1]+','+x[2]+')'))];s('start','Start at the top left.',v([0,0]));let T=0;
+while(h.length){h.sort((a,b)=>a[0]-b[0]);const [t,r,c]=h.shift(),was=T;T=Math.max(T,t);done.push([r,c]);s('pop',`Enter (${r},${c}). Water level needed: ${t}.`,v([r,c]),{time:t},was&&was!==t?['What time is it now?',[`${t}`,`${was+t}`],0]:null);if(r===2&&c===2){s('goal',`Reached the end. Answer: ${t}.`,v([r,c]));return;}for(const [a,b] of [[1,0],[0,1],[-1,0],[0,-1]]){const x=r+a,y=c+b;if(g[x]?.[y]!=null&&!seen.includes(x+','+y)){seen.push(x+','+y);h.push([Math.max(t,g[x][y]),x,y]);}}s('push','Push the neighbours with max(time, height).',v([r,c]));}}}]};
+mount(LESSON, [{"level": "Easy", "title": "Network Delay Time", "statement": "<p>You are given a network of <code>n<\/code> nodes, labeled from <code>1<\/code> to <code>n<\/code>. You are also given <code>times<\/code>, a list of travel times represented as directed edges <code>times[i] = (ui, vi, wi)<\/code>, where <code>ui<\/code> is the source node, <code>vi<\/code> is the target node, and <code>wi<\/code> is the time it takes for a signal to travel from <code>ui<\/code> to <code>vi<\/code>.<\/p><p>We send a signal from a given node <code>k<\/code>. Return the <strong>minimum<\/strong> time it takes for all the <code>n<\/code> nodes to receive the signal. If it is impossible for all <code>n<\/code> nodes to receive the signal, return <code>-1<\/code>.<\/p><p>In other words: compute the shortest-path distance from node <code>k<\/code> to every other node in this weighted directed graph, and return the maximum of those shortest distances (since the last node to receive the signal determines when \"all nodes\" have received it). If any node is unreachable, the answer is <code>-1<\/code>.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: times = [[2,1,1],[2,3,1],[3,4,1]], n = 4, k = 2<\/span><span>Output: 2<\/span><\/pre><p>Explanation: Signal starts at node 2. It reaches node 1 in 1 unit, node 3 in 1 unit, and node 4 (via node 3) in 1+1=2 units. The maximum of the shortest distances {1, 1, 2} is 2 \u2014 that's when the last node (4) receives it.<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: times = [[1,2,1]], n = 2, k = 1<\/span><span>Output: 1<\/span><\/pre><p>Explanation: Signal starts at node 1, reaches node 2 in 1 unit. Maximum of {1} is 1.<\/p><p><strong>Example 3<\/strong> (unreachable case)<\/p><pre><span>Input: times = [[1,2,1]], n = 2, k = 2<\/span><span>Output: -1<\/span><\/pre><p>Explanation: Signal starts at node 2, but there's no edge leaving node 2 to reach node 1 (the edge only goes 1 -&gt; 2). Node 1 is unreachable, so the answer is -1.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= k &lt;= n &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= times.length &lt;= 6000<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>times[i].length == 3<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= ui, vi &lt;= n<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>ui != vi<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= wi &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 All pairs <code>(ui, vi)<\/code> are distinct (i.e., no duplicate directed edges).<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Try every possible path from <code>k<\/code> to every other node (DFS exploring all paths), tracking the minimum time to reach each node. Since edge weights are non-negative but a graph can have many paths (including ones that revisit nodes via different routes), naive DFS without pruning can revisit the same node many times, leading to exponential blowup in the worst case (especially with cycles).<\/p><p><strong>What's inefficient<\/strong>: Most of that repeated exploration is wasted \u2014 once we know the true shortest time to reach a node, re-exploring paths through it that arrive later can never produce a better answer for anything downstream.<\/p><p><strong>The insight<\/strong>: Since all edge weights are non-negative, Dijkstra's algorithm applies directly: greedily and permanently finalize the shortest distance to the *closest* not-yet-finalized node at each step (using a min-heap to always pick the next closest node), and relax (potentially improve) its neighbors' distances. Because weights are non-negative, once a node is popped from the heap with its current best-known distance, that distance can never be improved later \u2014 so each node needs to be \"finalized\" only once. This gives O(E log V) instead of exponential path enumeration. After computing shortest distances from <code>k<\/code> to all nodes, the answer is just the maximum finite distance (or -1 if any node remains unreachable/infinite).<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Build a weighted adjacency list <code>graph[u] = list of (v, w)<\/code> from the <code>times<\/code> edges.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize <code>dist = {node: infinity for all nodes 1..n}<\/code>, then set <code>dist[k] = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Initialize a min-heap <code>pq<\/code> with <code>(0, k)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. While <code>pq<\/code> is not empty:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Pop <code>(d, u)<\/code> with the smallest current distance.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>d &gt; dist[u]<\/code>, this entry is stale (a better path was already finalized) \u2014 skip it.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Otherwise, for each neighbor <code>(v, w)<\/code> of <code>u<\/code>: if <code>d + w &lt; dist[v]<\/code>, update <code>dist[v] = d + w<\/code> and push <code>(d + w, v)<\/code> onto the heap.<\/div><div class=\"li\" style=\"margin-left:0px\">5. After the heap empties, find <code>max_dist = max(dist.values())<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. If <code>max_dist<\/code> is infinity, some node was never reached \u2014 return <code>-1<\/code>. Otherwise, return <code>max_dist<\/code>.<\/div>", "solution": "<pre><span>import heapq<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>def network_delay_time(times: List[List[int]], n: int, k: int) -&gt; int:<\/span><span>    graph = {i: [] for i in range(1, n + 1)}<\/span><span>    for u, v, w in times:<\/span><span>        graph[u].append((v, w))<\/span><span><\/span><span>    dist = {i: float('inf') for i in range(1, n + 1)}<\/span><span>    dist[k] = 0<\/span><span><\/span><span>    pq = [(0, k)]<\/span><span><\/span><span>    while pq:<\/span><span>        d, u = heapq.heappop(pq)<\/span><span>        if d &gt; dist[u]:<\/span><span>            continue<\/span><span>        for v, w in graph[u]:<\/span><span>            nd = d + w<\/span><span>            if nd &lt; dist[v]:<\/span><span>                dist[v] = nd<\/span><span>                heapq.heappush(pq, (nd, v))<\/span><span><\/span><span>    max_dist = max(dist.values())<\/span><span>    return max_dist if max_dist != float('inf') else -1<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(network_delay_time([[2, 1, 1], [2, 3, 1], [3, 4, 1]], 4, 2))  # Expected: 2<\/span><span>    print(network_delay_time([[1, 2, 1]], 2, 1))                        # Expected: 1<\/span><span>    print(network_delay_time([[1, 2, 1]], 2, 2))                        # Expected: -1<\/span><\/pre>", "dry": "<p>Example 1: <code>times = [[2,1,1],[2,3,1],[3,4,1]]<\/code>, <code>n = 4<\/code>, <code>k = 2<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Graph: <code>graph = {2: [(1,1), (3,1)], 3: [(4,1)], 1: [], 4: []}<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Init: <code>dist = {1: inf, 2: 0, 3: inf, 4: inf}<\/code>. <code>pq = [(0, 2)]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(0, 2)<\/code>: <code>d=0 == dist[2]=0<\/code>, proceed. Neighbors of 2: <code>(1,1)<\/code> \u2192 <code>0+1=1 &lt; inf<\/code> \u2192 <code>dist[1]=1<\/code>, push <code>(1,1)<\/code>. <code>(3,1)<\/code> \u2192 <code>0+1=1 &lt; inf<\/code> \u2192 <code>dist[3]=1<\/code>, push <code>(1,3)<\/code>. <code>pq = [(1,1),(1,3)]<\/code> (heap order may vary but both have priority 1).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(1, 1)<\/code> (node 1, distance 1): <code>d=1 == dist[1]=1<\/code>, proceed. Neighbors of 1: none. Nothing changes.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(1, 3)<\/code> (node 3, distance 1): <code>d=1 == dist[3]=1<\/code>, proceed. Neighbors of 3: <code>(4,1)<\/code> \u2192 <code>1+1=2 &lt; inf<\/code> \u2192 <code>dist[4]=2<\/code>, push <code>(2,4)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(2, 4)<\/code>: <code>d=2 == dist[4]=2<\/code>, proceed. Neighbors of 4: none.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Heap empty. Final <code>dist = {1:1, 2:0, 3:1, 4:2}<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>max_dist = max(1,0,1,2) = 2<\/code>. No infinities remain. Return <code>2<\/code>. Matches expected output.<\/div>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(E log V) \u2014 each edge relaxation potentially pushes a heap entry (O(log V) per push/pop), and there are O(E) relaxations total plus O(V) pops.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(V + E) for the adjacency list, distance map, and heap.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Dijkstra's algorithm is the go-to whenever weights are non-negative and you need single-source shortest distances \u2014 always check the \"stale entry\" condition (<code>if d &gt; dist[u]: continue<\/code>) since Python's <code>heapq<\/code> doesn't support decrease-key, so you may push multiple outdated entries for the same node.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The \"when do all nodes receive it\" framing is just \"take the max over all single-source shortest distances\" \u2014 a common wrapper around vanilla Dijkstra.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting to handle unreachable nodes (<code>dist[v]<\/code> remains infinity) \u2014 always check for <code>inf<\/code> before returning the max.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: Cheapest Flights Within K Stops (adds a hop-count constraint), Path With Minimum Effort, Path with Maximum Probability.<\/div>"}, {"level": "Medium", "title": "Cheapest Flights Within K Stops", "statement": "<p>There are <code>n<\/code> cities connected by some number of flights. You are given an array <code>flights<\/code> where <code>flights[i] = [fromi, toi, pricei]<\/code> indicates that there is a flight from city <code>fromi<\/code> to city <code>toi<\/code> costing <code>pricei<\/code>.<\/p><p>You are also given three integers <code>src<\/code>, <code>dst<\/code>, and <code>k<\/code>. Return the <strong>cheapest<\/strong> price from <code>src<\/code> to <code>dst<\/code> with <strong>at most<\/strong> <code>k<\/code> stops (intermediate cities) along the way. If there is no such route, return <code>-1<\/code>.<\/p><p>This adds a twist over plain single-source shortest path: the constraint \"at most k stops\" (i.e., at most k+1 edges) means the naive shortest path might not respect the stop limit \u2014 the overall cheapest path to a city might use too many stops, while a slightly more expensive path might fit within the limit and still beat other options. Standard Dijkstra (which finalizes each node's distance permanently the first time it's popped) can give the wrong answer here, because a node's true minimum cost path might require more stops than allowed, while a valid answer requires tracking cost <strong>jointly with<\/strong> number of stops used.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: n = 4, flights = [[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]], src = 0, dst = 3, k = 1<\/span><span>Output: 700<\/span><\/pre><p>Explanation: The cheapest path with at most 1 stop is 0 -&gt; 1 -&gt; 3, costing 100 + 600 = 700. The path 0 -&gt; 1 -&gt; 2 -&gt; 3 costs only 100+100+200=400 and is cheaper overall, but it uses 2 stops (cities 1 and 2), exceeding the k=1 limit. So the cheaper unrestricted path is disallowed, and 700 is the best path within the stop limit.<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: n = 3, flights = [[0,1,100],[1,2,100],[0,2,500]], src = 0, dst = 2, k = 1<\/span><span>Output: 200<\/span><\/pre><p>Explanation: With at most 1 stop, path 0 -&gt; 1 -&gt; 2 (1 stop at city 1) costs 100+100=200, which is cheaper than the direct 0 -&gt; 2 flight costing 500. 200 is within the k=1 stop budget, so it's the answer.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= n &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= flights.length &lt;= (n * (n - 1) / 2)<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>flights[i].length == 3<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= fromi, toi &lt; n<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>fromi != toi<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= pricei &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 There will not be any multiple flights between two cities in the same direction.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= src, dst, k &lt; n<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>src != dst<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: DFS/backtracking over all paths from <code>src<\/code> to <code>dst<\/code> using at most <code>k+1<\/code> edges, tracking cost, and taking the minimum. Worst case this explores exponentially many paths (branching factor up to n-1 at each of up to k+1 steps), which is O(n^k) \u2014 infeasible for larger <code>k<\/code> or denser graphs.<\/p><p><strong>Why plain Dijkstra fails here<\/strong>: Dijkstra finalizes a node's shortest distance the moment it's first popped from the heap, assuming that once found, it can't be improved. But here, the globally cheapest way to reach a node might use too many stops; a different, slightly costlier route might reach the same node using fewer stops and still lead to a better *overall* answer at <code>dst<\/code> within the budget. So we can't just track \"best cost per node\" \u2014 we must track \"best cost per (node, stops-used)\" or equivalently do a bounded number of relaxation rounds.<\/p><p><strong>The insight \u2014 Bellman-Ford style layered relaxation<\/strong>: Since we only allow at most <code>k<\/code> stops (i.e., at most <code>k+1<\/code> edges on the path), run exactly <code>k+1<\/code> rounds of edge relaxation (like a truncated Bellman-Ford). In round <code>i<\/code>, we compute the best cost to reach every city using <strong>at most <code>i<\/code> edges<\/strong>, based on the best costs using <strong>at most <code>i-1<\/code> edges<\/strong> from the previous round. Crucially, we relax using a *snapshot* of the previous round's costs (not costs updated within the same round), so that we never \"cheat\" by using more than one additional edge per round. After <code>k+1<\/code> rounds, <code>dist[dst]<\/code> holds the cheapest cost using at most <code>k+1<\/code> edges (<code>k<\/code> stops). This bounds the work to O(k * E) instead of exponential path enumeration \u2014 a much smaller number when <code>k<\/code> is small, which is exactly the twist that makes the problem's constraint (bounded stops) tractable.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Initialize <code>dist = [infinity] * n<\/code>, then set <code>dist[src] = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Repeat <code>k + 1<\/code> times (once per allowed edge in the path, since at most k stops means at most k+1 edges):<\/div><div class=\"li\" style=\"margin-left:18px\">a. Make a copy <code>new_dist = dist.copy()<\/code> (so updates within this round don't chain off each other beyond one extra edge).<\/div><div class=\"li\" style=\"margin-left:18px\">b. For each flight <code>(u, v, price)<\/code> in <code>flights<\/code>: if <code>dist[u] != infinity<\/code> and <code>dist[u] + price &lt; new_dist[v]<\/code>, update <code>new_dist[v] = dist[u] + price<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Set <code>dist = new_dist<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. After all <code>k + 1<\/code> rounds, if <code>dist[dst]<\/code> is still infinity, return <code>-1<\/code>. Otherwise return <code>dist[dst]<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def find_cheapest_price(n: int, flights: List[List[int]], src: int, dst: int, k: int) -&gt; int:<\/span><span>    INF = float('inf')<\/span><span>    dist = [INF] * n<\/span><span>    dist[src] = 0<\/span><span><\/span><span>    for _ in range(k + 1):<\/span><span>        new_dist = dist.copy()<\/span><span>        for u, v, price in flights:<\/span><span>            if dist[u] != INF and dist[u] + price &lt; new_dist[v]:<\/span><span>                new_dist[v] = dist[u] + price<\/span><span>        dist = new_dist<\/span><span><\/span><span>    return dist[dst] if dist[dst] != INF else -1<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(find_cheapest_price(<\/span><span>        4, [[0, 1, 100], [1, 2, 100], [2, 0, 100], [1, 3, 600], [2, 3, 200]], 0, 3, 1<\/span><span>    ))  # Expected: 700<\/span><span>    print(find_cheapest_price(<\/span><span>        3, [[0, 1, 100], [1, 2, 100], [0, 2, 500]], 0, 2, 1<\/span><span>    ))  # Expected: 200<\/span><\/pre>", "dry": "<p>Example 1: <code>n=4<\/code>, <code>flights=[[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]]<\/code>, <code>src=0<\/code>, <code>dst=3<\/code>, <code>k=1<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Init: <code>dist = [0, inf, inf, inf]<\/code> (index = city 0,1,2,3). We'll run <code>k+1 = 2<\/code> rounds.<\/div><p><strong>Round 1<\/strong> (allow up to 1 edge): <code>new_dist = [0, inf, inf, inf]<\/code> (copy of dist).<\/p><div class=\"li\" style=\"margin-left:12px\">\u2022 Flight (0,1,100): <code>dist[0]=0 != inf<\/code>, <code>0+100=100 &lt; new_dist[1]=inf<\/code> \u2192 <code>new_dist[1]=100<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Flight (1,2,100): <code>dist[1]=inf<\/code> \u2192 skip (can't relax from a still-infinite previous-round value).<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Flight (2,0,100): <code>dist[2]=inf<\/code> \u2192 skip.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Flight (1,3,600): <code>dist[1]=inf<\/code> \u2192 skip.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Flight (2,3,200): <code>dist[2]=inf<\/code> \u2192 skip.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 After round 1: <code>dist = new_dist = [0, 100, inf, inf]<\/code>.<\/div><p><strong>Round 2<\/strong> (allow up to 2 edges): <code>new_dist = [0, 100, inf, inf]<\/code> (copy of dist).<\/p><div class=\"li\" style=\"margin-left:12px\">\u2022 Flight (0,1,100): <code>dist[0]=0<\/code>, <code>0+100=100<\/code>, not <code>&lt; new_dist[1]=100<\/code> (equal, not strictly less) \u2192 no update.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Flight (1,2,100): <code>dist[1]=100 != inf<\/code>, <code>100+100=200 &lt; new_dist[2]=inf<\/code> \u2192 <code>new_dist[2]=200<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Flight (2,0,100): <code>dist[2]=inf<\/code> (using previous round's value, not this round's just-updated new_dist[2]) \u2192 skip.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Flight (1,3,600): <code>dist[1]=100<\/code>, <code>100+600=700 &lt; new_dist[3]=inf<\/code> \u2192 <code>new_dist[3]=700<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Flight (2,3,200): <code>dist[2]=inf<\/code> (previous round's dist, still inf) \u2192 skip.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 After round 2: <code>dist = new_dist = [0, 100, 200, 700]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Rounds complete (k+1=2 rounds done). <code>dist[dst] = dist[3] = 700<\/code>. Not infinity \u2192 return <code>700<\/code>. Matches expected output.<\/div><p>(Note how the path 0-&gt;1-&gt;2-&gt;3 costing 400 was NOT found \u2014 it would require 3 edges/2 stops, exceeding k=1, so it correctly never gets a chance to update <code>dist[3]<\/code> within only 2 rounds.)<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(k * E) \u2014 we perform <code>k + 1<\/code> rounds, and each round scans all <code>E<\/code> flights once.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the <code>dist<\/code> and <code>new_dist<\/code> arrays.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 When a shortest-path problem adds a constraint on the <strong>number of edges/stops used<\/strong>, plain Dijkstra can give wrong answers because it permanently finalizes distances without regard to how many edges were used to get there \u2014 prefer a bounded Bellman-Ford (relax exactly <code>k+1<\/code> times) or a Dijkstra variant that tracks <code>(cost, stops)<\/code> state pairs and only prunes dominated states.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The critical implementation detail is relaxing from a <strong>snapshot<\/strong> of the previous round (<code>dist<\/code>) into a <strong>new<\/strong> array (<code>new_dist<\/code>) rather than updating in place \u2014 updating in place would let a single round's relaxation chain through multiple edges, silently violating the stop limit.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: relaxing in place (using one <code>dist<\/code> array both as source and destination within the same round) \u2014 this can accidentally allow paths using more than <code>k+1<\/code> edges to sneak through.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: Network Delay Time (no stop constraint), Path with Maximum Probability, Minimum Cost to Reach City With Discounts.<\/div>"}, {"level": "Hard", "title": "Swim in Rising Water", "statement": "<p>You are given an <code>n x n<\/code> integer matrix <code>grid<\/code> where each value <code>grid[i][j]<\/code> represents the elevation at that point <code>(i, j)<\/code>. Every elevation value from <code>0<\/code> to <code>n*n - 1<\/code> appears exactly once in the grid.<\/p><p>Rain starts to fall. At time <code>t<\/code>, the depth of the water everywhere is <code>t<\/code>. You can swim from a square to another 4-directionally adjacent square if and only if the elevation of <strong>both<\/strong> squares is at most <code>t<\/code>. You can swim infinitely fast in zero time, but you can only start swimming once the water level is high enough (i.e., you can only stand on / pass through a cell once its elevation is at most the current water level <code>t<\/code>). You start at the top-left square <code>(0, 0)<\/code>.<\/p><p>Return the <strong>minimum time<\/strong> <code>t<\/code> such that you can reach the bottom-right square <code>(n-1, n-1)<\/code> at some point in time.<\/p><p>Equivalently: find a path from <code>(0, 0)<\/code> to <code>(n-1, n-1)<\/code> (moving between 4-directionally adjacent cells) that <strong>minimizes the maximum elevation encountered along the path<\/strong> \u2014 this is the well-known \"minimax path\" problem, a variant of shortest path where the \"cost\" of a path is the maximum edge/node weight along it (not the sum), and the answer is that minimized maximum.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: grid = [[0,2],<\/span><span>               [1,3]]<\/span><span>Output: 3<\/span><\/pre><p>Explanation: At t=3, all elevations (0,2,1,3) are &lt;= 3, so we can move freely: (0,0) [elev 0] -&gt; (0,1) [elev 2] -&gt; (1,1) [elev 3], or (0,0) -&gt; (1,0) [elev 1] -&gt; (1,1) [elev 3]. We need t &gt;= 3 because cell (1,1) itself has elevation 3, and it's the destination, so we can't finish before t=3 regardless of path (every path must end by stepping onto elevation-3 water).<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: grid = [[0,1,2,3,4],<\/span><span>               [24,23,22,21,5],<\/span><span>               [12,13,14,15,16],<\/span><span>               [11,17,18,19,20],<\/span><span>               [10,9,8,7,6]]<\/span><span>Output: 16<\/span><\/pre><p>Explanation: There exists a path from (0,0) to (4,4) that only passes through cells with elevation at most 16 (winding through the spiral-like arrangement), and no path exists using only cells with elevation at most 15. So the minimum feasible water level is 16.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n == grid.length == grid[i].length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= n &lt;= 50<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= grid[i][j] &lt; n^2<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Every value in <code>[0, n^2 - 1]<\/code> appears exactly once in <code>grid<\/code>.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Binary search on the answer <code>t<\/code>: for each candidate <code>t<\/code>, run a BFS/DFS over only cells with elevation <code>&lt;= t<\/code> and check if <code>(n-1, n-1)<\/code> is reachable from <code>(0,0)<\/code>. This works \u2014 O(n^2 log(n^2)) = O(n^2 log n) \u2014 since higher <code>t<\/code> only makes more cells available (monotonic feasibility), binary search is valid. This itself is a perfectly good solution, but there's an even more direct approach using shortest-path machinery that avoids the two-nested-loop structure (binary search wrapping a full grid traversal) and instead solves it in one pass.<\/p><p><strong>The insight \u2014 treat it as a minimax shortest-path problem<\/strong>: Define the \"cost\" of any path from <code>(0,0)<\/code> to a cell as the <strong>maximum elevation<\/strong> of any cell visited along that path (not the sum of elevations \u2014 a different cost-combination rule than standard Dijkstra). We want the path to <code>(n-1,n-1)<\/code> that minimizes this maximum. This still satisfies the key property Dijkstra relies on: extending a partial path to a neighbor can only keep the running maximum the same or increase it (<code>max(current_max, neighbor_elevation) &gt;= current_max<\/code>), which is the \"non-negative/monotonic edge cost\" property Dijkstra needs. So we can run a Dijkstra-like algorithm where instead of <code>dist[v] = dist[u] + weight(u,v)<\/code>, we use <code>dist[v] = max(dist[u], grid[v])<\/code>, popping the globally smallest such value from a min-heap each time and finalizing it. This computes the true minimax cost to reach every cell, including <code>(n-1, n-1)<\/code>, in a single O(n^2 log n) pass \u2014 conceptually simpler than binary-search-plus-BFS and a nice illustration that Dijkstra generalizes to any edge-relaxation rule that is monotonic (non-decreasing) along a path, not just addition.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Let <code>n = len(grid)<\/code>. Initialize <code>dist[i][j] = infinity<\/code> for every cell, except <code>dist[0][0] = grid[0][0]<\/code> (the minimum time needed to even stand on the starting cell is its own elevation).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize a min-heap <code>pq<\/code> with <code>(grid[0][0], 0, 0)<\/code> (cost, row, col).<\/div><div class=\"li\" style=\"margin-left:0px\">3. While <code>pq<\/code> is not empty:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Pop <code>(cost, r, c)<\/code> with the smallest cost.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>(r, c) == (n-1, n-1)<\/code>, we've finalized the destination \u2014 return <code>cost<\/code> immediately (Dijkstra's greedy finalization guarantees this is optimal).<\/div><div class=\"li\" style=\"margin-left:18px\">c. If <code>cost &gt; dist[r][c]<\/code>, this is a stale heap entry \u2014 skip it.<\/div><div class=\"li\" style=\"margin-left:18px\">d. For each of the 4 neighbors <code>(nr, nc)<\/code> of <code>(r, c)<\/code>: compute <code>new_cost = max(cost, grid[nr][nc])<\/code> (the running maximum elevation if we extend the path through this neighbor). If <code>new_cost &lt; dist[nr][nc]<\/code>, update <code>dist[nr][nc] = new_cost<\/code> and push <code>(new_cost, nr, nc)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. (Fallback, unreachable given a fully connected grid) return <code>dist[n-1][n-1]<\/code> if the loop exits without early-returning.<\/div>", "solution": "<pre><span>import heapq<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>def swim_in_water(grid: List[List[int]]) -&gt; int:<\/span><span>    n = len(grid)<\/span><span>    dist = [[float('inf')] * n for _ in range(n)]<\/span><span>    dist[0][0] = grid[0][0]<\/span><span>    pq = [(grid[0][0], 0, 0)]<\/span><span>    directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]<\/span><span><\/span><span>    while pq:<\/span><span>        cost, r, c = heapq.heappop(pq)<\/span><span>        if (r, c) == (n - 1, n - 1):<\/span><span>            return cost<\/span><span>        if cost &gt; dist[r][c]:<\/span><span>            continue<\/span><span>        for dr, dc in directions:<\/span><span>            nr, nc = r + dr, c + dc<\/span><span>            if 0 &lt;= nr &lt; n and 0 &lt;= nc &lt; n:<\/span><span>                new_cost = max(cost, grid[nr][nc])<\/span><span>                if new_cost &lt; dist[nr][nc]:<\/span><span>                    dist[nr][nc] = new_cost<\/span><span>                    heapq.heappush(pq, (new_cost, nr, nc))<\/span><span><\/span><span>    return dist[n - 1][n - 1]<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(swim_in_water([[0, 2], [1, 3]]))  # Expected: 3<\/span><span>    print(swim_in_water([<\/span><span>        [0, 1, 2, 3, 4],<\/span><span>        [24, 23, 22, 21, 5],<\/span><span>        [12, 13, 14, 15, 16],<\/span><span>        [11, 17, 18, 19, 20],<\/span><span>        [10, 9, 8, 7, 6],<\/span><span>    ]))  # Expected: 16<\/span><\/pre>", "dry": "<p>Example 1: <code>grid = [[0,2],[1,3]]<\/code>, <code>n = 2<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Init: <code>dist = [[0, inf], [inf, inf]]<\/code>. <code>pq = [(0, 0, 0)]<\/code> (cost=grid[0][0]=0).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(0, 0, 0)<\/code>: not the destination <code>(1,1)<\/code>. <code>cost=0 == dist[0][0]=0<\/code>, proceed.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Neighbor (0,1) [elev 2]: <code>new_cost = max(0, 2) = 2 &lt; dist[0][1]=inf<\/code> \u2192 <code>dist[0][1]=2<\/code>, push <code>(2,0,1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Neighbor (1,0) [elev 1]: <code>new_cost = max(0, 1) = 1 &lt; dist[1][0]=inf<\/code> \u2192 <code>dist[1][0]=1<\/code>, push <code>(1,1,0)<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>pq = [(1,1,0), (2,0,1)]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(1, 1, 0)<\/code> (smallest is cost=1, cell (1,0)): not destination <code>(1,1)<\/code>. <code>cost=1 == dist[1][0]=1<\/code>, proceed.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Neighbors of (1,0): (0,0) [elev 0] \u2192 <code>new_cost=max(1,0)=1<\/code>, not <code>&lt; dist[0][0]=0<\/code> \u2192 skip. (1,1) [elev 3] \u2192 <code>new_cost=max(1,3)=3 &lt; dist[1][1]=inf<\/code> \u2192 <code>dist[1][1]=3<\/code>, push <code>(3,1,1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>pq = [(2,0,1), (3,1,1)]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(2, 0, 1)<\/code> (cell (0,1)): not destination. <code>cost=2==dist[0][1]=2<\/code>, proceed.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Neighbors of (0,1): (0,0) [elev 0] \u2192 <code>new_cost=max(2,0)=2<\/code>, not <code>&lt; dist[0][0]=0<\/code> \u2192 skip. (1,1) [elev 3] \u2192 <code>new_cost=max(2,3)=3<\/code>, not <code>&lt; dist[1][1]=3<\/code> (equal, not strictly less) \u2192 skip.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>pq = [(3,1,1)]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(3, 1, 1)<\/code>: this IS the destination <code>(1,1)<\/code> \u2192 return <code>3<\/code> immediately. Matches expected output.<\/div>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n^2 log n) \u2014 there are n^2 cells, each with up to 4 edges, so O(n^2) heap pushes/pops each costing O(log(n^2)) = O(log n); total O(n^2 log n).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n^2) for the <code>dist<\/code> array and the heap (which can hold up to O(n^2) entries in the worst case).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Dijkstra generalizes beyond \"sum of edge weights\": as long as the way you combine a path's cost with a new edge/node is monotonic (never decreases the running cost), the greedy \"always finalize the smallest popped value\" argument still holds \u2014 here the combination rule is <code>max(...)<\/code> instead of <code>+<\/code>, giving the \"minimax path\" variant.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 This problem is also solvable via binary search on <code>t<\/code> + BFS/DFS/Union-Find (add cells in increasing elevation order and union-find until start and end connect) \u2014 recognizing the equivalence between \"modified Dijkstra\" and \"binary search plus connectivity check\" is a valuable general skill for shortest-path-adjacent problems.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: treating this as a plain shortest path (summing elevations) instead of recognizing the \"minimize the maximum along the path\" cost structure \u2014 that would give a completely different (and wrong) answer.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: Path With Minimum Effort (LC #1631, nearly identical minimax structure but cost is the max *difference* between adjacent cells rather than max absolute elevation), Path with Maximum Probability, Bridges/critical connections problems that also use monotonic path-cost reasoning.<\/div>"}], "19_graph_shortest_path-done", MORE);
+</script>
+</body>
+</html>

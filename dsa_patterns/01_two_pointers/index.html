@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Two Pointers — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+  <h1>Two Pointers</h1>
+  <p>Pattern 01 · learn by doing</p>
+  <progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+  <ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+  <div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main>
+
+<section data-title="Why it exists">
+  <h2>Why do we need two pointers?</h2>
+  <div class="card tutor"><p>Imagine a shelf of books sorted by price, and you want two books that cost exactly ₹500 together. You <em>could</em> try every pair. But would you?</p>
+  <p>No. You would take the cheapest and the costliest. Too expensive? Put back the costly one. Too cheap? Put back the cheap one. <strong>That is the whole pattern.</strong></p></div>
+  <h3>Feel the difference</h3>
+  <p><label for="n">Number of items: <strong id="nval"></strong></label></p>
+  <input type="range" id="n" min="10" max="10000" step="10" value="100" style="width:100%">
+  <div class="card"><div>Try every pair: <strong id="brute"></strong> checks in the worst case</div><div>Two pointers: <strong id="two"></strong> checks in the worst case</div></div>
+  <p>A <strong>pointer</strong> here is only an index, a number that remembers a position. Two pointers means two indexes that move by a rule, so you never go back.</p>
+</section>
+
+<section data-title="You drive">
+  <h2>You drive the pointers</h2>
+  <div class="card tutor">The array is <strong>sorted</strong>. Find two numbers that add up to <strong id="dt"></strong>. Move <span style="color:var(--l)">L</span> or <span style="color:var(--r)">R</span> yourself. I will tell you what you just threw away.</div>
+  <div class="card">
+    <div class="cells" id="dcells"></div>
+    <div class="row">
+      <button id="dl">Move L right →</button>
+      <button id="dr">← Move R left</button>
+      <button id="dnew">New puzzle</button>
+    </div>
+    <div class="say" id="dsay" aria-live="polite"></div>
+  </div>
+  <h3>The map of all pairs</h3>
+  <p>Each box is one pair's sum (row = L, column = R). Watch how <strong>one move crosses out a whole row or column</strong>. That is why it is fast, and why it is safe.</p>
+  <div class="scroll"><table class="grid" id="grid"></table></div>
+</section>
+
+<section data-title="Predict: opposite ends">
+  <h2>Shape 1: start at both ends (Two Sum II)</h2>
+  <p>LeetCode 167. Before each move, <strong>you</strong> say what happens next. Guessing wrong is fine, it is how this sticks.</p>
+  <div class="row"><label>Sorted numbers <input id="i1a" value="1, 3, 4, 6, 8, 10, 13" size="24"></label><label>Target <input id="i1t" value="14" size="5"></label><button id="i1go">Use my input</button></div>
+  <div class="fb no" id="i1err" role="alert"></div>
+  <div class="player" id="p1"></div>
+</section>
+
+<section data-title="Predict: same direction">
+  <h2>Shape 2: slow and fast, same direction</h2>
+  <div class="card tutor">Problem: remove duplicates from a sorted array <em>in place</em> (LeetCode 26). <span style="color:var(--l)">slow (L)</span> marks the last good value. <span style="color:var(--r)">fast (R)</span> is the explorer looking for something new.</div>
+  <div class="player" id="p2"></div>
+</section>
+
+<section data-title="Level up: 3Sum">
+  <h2>Level up: 3Sum</h2>
+  <div class="card tutor">Find all triplets with sum 0 (LeetCode 15). Trick: <strong>sort, fix one number, then it is just Shape 1</strong> on the rest. The dashed box is the fixed number. O(n²) instead of O(n³).</div>
+  <div class="player" id="p3"></div>
+</section>
+
+<section data-title="Boss: rain water">
+  <h2>Boss level: Trapping Rain Water</h2>
+  <div class="card tutor">LeetCode 42. Water above a bar = <code>min(tallest on left, tallest on right) − its height</code>. The shorter side decides the level, so it is safe to settle the shorter side now and move that pointer.</div>
+  <div class="player" id="p4"></div>
+</section>
+
+<section data-title="Spot the pattern">
+  <h2>When should you think “two pointers”?</h2>
+  <p>This is what interviews really test. Decide for each one.</p>
+  <div id="quiz"></div>
+</section>
+
+<section data-title="Your turn">
+  <h2>Your turn: write the code</h2>
+  <p>Write each one in <code>playground.py</code> first. Open hints one at a time, only when stuck.</p>
+  <h3>1. Valid Palindrome (LeetCode 125)</h3>
+  <details><summary>Hint 1</summary>Which two characters must match first?</details>
+  <details><summary>Hint 2</summary>Start at both ends. Skip anything that is not a letter or digit. Compare in lowercase.</details>
+  <details><summary>Solution</summary><pre><span>def is_palindrome(s):</span><span>    l, r = 0, len(s) - 1</span><span>    while l &lt; r:</span><span>        if not s[l].isalnum(): l += 1</span><span>        elif not s[r].isalnum(): r -= 1</span><span>        elif s[l].lower() != s[r].lower(): return False</span><span>        else: l, r = l + 1, r - 1</span><span>    return True</span></pre></details>
+  <h3>2. Container With Most Water (LeetCode 11)</h3>
+  <details><summary>Hint 1</summary>Area = width × shorter wall. Start with the widest container.</details>
+  <details><summary>Hint 2</summary>Width only shrinks. Moving the taller wall can never help, so move the shorter one.</details>
+  <details><summary>Solution</summary><pre><span>def max_area(h):</span><span>    l, r, best = 0, len(h) - 1, 0</span><span>    while l &lt; r:</span><span>        best = max(best, (r - l) * min(h[l], h[r]))</span><span>        if h[l] &lt; h[r]: l += 1</span><span>        else: r -= 1</span><span>    return best</span></pre></details>
+  <h3>3. Move Zeroes (LeetCode 283)</h3>
+  <details><summary>Hint 1</summary>Which shape is this: opposite ends, or slow and fast?</details>
+  <details><summary>Hint 2</summary><code>slow</code> is where the next non-zero belongs.</details>
+  <details><summary>Solution</summary><pre><span>def move_zeroes(a):</span><span>    slow = 0</span><span>    for fast in range(len(a)):</span><span>        if a[fast] != 0:</span><span>            a[slow], a[fast] = a[fast], a[slow]</span><span>            slow += 1</span></pre></details>
+</section>
+
+<section data-title="Remember it">
+  <h2>Remember it: answer before you open</h2>
+  <details><summary>Why is moving L safe when the sum is too small?</summary>Even with the largest remaining partner (R), a[L] was too small. So a[L] cannot be in any answer.</details>
+  <details><summary>Why must the array be sorted for pair sum?</summary>Without order, moving a pointer does not tell you whether the sum will grow or shrink.</details>
+  <details><summary>What are the two shapes?</summary>Opposite ends (pairs, palindromes, containers) and slow/fast in the same direction (filtering in place).</details>
+  <details><summary>Time and space cost?</summary>O(n) time and O(1) extra space. If you have to sort first, time becomes O(n log n).</details>
+  <h3>Template to carry in your head</h3>
+  <pre><span>l, r = 0, len(a) - 1</span><span>while l &lt; r:</span><span>    if found(a[l], a[r]): return l, r</span><span>    if need_bigger: l += 1</span><span>    else:           r -= 1</span></pre>
+  <p>Come back tomorrow and redo chapters 3 and 6 without any wrong guess.</p>
+</section>
+
+<div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div>
+</main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+/* ---------- drawing ---------- */
+function drawCells(box, a, {L, R, M, hit = [], out = () => false, names = ['L', 'R']}) {
+  box.replaceChildren(...a.map((v, i) => {
+    const cls = ['cell', i === L && 'L', i === R && 'R', i === M && 'M', hit.includes(i) && 'hit', out(i) && 'out'].filter(Boolean).join(' ');
+    const c = el('div', cls);
+    const tags = el('em', '', [i === M && 'i', i === L && names[0], i === R && names[1]].filter(Boolean).join(' '));
+    c.append(tags, el('b', '', v), el('small', '', i));
+    return c;
+  }));
+}
+function drawBars(box, h, {L, R, water}) {
+  const unit = 120 / Math.max(1, ...h.map((v, i) => v + water[i]));
+  box.replaceChildren(...h.map((v, i) => {
+    const b = el('div', 'bar' + (i === L ? ' L' : '') + (i === R ? ' R' : ''));
+    const col = el('div', 'col'), w = el('div', 'w'), g = el('div', 'g');
+    col.style.height = '125px';
+    w.style.height = water[i] * unit + 'px'; g.style.height = v * unit + 'px';
+    col.append(w, g);
+    b.append(el('em', '', [i === L && 'L', i === R && 'R'].filter(Boolean).join(' ')), col, el('small', '', v));
+    return b;
+  }));
+}
+
+/* ---------- traces: each frame may carry a question asked BEFORE it is shown ---------- */
+function traceTwoSum(a, t) {
+  let l = 0, r = a.length - 1;
+  const f = [{l, r, line: 1, say: `L starts at the smallest, R at the largest. We want ${t}.`}];
+  const opts = ['Found it', 'Move L right', 'Move R left'];
+  while (l < r) {
+    const s = a[l] + a[r];
+    f.push({l, r, line: 3, vars: {sum: s}, say: `${a[l]} + ${a[r]} = ${s}. Compare with ${t}.`});
+    if (s === t) { f.push({l, r, line: 4, hit: [l, r], vars: {sum: s}, say: `Found it. Answer (1-indexed): [${l + 1}, ${r + 1}].`, ask: {opts, ans: 0}}); return f; }
+    if (s < t) { const old = a[l]; l++; f.push({l, r, line: 6, say: `${s} is too small. ${old} cannot work even with the biggest partner, so L moves right.`, ask: {opts, ans: 1}}); }
+    else { const old = a[r]; r--; f.push({l, r, line: 8, say: `${s} is too big. ${old} cannot work even with the smallest partner, so R moves left.`, ask: {opts, ans: 2}}); }
+  }
+  f.push({l, r, line: 9, say: 'The pointers met, so no pair adds up to the target.'});
+  return f;
+}
+function traceDedup(input) {
+  const a = [...input]; let s = 0;
+  const f = [{l: 0, r: 1, a: [...a], line: 1, say: 'slow sits on the first value. It is unique for sure.'}];
+  const opts = ['Skip it (duplicate)', 'Keep it (new value)'];
+  for (let q = 1; q < a.length; q++) {
+    f.push({l: s, r: q, a: [...a], line: 2, say: `fast sees ${a[q]}. Last good value is ${a[s]}.`});
+    if (a[q] !== a[s]) { a[++s] = a[q]; f.push({l: s, r: q, a: [...a], line: 5, say: `New value: slow steps forward and ${a[s]} is written there.`, ask: {opts, ans: 1}}); }
+    else f.push({l: s, r: q, a: [...a], line: 3, say: 'Same as the last good value, so only fast keeps going.', ask: {opts, ans: 0}});
+  }
+  f.push({l: s, r: -1, a: [...a], line: 6, hit: a.map((_, i) => i).slice(0, s + 1), say: `Done. The first ${s + 1} cells are the unique values.`});
+  return f;
+}
+function traceThree(input) {
+  const a = [...input].sort((x, y) => x - y), found = [];
+  const f = [{line: 1, say: `First sort: [${a.join(', ')}].`}];
+  const opts = ['Record triplet', 'Move L right', 'Move R left'];
+  const snap = o => f.push({...o, vars: {...o.vars, found: JSON.stringify(found)}});
+  for (let i = 0; i < a.length - 2; i++) {
+    if (i && a[i] === a[i - 1]) { snap({m: i, line: 4, say: `${a[i]} was already used as the fixed number. Skip it.`}); continue; }
+    if (a[i] > 0) { snap({m: i, line: 5, say: 'Fixed number is positive, so no sum can reach 0 now. Stop.'}); break; }
+    let l = i + 1, r = a.length - 1;
+    snap({m: i, l, r, line: 6, say: `Fix ${a[i]}. Now find two numbers that add up to ${-a[i]}.`});
+    while (l < r) {
+      const s = a[i] + a[l] + a[r];
+      snap({m: i, l, r, line: 8, vars: {total: s}, say: `${a[i]} + ${a[l]} + ${a[r]} = ${s}.`});
+      if (s === 0) {
+        found.push([a[i], a[l], a[r]]);
+        snap({m: i, l, r, line: 10, hit: [i, l, r], say: 'Zero! Record it.', ask: {opts, ans: 0}});
+        l++; r--;
+        while (l < r && a[l] === a[l - 1]) l++;
+        while (l < r && a[r] === a[r + 1]) r--;
+        snap({m: i, l, r, line: 11, say: 'Move both inwards, skipping repeated values.'});
+      } else if (s < 0) { l++; snap({m: i, l, r, line: 13, say: 'Too small, so L moves right.', ask: {opts, ans: 1}}); }
+      else { r--; snap({m: i, l, r, line: 15, say: 'Too big, so R moves left.', ask: {opts, ans: 2}}); }
+    }
+  }
+  snap({line: 16, say: `Finished with ${found.length} unique triplet(s).`});
+  return f.map(x => ({...x, a}));
+}
+function traceRain(h) {
+  let l = 0, r = h.length - 1, lm = 0, rm = 0, total = 0;
+  const water = h.map(() => 0);
+  const f = [];
+  const snap = o => f.push({l, r, water: [...water], vars: {left_max: lm, right_max: rm, water: total}, ...o});
+  snap({line: 1, say: 'Pointers at both walls. No water counted yet.'});
+  const opts = ['Settle the L side', 'Settle the R side'];
+  while (l < r) {
+    if (h[l] <= h[r]) {
+      lm = Math.max(lm, h[l]); const w = lm - h[l]; water[l] = w; total += w; const at = l; l++;
+      snap({line: 5, say: `Left bar ${h[at]} was the shorter (or equal) side. It holds ${w} unit(s). L moves.`, ask: {opts, ans: 0}});
+    } else {
+      rm = Math.max(rm, h[r]); const w = rm - h[r]; water[r] = w; total += w; const at = r; r--;
+      snap({line: 8, say: `Right bar ${h[at]} was the shorter side. It holds ${w} unit(s). R moves.`, ask: {opts, ans: 1}});
+    }
+  }
+  snap({line: 10, say: `The pointers met. Total trapped water: ${total}.`});
+  return f;
+}
+
+/* ---------- reusable step player ---------- */
+function player(root, frames, code, render) {
+  let k = 0, right = 0, asked = 0; const solved = new Set();
+  root.className = 'player card';
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.forEach(line => pre.append(el('span', '', line)));
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const fr = frames[k], nx = frames[k + 1];
+    view.className = fr.water ? 'bars' : 'cells';
+    render(view, fr);
+    vars.replaceChildren(...Object.entries(fr.vars || {}).map(([n, v]) => el('span', '', `${n} = ${v}`)));
+    say.textContent = fr.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', i === fr.line));
+    const pending = nx && nx.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      q.append(el('strong', '', 'Your prediction:'));
+      let missed = false;
+      nx.ask.opts.forEach((label, i) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === nx.ask.ans) {
+            solved.add(k + 1); asked++; if (!missed) right++;
+            k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.';
+          } else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the numbers again and ask: do I need bigger, smaller, or something new?'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0;
+    fwd.disabled = !nx || pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* ---------- lessons ---------- */
+const sumCode = ['def two_sum(a, t):', '    l, r = 0, len(a) - 1', '    while l < r:', '        s = a[l] + a[r]', '        if s == t: return [l + 1, r + 1]', '        elif s < t:', '            l += 1', '        else:', '            r -= 1', '    return []'];
+function startSum(a, t) {
+  player($('#p1'), traceTwoSum(a, t), sumCode, (v, f) => drawCells(v, a, {L: f.l, R: f.r, hit: f.hit, out: i => i < f.l || i > f.r}));
+}
+$('#i1go').onclick = () => {
+  const parts = $('#i1a').value.split(',').map(s => s.trim()), a = parts.map(Number), t = Number($('#i1t').value);
+  const bad = parts.some(s => s === '') || !a.every(Number.isInteger) || !$('#i1t').value.trim() || !Number.isInteger(t) || a.length < 2 || a.length > 15 || a.some((v, i) => i && v < a[i - 1]);
+  $('#i1err').textContent = bad ? 'Enter 2 to 15 whole numbers in increasing order, separated by commas, and a whole-number target.' : '';
+  if (!bad) startSum(a, t);
+};
+startSum([1, 3, 4, 6, 8, 10, 13], 14);
+
+player($('#p2'), traceDedup([1, 1, 2, 2, 2, 3, 4, 4]),
+  ['def remove_duplicates(a):', '    slow = 0', '    for fast in range(1, len(a)):', '        if a[fast] != a[slow]:', '            slow += 1', '            a[slow] = a[fast]', '    return slow + 1'],
+  (v, f) => drawCells(v, f.a, {L: f.l, R: f.r, hit: f.hit, names: ['S', 'F']}));
+
+player($('#p3'), traceThree([-1, 0, 1, 2, -1, -4]),
+  ['def three_sum(a):', '    a.sort(); res = []', '    for i in range(len(a) - 2):', '        # skip repeats, stop when positive', '        if i and a[i] == a[i-1]: continue', '        if a[i] > 0: break', '        l, r = i + 1, len(a) - 1', '        while l < r:', '            total = a[i] + a[l] + a[r]', '            if total == 0:', '                res.append([a[i], a[l], a[r]])', '                l, r = skip_repeats(a, l, r)  # helper: step in past equal values', '            elif total < 0:', '                l += 1', '            else:', '                r -= 1', '    return res'],
+  (v, f) => drawCells(v, f.a, {L: f.l, R: f.r, M: f.m, hit: f.hit, out: i => i < f.m}));
+
+const heights = [4, 2, 0, 3, 2, 5];
+player($('#p4'), traceRain(heights),
+  ['def trap(h):', '    l, r, lm, rm, water = 0, len(h)-1, 0, 0, 0', '    while l < r:', '        if h[l] <= h[r]:', '            lm = max(lm, h[l])', '            water += lm - h[l]; l += 1', '        else:', '            rm = max(rm, h[r])', '            water += rm - h[r]; r -= 1', '', '    return water'],
+  (v, f) => drawBars(v, heights, {L: f.l, R: f.r, water: f.water}));
+
+/* ---------- chapter 1 slider ---------- */
+function slide() { const n = +$('#n').value; $('#nval').textContent = n.toLocaleString(); $('#brute').textContent = (n * (n - 1) / 2).toLocaleString(); $('#two').textContent = (n - 1).toLocaleString(); }
+$('#n').oninput = slide; slide();
+
+/* ---------- chapter 2 free play ---------- */
+let D;
+const puzzles = [{a: [2, 3, 5, 8, 11, 15], t: 13}, {a: [1, 4, 6, 7, 9, 12], t: 13}, {a: [1, 2, 4, 9, 10, 14], t: 11}];
+let pz = 0;
+function newPuzzle() { D = {...puzzles[pz++ % puzzles.length], l: 0, seen: new Set()}; D.r = D.a.length - 1; drawDrive(''); }
+function drawDrive(note) {
+  const {a, t, l, r} = D, s = a[l] + a[r], met = l >= r, won = !met && s === t;
+  $('#dt').textContent = t;
+  drawCells($('#dcells'), a, {L: l, R: r, hit: won ? [l, r] : [], out: i => i < l || i > r});
+  $('#dsay').textContent = note + (won ? ` ${a[l]} + ${a[r]} = ${t}. You found it!` : met ? ' The pointers met. Press New puzzle and try again.' : ` Now ${a[l]} + ${a[r]} = ${s}. Is that too small or too big?`);
+  $('#dl').disabled = $('#dr').disabled = won || met;
+  const g = $('#grid'); g.replaceChildren();
+  const head = el('tr'); head.append(el('th', '', 'L\\R')); a.forEach(v => head.append(el('th', '', v))); g.append(head);
+  a.forEach((x, i) => {
+    const row = el('tr'); row.append(el('th', '', x));
+    a.forEach((y, j) => {
+      if (j <= i) return row.append(el('td'));
+      const cls = i === l && j === r ? (won ? 'win now' : 'now') : (i < l || j > r ? 'gone' : '');
+      row.append(el('td', cls, x + y));
+    });
+    g.append(row);
+  });
+}
+function drive(side) {
+  const {a, t, l, r} = D, s = a[l] + a[r], good = side === 'l' ? s < t : s > t;
+  const gone = side === 'l' ? a[l] : a[r];
+  if (!good) { $('#dsay').textContent = `Wait. The sum is ${s} and you need ${t}. Moving that pointer makes it ${side === 'l' ? 'even bigger' : 'even smaller'}. Try the other one.`; return; }
+  side === 'l' ? D.l++ : D.r--;
+  drawDrive(`Good. ${gone} can never be part of the answer, so every pair with it is crossed out.`);
+}
+$('#dl').onclick = () => drive('l'); $('#dr').onclick = () => drive('r'); $('#dnew').onclick = newPuzzle;
+newPuzzle();
+
+/* ---------- quiz ---------- */
+[['Sorted array: find two numbers with difference exactly k.', true, 'Yes. Sorted order tells you which way to move. Both pointers go the same direction.'],
+ ['Unsorted array: return the indices of two numbers that add to a target.', false, 'Use a hash map. Sorting would lose the original indices unless you store them.'],
+ ['Longest substring with no repeating characters.', true, 'Yes, as its special form called Sliding Window (pattern 02).'],
+ ['Count the islands in a grid.', false, 'That is graph or grid traversal: BFS or DFS.'],
+ ['Reverse a character array using O(1) extra space.', true, 'Yes. Swap both ends and move inwards.']
+].forEach(([text, yes, why]) => {
+  const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb');
+  fb.setAttribute('aria-live', 'polite');
+  [['Two pointers', true], ['Something else', false]].forEach(([label, val]) => {
+    const b = el('button', '', label);
+    b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+    row.append(b);
+  });
+  card.append(el('div', '', text), row, fb); $('#quiz').append(card);
+});
+
+/* ---------- chapters, progress, voice ---------- */
+const sections = [...document.querySelectorAll('section')];
+const KEY = 'two-pointers-done';
+let done = new Set();
+try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch {}
+let cur = 0;
+sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+function marks() {
+  [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  $('#prog').max = sections.length; $('#prog').value = done.size;
+}
+function stopVoice() { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; }
+function go() {
+  cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+  sections.forEach((s, i) => s.hidden = i !== cur);
+  $('#prev').disabled = cur === 0;
+  $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+  stopVoice(); marks(); window.scrollTo(0, 0);
+}
+$('#prev').onclick = () => location.hash = 'c' + cur;
+$('#next').onclick = () => {
+  done.add(cur);
+  try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch {}
+  cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+};
+$('#voice').onclick = () => {
+  if (!window.speechSynthesis) return;
+  if (speechSynthesis.speaking) return stopVoice();
+  const text = [...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. ');
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = .95; u.onend = stopVoice;
+  $('#voice').textContent = '⏹ Stop reading';
+  speechSynthesis.speak(u);
+};
+addEventListener('hashchange', go); go();
+</script>
+</body>
+</html>

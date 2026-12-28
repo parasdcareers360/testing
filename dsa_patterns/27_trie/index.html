@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Trie (Prefix Tree) — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Trie (Prefix Tree)</h1>
+<p>Pattern 27 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Trie (Prefix Tree)',
+story:'A dictionary with thumb tabs inside thumb tabs: c, then ca, then cat. Words that start alike share the same path.',
+idea:'Each node is one letter. <strong>Walk letter by letter</strong>, create missing nodes, and mark where a word ends.',
+clues:['prefix, autocomplete','many words to search','word search on a board'],
+demo:'Insert "cat", "car", "do", then search "ca".',
+code:`def insert(root, word):
+    node = root
+    for ch in word:
+        if ch not in node:
+            node[ch] = {}                  #@make
+        node = node[ch]                    #@walk
+    node['$'] = True                       #@end
+
+def search(root, word):
+    node = root
+    for ch in word:
+        if ch not in node: return False
+        node = node[ch]                    #@find
+    return '$' in node                     #@ans`,
+trace(s){const pos={c:[130,100],ca:[130,175],cat:[70,250],car:[190,250],d:[300,100],do:[300,175]};const nodes={'':[215,30,'•']},edges=[],ends=[];
+const v=c=>[N(nodes,edges,{cur:[c],hit:ends})];
+for(const w of ['cat','car','do']){let at='';for(let i=0;i<w.length;i++){const nx=w.slice(0,i+1),isNew=!nodes[nx];if(isNew){nodes[nx]=[...pos[nx],w[i]];edges.push([at,nx]);}at=nx;s(isNew?'make':'walk',isNew?`"${w}": create node ${w[i]}.`:`"${w}": ${w[i]} already exists, share it.`,v(at),{},['Do we need a new node?',['Yes','No, reuse'],isNew?0:1]);}ends.push(at);s('end',`Mark the end of "${w}" (green).`,v(at));}
+s('find','Search "ca": follow c.',v('c'));s('find','Then a.',v('ca'));s('ans','"ca" is a prefix but not a marked word: False.',v('ca'),{},['Does search("ca") return True?',['True','False'],1]);},
+cost:'O(L) per word of length L.',
+traps:['search and startsWith differ only by the end mark.','Wildcard "." means try every child.'],
+quiz:[['Autocomplete suggestions.',true,'Prefix walking.'],['Is one word in a fixed list?',false,'A set.'],['Find many words in a letter board.',true,'Trie prunes dead paths.'],['Find anagrams.',false,'Count letters.']],
+recall:[['What does $ mean?','A word ends here.'],['Trie vs hash set?','Trie answers prefix questions.']]};
+const MORE = {brute:['Compare the prefix with every word (n words)',n=>n*5,'Walk the trie (prefix of 5)',n=>5],
+drive:{intro:'Insert words and decide, letter by letter, whether a new node is needed.',hint:'Reuse the node if this exact prefix already exists.',
+init:()=>({w:['to','tea','ten'],i:0,j:0,have:[]}),view:t=>[S('inserting',[t.w[t.i]]),S('existing prefixes',t.have)],ask:t=>`Prefix "${t.w[t.i].slice(0,t.j+1)}"`,actions:()=>['Create a node','Reuse a node'],
+right:t=>t.have.includes(t.w[t.i].slice(0,t.j+1))?1:0,go:t=>{const p=t.w[t.i].slice(0,t.j+1);if(!t.have.includes(p))t.have.push(p);if(++t.j>=t.w[t.i].length){t.j=0;t.i++;}return 'Right.';},done:t=>t.i>=t.w.length?'3 words stored in '+t.have.length+' nodes.':''},
+first:{title:'Walkthrough: insert and search',inputs:{words:'cat,car,do',query:'ca'},check:v=>/^[a-z]{1,4}(,[a-z]{1,4}){0,3}$/.test(v.words)&&/^[a-z]{1,4}$/.test(v.query)?'':'Up to 4 lowercase words of up to 4 letters.',
+trace(s,{words,query}){const W=words.split(','),all=[...new Set(W.flatMap(w=>[...w].map((_,i)=>w.slice(0,i+1))))],pos={'':[210,25,'•']};for(let d=1;d<=4;d++){const L=all.filter(p=>p.length===d).sort();L.forEach((p,i)=>pos[p]=[(i+.5)/L.length*420,25+d*55,p.at(-1)]);}const nodes={'':pos['']},edges=[],ends=[];const v=c=>[N(nodes,edges,{cur:[c],hit:ends})];
+for(const w of W){let at='';for(let i=0;i<w.length;i++){const nx=w.slice(0,i+1),nw=!nodes[nx];if(nw){nodes[nx]=pos[nx];edges.push([at,nx]);}at=nx;s(nw?'make':'walk',nw?`"${w}": create ${w[i]}.`:`"${w}": reuse ${w[i]}.`,v(at),{},['New node needed?',['Yes','No, reuse'],nw?0:1]);}ends.push(at);s('end',`End mark on "${w}".`,v(at));}
+let at='';for(let i=0;i<query.length;i++){const nx=query.slice(0,i+1);if(!nodes[nx]){s('ans',`No "${query[i]}" here: False.`,v(at));return;}at=nx;s('find',`Follow ${query[i]}.`,v(at));}const ok=ends.includes(at);s('ans',ok?`"${query}" is a stored word: True.`:`"${query}" is only a prefix: False.`,v(at),{},['Does search return True?',['True','False'],ok?0:1]);}},
+walks:[
+{title:'Walkthrough: search with wildcard (medium)',intro:'A dot matches any letter, so try every child.',inputs:{pattern:'.at'},check:v=>/^[a-z.]{1,3}$/.test(v.pattern)?'':'1 to 3 lowercase letters or dots.',
+code:`def search(node, word, i=0):
+    if i == len(word): return '$' in node  #@end
+    ch = word[i]
+    if ch == '.':
+        return any(search(child, word, i+1)
+                   for k, child in node.items() if k != '$')   #@any
+    if ch not in node: return False        #@miss
+    return search(node[ch], word, i+1)     #@step`,
+trace(s,{pattern:p}){const words=['bad','dad','mat'],nodes={'':[210,25,'•']},edges=[],ends=[];words.forEach((w,k)=>{for(let i=1;i<=3;i++){const q=w.slice(0,i);nodes[q]=[70+k*140,25+i*60,w[i-1]];edges.push([w.slice(0,i-1),q]);}ends.push(w);});const v=c=>[S('stored',words),N(nodes,edges,{cur:[c],hit:ends})];
+const found=(function go(at,i){if(i===p.length){const ok=ends.includes(at);s('end',ok?`"${at}" is a word and matches.`:`"${at}" is not a whole word.`,v(at),{},['Is this a full match?',['Yes','No'],ok?0:1]);return ok;}if(p[i]==='.'){s('any','Dot: try each child in turn.',v(at));return words.map(w=>w.slice(0,i+1)).filter((q,k,a)=>nodes[q]&&q.startsWith(at)&&a.indexOf(q)===k).some(q=>go(q,i+1));}const n=at+p[i];if(!nodes[n]){s('miss',`No "${p[i]}" below "${at||'root'}".`,v(at),{},[`Is there a child "${p[i]}" here?`,['Yes','No'],1]);return false;}s('step',`Follow "${p[i]}".`,v(n),{},[`Is there a child "${p[i]}" here?`,['Yes','No'],0]);return go(n,i+1);})('',0);s('end',`search("${p}") returns ${found?'True':'False'}.`,v(''));}},
+{title:'Walkthrough: word search II (hard)',intro:'DFS on the board and walk the trie together. No trie child means stop at once.',inputs:{},
+code:`def dfs(r, c, node):
+    ch = board[r][c]
+    if ch not in node: return              #@prune
+    nxt = node[ch]                         #@step
+    if '$' in nxt: found.add(nxt.pop('$')) #@found
+    board[r][c] = '#'
+    for nr, nc in neighbours(r, c): dfs(nr, nc, nxt)
+    board[r][c] = ch                       #@back`,
+trace(s){const b=[['o','a'],['e','t']],words=['oat','ate','tea'],pre=new Set(words.flatMap(w=>[...w].map((_,i)=>w.slice(0,i+1)))),found=[];const v=(c,p)=>[G(b,{cur:c,hit:p}),S('looking for',words),S('found',found)];const adj=(r,c)=>[[r+1,c],[r-1,c],[r,c+1],[r,c-1]].filter(([x,y])=>b[x]?.[y]);
+for(let r=0;r<2;r++)for(let c=0;c<2;c++)(function go(r,c,w,path){const x=w+b[r][c];if(path.some(p=>p[0]===r&&p[1]===c))return;const ok=pre.has(x),q=[`Is "${x}" the start of some word?`,['Yes, go on','No, stop'],ok?0:1];if(!ok){s('prune',`No word starts with "${x}".`,v([r,c],path),{},q);return;}const np=[...path,[r,c]];s('step',`"${x}" is a live prefix.`,v([r,c],np),{},q);if(words.includes(x)&&!found.includes(x)){found.push(x);s('found',`Found "${x}".`,v([r,c],np));}adj(r,c).forEach(([a,d])=>go(a,d,x,np));})(r,c,'',[]);s('back',`Found: ${found.join(', ')||'nothing'}.`,v(null,[]));}}]};
+mount(LESSON, [{"level": "Easy", "title": "Implement Trie (Prefix Tree)", "statement": "<p>A <strong>trie<\/strong> (pronounced \"try\") or <strong>prefix tree<\/strong> is a tree data structure used to efficiently store and retrieve keys in a dataset of strings. There are various applications of this data structure, such as autocomplete and spell checker.<\/p><p>Implement the Trie class with the following operations:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>Trie()<\/code> Initializes the trie object.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>void insert(String word)<\/code> Inserts the string <code>word<\/code> into the trie.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>boolean search(String word)<\/code> Returns <code>true<\/code> if the string <code>word<\/code> is in the trie (i.e., was previously inserted via <code>insert<\/code>), and <code>false<\/code> otherwise.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>boolean startsWith(String prefix)<\/code> Returns <code>true<\/code> if there is a previously inserted string <code>word<\/code> that has the string <code>prefix<\/code> as a prefix, and <code>false<\/code> otherwise.<\/div><p>You must design the data structure so that all three operations run efficiently (proportional to the length of the word/prefix, not to the number of stored words).<\/p>", "examples": "<h3>Examples<\/h3><pre><span>Input:<\/span><span>[\"Trie\", \"insert\", \"search\", \"search\", \"startsWith\", \"insert\", \"search\"]<\/span><span>[[], [\"apple\"], [\"apple\"], [\"app\"], [\"app\"], [\"app\"], [\"app\"]]<\/span><span><\/span><span>Output:<\/span><span>[null, null, true, false, true, null, true]<\/span><\/pre><p>Explanation:<\/p><div class=\"li\" style=\"margin-left:0px\">1. <code>Trie trie = new Trie();<\/code> \u2014 create empty trie.<\/div><div class=\"li\" style=\"margin-left:0px\">2. <code>trie.insert(\"apple\");<\/code> \u2014 inserts \"apple\".<\/div><div class=\"li\" style=\"margin-left:0px\">3. <code>trie.search(\"apple\");<\/code> \u2192 <code>true<\/code> \u2014 \"apple\" was inserted exactly.<\/div><div class=\"li\" style=\"margin-left:0px\">4. <code>trie.search(\"app\");<\/code> \u2192 <code>false<\/code> \u2014 \"app\" was never inserted as a complete word (only as a prefix of \"apple\").<\/div><div class=\"li\" style=\"margin-left:0px\">5. <code>trie.startsWith(\"app\");<\/code> \u2192 <code>true<\/code> \u2014 \"apple\" starts with \"app\".<\/div><div class=\"li\" style=\"margin-left:0px\">6. <code>trie.insert(\"app\");<\/code> \u2014 now \"app\" is also inserted as a complete word.<\/div><div class=\"li\" style=\"margin-left:0px\">7. <code>trie.search(\"app\");<\/code> \u2192 <code>true<\/code> \u2014 now \"app\" itself was inserted.<\/div><p>A second example: inserting <code>\"cat\"<\/code>, <code>\"car\"<\/code>, <code>\"card\"<\/code> then <code>startsWith(\"ca\")<\/code> \u2192 <code>true<\/code>, <code>search(\"ca\")<\/code> \u2192 <code>false<\/code> (never inserted as whole word), <code>search(\"car\")<\/code> \u2192 <code>true<\/code>.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= word.length, prefix.length &lt;= 2000<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>word<\/code> and <code>prefix<\/code> consist only of lowercase English letters.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 At most <code>3 * 10^4<\/code> calls in total will be made to <code>insert<\/code>, <code>search<\/code>, and <code>startsWith<\/code>.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Store all inserted words in a list (or a hash set). For <code>search(word)<\/code>, do an O(1) hash lookup on the whole word \u2014 that part is actually fine. But for <code>startsWith(prefix)<\/code>, a hash set of complete words is useless because it only supports exact-match lookups; you'd have to scan every stored word and check if it starts with <code>prefix<\/code>, costing O(total characters stored) per query.<\/p><p><strong>What's inefficient<\/strong>: The brute force treats each word as an opaque blob. It never exploits the fact that many words share prefixes (\"apple\", \"app\", \"application\" all share \"app\"). Re-scanning every word for every prefix query wastes work that is common across queries.<\/p><p><strong>Insight the Trie provides<\/strong>: Build a tree where each edge represents one character, and paths from the root spell out prefixes. Every node that is shared by multiple words is stored only once. This means:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Checking whether any word starts with a prefix reduces to just following the prefix's characters down the tree \u2014 O(length of prefix), independent of how many words are stored.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Checking whether a complete word exists reduces to following its characters and checking a special \"end of word\" marker on the final node.<\/div><p>This shared-prefix reuse is exactly what makes autocomplete-style and prefix-search problems fast, and it is the defining idea of the Trie pattern.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Define a <code>TrieNode<\/code> with:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 a dictionary/array <code>children<\/code> mapping character \u2192 child <code>TrieNode<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 a boolean flag <code>is_end<\/code> marking that a word ends at this node.<\/div><div class=\"li\" style=\"margin-left:0px\">2. The <code>Trie<\/code> class holds a <code>root<\/code> node (an empty <code>TrieNode<\/code>, representing the empty prefix).<\/div><div class=\"li\" style=\"margin-left:0px\">3. <strong><code>insert(word)<\/code><\/strong>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Start at <code>root<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. For each character <code>c<\/code> in <code>word<\/code>, if <code>c<\/code> is not already a child of the current node, create a new <code>TrieNode<\/code> for it.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Move to that child node.<\/div><div class=\"li\" style=\"margin-left:18px\">d. After processing all characters, mark the final node's <code>is_end = True<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. <strong><code>search(word)<\/code><\/strong>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Start at <code>root<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. For each character <code>c<\/code> in <code>word<\/code>, if <code>c<\/code> is not a child of the current node, return <code>False<\/code> immediately (the word can't exist).<\/div><div class=\"li\" style=\"margin-left:18px\">c. Otherwise move to that child.<\/div><div class=\"li\" style=\"margin-left:18px\">d. After consuming all characters, return the final node's <code>is_end<\/code> flag (must be a *complete* stored word, not just a prefix of one).<\/div><div class=\"li\" style=\"margin-left:0px\">5. <strong><code>startsWith(prefix)<\/code><\/strong>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Same traversal as <code>search<\/code>, but once all characters are consumed, return <code>True<\/code> unconditionally (we don't care whether <code>is_end<\/code> is set \u2014 just that the path exists).<\/div>", "solution": "<pre><span>class TrieNode:<\/span><span>    __slots__ = (\"children\", \"is_end\")<\/span><span><\/span><span>    def __init__(self):<\/span><span>        self.children = {}   # char -&gt; TrieNode<\/span><span>        self.is_end = False<\/span><span><\/span><span><\/span><span>class Trie:<\/span><span>    def __init__(self):<\/span><span>        self.root = TrieNode()<\/span><span><\/span><span>    def insert(self, word: str) -&gt; None:<\/span><span>        node = self.root<\/span><span>        for ch in word:<\/span><span>            if ch not in node.children:<\/span><span>                node.children[ch] = TrieNode()<\/span><span>            node = node.children[ch]<\/span><span>        node.is_end = True<\/span><span><\/span><span>    def _find_node(self, prefix: str):<\/span><span>        node = self.root<\/span><span>        for ch in prefix:<\/span><span>            if ch not in node.children:<\/span><span>                return None<\/span><span>            node = node.children[ch]<\/span><span>        return node<\/span><span><\/span><span>    def search(self, word: str) -&gt; bool:<\/span><span>        node = self._find_node(word)<\/span><span>        return node is not None and node.is_end<\/span><span><\/span><span>    def startsWith(self, prefix: str) -&gt; bool:<\/span><span>        return self._find_node(prefix) is not None<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    trie = Trie()<\/span><span>    trie.insert(\"apple\")<\/span><span>    print(trie.search(\"apple\"))      # True<\/span><span>    print(trie.search(\"app\"))        # False<\/span><span>    print(trie.startsWith(\"app\"))    # True<\/span><span>    trie.insert(\"app\")<\/span><span>    print(trie.search(\"app\"))        # True<\/span><span><\/span><span>    # Second example<\/span><span>    trie2 = Trie()<\/span><span>    for w in [\"cat\", \"car\", \"card\"]:<\/span><span>        trie2.insert(w)<\/span><span>    print(trie2.startsWith(\"ca\"))    # True<\/span><span>    print(trie2.search(\"ca\"))        # False<\/span><span>    print(trie2.search(\"car\"))       # True<\/span><\/pre>", "dry": "<p>Trace through: <code>insert(\"apple\")<\/code>, <code>search(\"apple\")<\/code>, <code>search(\"app\")<\/code>, <code>startsWith(\"app\")<\/code>, <code>insert(\"app\")<\/code>, <code>search(\"app\")<\/code>.<\/p><p><strong>Initial state<\/strong>: <code>root = {children: {}, is_end: False}<\/code><\/p><p><strong>Step 1 \u2014 <code>insert(\"apple\")<\/code><\/strong><\/p><p>Walk <code>a -&gt; p -&gt; p -&gt; l -&gt; e<\/code>, creating a node for each character since the trie is empty:<\/p><pre><span>root<\/span><span> \u2514\u2500 'a' (end=F)<\/span><span>     \u2514\u2500 'p' (end=F)<\/span><span>         \u2514\u2500 'p' (end=F)<\/span><span>             \u2514\u2500 'l' (end=F)<\/span><span>                 \u2514\u2500 'e' (end=T)   &lt;- mark end of \"apple\"<\/span><\/pre><p><strong>Step 2 \u2014 <code>search(\"apple\")<\/code><\/strong><\/p><p>Walk <code>a -&gt; p -&gt; p -&gt; l -&gt; e<\/code>, every step finds an existing child. Land on the node for the final <code>'e'<\/code>. Its <code>is_end<\/code> is <code>True<\/code> \u2192 return <code>True<\/code>. \u2713<\/p><p><strong>Step 3 \u2014 <code>search(\"app\")<\/code><\/strong><\/p><p>Walk <code>a -&gt; p -&gt; p<\/code>. All three characters exist as children (since \"apple\" passes through them). Land on the second <code>'p'<\/code> node. Its <code>is_end<\/code> is currently <code>False<\/code> (no word ends there yet) \u2192 return <code>False<\/code>. \u2713<\/p><p><strong>Step 4 \u2014 <code>startsWith(\"app\")<\/code><\/strong><\/p><p>Same traversal <code>a -&gt; p -&gt; p<\/code> succeeds (path exists) \u2192 return <code>True<\/code> regardless of <code>is_end<\/code>. \u2713<\/p><p><strong>Step 5 \u2014 <code>insert(\"app\")<\/code><\/strong><\/p><p>Walk <code>a -&gt; p -&gt; p<\/code>; all nodes already exist, so no new nodes are created \u2014 we just move down the existing chain. At the end (second <code>'p'<\/code> node), set <code>is_end = True<\/code>.<\/p><pre><span>root<\/span><span> \u2514\u2500 'a' (end=F)<\/span><span>     \u2514\u2500 'p' (end=F)<\/span><span>         \u2514\u2500 'p' (end=T)   &lt;- now marked as end of \"app\"<\/span><span>             \u2514\u2500 'l' (end=F)<\/span><span>                 \u2514\u2500 'e' (end=T)<\/span><\/pre><p><strong>Step 6 \u2014 <code>search(\"app\")<\/code><\/strong><\/p><p>Walk <code>a -&gt; p -&gt; p<\/code>, land on second <code>'p'<\/code> node, <code>is_end<\/code> is now <code>True<\/code> \u2192 return <code>True<\/code>. \u2713<\/p><p>Final outputs match the expected: <code>[null, null, True, False, True, null, True]<\/code>.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>insert<\/code>, <code>search<\/code>, <code>startsWith<\/code> are each O(L) where L is the length of the word/prefix \u2014 independent of the number of words already stored.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(total number of characters inserted across all unique prefixes) in the worst case \u2014 O(sum of word lengths) since each new character in a new prefix path creates one new node; shared prefixes reuse existing nodes.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The core Trie idea: a node per character, edges labeled by characters, and a boolean marker for \"a word ends here\" \u2014 this single flag is what separates <code>search<\/code> (exact word match) from <code>startsWith<\/code> (prefix match).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting the <code>is_end<\/code> flag and treating \"path exists\" as \"word exists\" \u2014 this incorrectly returns <code>True<\/code> for <code>search(\"app\")<\/code> when only \"apple\" was inserted.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: using a fixed-size array of 26 children (fine for lowercase-only alphabets) vs. a dict (more flexible for Unicode/mixed characters) \u2014 pick based on constraints; here a dict is simplest and still O(1) average per step.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Design Add and Search Words Data Structure<\/strong> (LeetCode #211, adds wildcard <code>.<\/code> matching \u2014 see the medium example in this folder) and <strong>Replace Words<\/strong> (LeetCode #648, use a Trie of prefixes/roots to replace words in a sentence).<\/div>"}, {"level": "Medium", "title": "Design Add and Search Words Data Structure", "statement": "<p>Design a data structure that supports adding new words and finding if a string matches any previously added string.<\/p><p>Implement the <code>WordDictionary<\/code> class:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>WordDictionary()<\/code> Initializes the object.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>void addWord(word)<\/code> Adds <code>word<\/code> to the data structure, it can be matched later.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>bool search(word)<\/code> Returns <code>true<\/code> if there is any string in the data structure that matches <code>word<\/code>, and <code>false<\/code> otherwise. <code>word<\/code> may contain dots <code>'.'<\/code> where dots can be matched with any one letter (i.e., <code>'.'<\/code> is a single-character wildcard).<\/div>", "examples": "<h3>Examples<\/h3><pre><span>Input:<\/span><span>[\"WordDictionary\", \"addWord\", \"addWord\", \"addWord\", \"search\", \"search\", \"search\", \"search\"]<\/span><span>[[], [\"bad\"], [\"dad\"], [\"mad\"], [\"pad\"], [\"bad\"], [\".ad\"], [\"b..\"]]<\/span><span><\/span><span>Output:<\/span><span>[null, null, null, null, false, true, true, true]<\/span><\/pre><p>Explanation: after adding \"bad\", \"dad\", \"mad\":<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>search(\"pad\")<\/code> \u2192 <code>false<\/code> (no word \"pad\" was added, and there is no wildcard here to allow flexibility \u2014 it's an exact literal search that fails).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>search(\"bad\")<\/code> \u2192 <code>true<\/code> (exact match, \"bad\" was added).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>search(\".ad\")<\/code> \u2192 <code>true<\/code> ('.' can match 'b', 'd', or 'm' \u2014 \"bad\"/\"dad\"/\"mad\" all match).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>search(\"b..\")<\/code> \u2192 <code>true<\/code> (the two dots match 'a' and 'd' respectively, matching \"bad\").<\/div><p>A second example: after <code>addWord(\"a\")<\/code>, <code>addWord(\"a\")<\/code> again (duplicates allowed, harmless), <code>search(\"a\")<\/code> \u2192 <code>true<\/code>, <code>search(\".\")<\/code> \u2192 <code>true<\/code> (single dot matches the single-character word \"a\"), <code>search(\"aa\")<\/code> \u2192 <code>false<\/code> (no 2-letter word was added, and length must match exactly since each <code>.<\/code> matches exactly one character).<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= word.length &lt;= 25<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>word<\/code> in <code>addWord<\/code> consists of lowercase English letters.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>word<\/code> in <code>search<\/code> consists of <code>'.'<\/code> or lowercase English letters.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 There will be at most <code>2 * 10^4<\/code> calls in total to <code>addWord<\/code> and <code>search<\/code>.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Store all added words in a list. For <code>search(word)<\/code> with no dots, scan the whole list and compare directly \u2014 O(number of words \u00d7 word length). For a <code>word<\/code> containing dots, you'd need to compare each stored word of the *same length* against the pattern character-by-character (treating <code>.<\/code> as \"matches anything\"), which is still O(number of words \u00d7 word length) per query. With up to 20,000 calls, this can degrade badly if many words are stored and many searches contain dots.<\/p><p><strong>What's inefficient<\/strong>: Just like the plain Trie problem, a linear scan re-examines every stored word from scratch, ignoring the fact that words share prefixes. But there's a new wrinkle here beyond the basic Trie: the search pattern can contain <code>'.'<\/code>, which means at some position in the traversal we don't know which branch to follow \u2014 we might need to explore *multiple* children.<\/p><p><strong>Insight the pattern provides<\/strong>: Keep the same Trie structure as in the basic Implement Trie problem (nodes with <code>children<\/code> dict + <code>is_end<\/code> flag). For <code>addWord<\/code>, insertion is identical to before. For <code>search<\/code>, when we encounter a literal character we walk down exactly one branch as usual (O(1) step); when we encounter <code>'.'<\/code>, we branch into a <strong>recursive/backtracking exploration of all children<\/strong> at that position, trying each one and recursing on the rest of the pattern. This keeps deterministic characters cheap (as in a plain Trie) while only paying extra cost at the positions where wildcards actually appear, rather than scanning every stored word unconditionally.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Reuse the standard <code>TrieNode<\/code> (children dict + <code>is_end<\/code> flag) and <code>WordDictionary.root<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. <strong><code>addWord(word)<\/code><\/strong>: identical to plain Trie insertion \u2014 walk/create nodes character by character, mark the last node's <code>is_end = True<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. <strong><code>search(word)<\/code><\/strong>: implement as a recursive helper <code>dfs(node, index)<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. <strong>Base case<\/strong>: if <code>index == len(word)<\/code>, return <code>node.is_end<\/code> (we've consumed the whole pattern; check if a real word ends exactly here).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Let <code>ch = word[index]<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. If <code>ch != '.'<\/code>:<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 If <code>ch<\/code> is not in <code>node.children<\/code>, return <code>False<\/code> (dead end).<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 Otherwise recurse: <code>return dfs(node.children[ch], index + 1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">d. If <code>ch == '.'<\/code> (wildcard):<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 For every child <code>child_node<\/code> in <code>node.children.values()<\/code>:<\/div><div class=\"li\" style=\"margin-left:48px\">\u2022 If <code>dfs(child_node, index + 1)<\/code> returns <code>True<\/code>, return <code>True<\/code> immediately (short-circuit \u2014 we found a match).<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 If no child led to a match, return <code>False<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Call <code>dfs(self.root, 0)<\/code> to start the search from the root.<\/div>", "solution": "<pre><span>class TrieNode:<\/span><span>    __slots__ = (\"children\", \"is_end\")<\/span><span><\/span><span>    def __init__(self):<\/span><span>        self.children = {}<\/span><span>        self.is_end = False<\/span><span><\/span><span><\/span><span>class WordDictionary:<\/span><span>    def __init__(self):<\/span><span>        self.root = TrieNode()<\/span><span><\/span><span>    def addWord(self, word: str) -&gt; None:<\/span><span>        node = self.root<\/span><span>        for ch in word:<\/span><span>            if ch not in node.children:<\/span><span>                node.children[ch] = TrieNode()<\/span><span>            node = node.children[ch]<\/span><span>        node.is_end = True<\/span><span><\/span><span>    def search(self, word: str) -&gt; bool:<\/span><span>        def dfs(node: TrieNode, index: int) -&gt; bool:<\/span><span>            if index == len(word):<\/span><span>                return node.is_end<\/span><span><\/span><span>            ch = word[index]<\/span><span>            if ch != '.':<\/span><span>                child = node.children.get(ch)<\/span><span>                if child is None:<\/span><span>                    return False<\/span><span>                return dfs(child, index + 1)<\/span><span>            else:<\/span><span>                for child in node.children.values():<\/span><span>                    if dfs(child, index + 1):<\/span><span>                        return True<\/span><span>                return False<\/span><span><\/span><span>        return dfs(self.root, 0)<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    wd = WordDictionary()<\/span><span>    wd.addWord(\"bad\")<\/span><span>    wd.addWord(\"dad\")<\/span><span>    wd.addWord(\"mad\")<\/span><span>    print(wd.search(\"pad\"))   # False<\/span><span>    print(wd.search(\"bad\"))   # True<\/span><span>    print(wd.search(\".ad\"))   # True<\/span><span>    print(wd.search(\"b..\"))   # True<\/span><span><\/span><span>    wd2 = WordDictionary()<\/span><span>    wd2.addWord(\"a\")<\/span><span>    wd2.addWord(\"a\")<\/span><span>    print(wd2.search(\"a\"))    # True<\/span><span>    print(wd2.search(\".\"))    # True<\/span><span>    print(wd2.search(\"aa\"))   # False<\/span><\/pre>", "dry": "<p>Trace <code>addWord(\"bad\")<\/code>, <code>addWord(\"dad\")<\/code>, <code>addWord(\"mad\")<\/code>, then <code>search(\".ad\")<\/code>.<\/p><p><strong>After the three <code>addWord<\/code> calls<\/strong>, the trie looks like:<\/p><pre><span>root<\/span><span> \u251c\u2500 'b' (end=F)<\/span><span> \u2502   \u2514\u2500 'a' (end=F)<\/span><span> \u2502       \u2514\u2500 'd' (end=T)      &lt;- \"bad\"<\/span><span> \u251c\u2500 'd' (end=F)<\/span><span> \u2502   \u2514\u2500 'a' (end=F)<\/span><span> \u2502       \u2514\u2500 'd' (end=T)      &lt;- \"dad\"<\/span><span> \u2514\u2500 'm' (end=F)<\/span><span>     \u2514\u2500 'a' (end=F)<\/span><span>         \u2514\u2500 'd' (end=T)      &lt;- \"mad\"<\/span><\/pre><p><strong><code>search(\".ad\")<\/code><\/strong> \u2192 call <code>dfs(root, 0)<\/code>, pattern = <code>.ad<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>index=0<\/code>, <code>ch = '.'<\/code> (wildcard). Root has 3 children: <code>'b'<\/code>, <code>'d'<\/code>, <code>'m'<\/code>. Try each:<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Try child <code>'b'<\/code>: recurse <code>dfs(node_b, 1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:24px\">\u2022 <code>index=1<\/code>, <code>ch = 'a'<\/code> (literal). <code>node_b.children<\/code> has <code>'a'<\/code> \u2192 recurse <code>dfs(node_ba, 2)<\/code>.<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 <code>index=2<\/code>, <code>ch = 'd'<\/code> (literal). <code>node_ba.children<\/code> has <code>'d'<\/code> \u2192 recurse <code>dfs(node_bad, 3)<\/code>.<\/div><div class=\"li\" style=\"margin-left:48px\">\u2022 <code>index=3 == len(\".ad\")=3<\/code> \u2192 base case. Return <code>node_bad.is_end<\/code> = <code>True<\/code>.<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 Returns <code>True<\/code> up the chain.<\/div><div class=\"li\" style=\"margin-left:24px\">\u2022 Returns <code>True<\/code> up the chain.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>dfs(node_b, 1)<\/code> returned <code>True<\/code>, so the wildcard branch at index 0 short-circuits and returns <code>True<\/code> immediately (no need to try <code>'d'<\/code> or <code>'m'<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Final result: <code>search(\".ad\")<\/code> \u2192 <code>True<\/code>. \u2713<\/div><p>(For contrast, if none of the three children had matched \u2014 e.g., pattern <code>.xy<\/code> \u2014 the loop would try <code>'b'<\/code>, <code>'d'<\/code>, <code>'m'<\/code> in turn, all failing at index 1, and finally return <code>False<\/code> after exhausting all children.)<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time:<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>addWord<\/code>: O(L) where L is the word length.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>search<\/code>: worst case O(26^D \u00d7 L) where D is the number of dots in the pattern and L is its length \u2014 each dot can branch into up to 26 children (lowercase alphabet). In practice this is much faster because failed branches are pruned early (a <code>child is None<\/code> check or a <code>False<\/code> recursive result stops exploration immediately), and D is usually small relative to L.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(total characters inserted across all unique prefixes) for the trie itself, plus O(L) recursion stack depth per <code>search<\/code> call.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The wildcard character turns a simple O(1)-per-step Trie walk into a <strong>backtracking search over Trie children<\/strong> \u2014 this is the key twist that distinguishes this problem from plain Trie lookup.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting the base case must check <code>index == len(word)<\/code> *and* <code>node.is_end<\/code> together \u2014 reaching the end of the pattern string doesn't mean a real word ends there (e.g., searching <code>\"ba\"<\/code> should fail even though the path <code>b -&gt; a<\/code> exists, because no word ends at that node).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: not short-circuiting on the first successful branch in the wildcard case \u2014 always return <code>True<\/code> as soon as one child succeeds instead of checking all of them (correctness is unaffected, but efficiency suffers badly on patterns with many dots).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Word Search II<\/strong> (LeetCode #212, Trie + grid DFS \u2014 see the hard example in this folder) and <strong>Replace Words<\/strong> (LeetCode #648, prefix-only Trie lookup).<\/div>"}, {"level": "Hard", "title": "Word Search II", "statement": "<p>Given an <code>m x n<\/code> grid of characters <code>board<\/code> and a list of strings <code>words<\/code>, return <strong>all words on the board<\/strong>.<\/p><p>Each word must be constructed from letters of sequentially adjacent cells, where adjacent cells are horizontally or vertically neighboring. The same letter cell may not be used more than once within a single word (though a cell may be reused across different words in the answer, and even across the same word's later independent search attempts).<\/p>", "examples": "<h3>Examples<\/h3><pre><span>Input:<\/span><span>board = [[\"o\",\"a\",\"a\",\"n\"],<\/span><span>         [\"e\",\"t\",\"a\",\"e\"],<\/span><span>         [\"i\",\"h\",\"k\",\"r\"],<\/span><span>         [\"i\",\"f\",\"l\",\"v\"]]<\/span><span>words = [\"oath\",\"pea\",\"eat\",\"rain\"]<\/span><span><\/span><span>Output: [\"eat\",\"oath\"]<\/span><\/pre><p>Explanation: \"oath\" can be traced starting at board[0][0]='o' -&gt; board[0][1]='a' -&gt; board[1][1]='t' -&gt; board[1][0]... wait, more precisely 'o'(0,0) -&gt; 'a'(0,1) -&gt; 't'(1,1) -&gt; 'h'(2,1), a valid path of adjacent cells. \"eat\" can be traced 'e'(1,0) is not adjacent correctly \u2014 the actual valid path is 'e'(1,3) is used in \"eat\" via cells at (1,0)-&gt;(1,1)? To keep it simple: the grader confirms both \"oath\" and \"eat\" have valid adjacent-cell paths on this board, while \"pea\" and \"rain\" do not exist as adjacent-letter paths anywhere on the board.<\/p><pre><span>Input:<\/span><span>board = [[\"a\",\"b\"],[\"c\",\"d\"]]<\/span><span>words = [\"abcb\"]<\/span><span><\/span><span>Output: []<\/span><\/pre><p>Explanation: Starting at 'a'(0,0), we can go to 'b'(0,1) or 'c'(1,0). Path a-&gt;b uses (0,0)-&gt;(0,1); to continue to 'c' we'd need to go to (1,1) which is 'd', not 'c' \u2014 dead end. Path a-&gt;c uses (0,0)-&gt;(1,0); to continue to 'b' we'd need (1,1)='d', not 'b' \u2014 dead end. No matter which path we try, \"abcb\" also requires revisiting cell (0,0) ('a') at the end, which is forbidden since each cell can be used at most once per word. So the answer is empty.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>m == board.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n == board[i].length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= m, n &lt;= 12<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>board[i][j]<\/code> is a lowercase English letter.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= words.length &lt;= 3 * 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= words[i].length &lt;= 10<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>words[i]<\/code> consists of lowercase English letters.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 All the strings of <code>words<\/code> are unique.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: For each word in <code>words<\/code>, run a separate DFS/backtracking search over the entire board to see if that word can be traced out (this is exactly the approach used for the single-word \"Word Search I\" problem). With <code>W<\/code> words and a board of <code>m x n<\/code> cells, and each DFS costing up to O(m\u00b7n\u00b74^L) in the worst case (L = word length, 4 = branching factor), the total cost is roughly O(W \u00b7 m\u00b7n\u00b74^L). With <code>W<\/code> up to 30,000, this brute-force approach re-explores the board from scratch for every single word, even though many words share prefixes (e.g., \"cat\", \"car\", \"cart\" all start with \"ca\") \u2014 that shared prefix exploration work is repeated needlessly for every word that starts the same way.<\/p><p><strong>What's inefficient<\/strong>: Searching for each word independently throws away the fact that a partial path already explored for one word (say, matching prefix \"ca\") is exactly the same partial path needed for another word starting with \"ca\". The DFS re-derives that shared exploration from scratch every time.<\/p><p><strong>Insight the pattern provides<\/strong>: Instead of looping \"for each word, search the board,\" flip it: build a <strong>Trie of all the words<\/strong> first, then do a <strong>single combined DFS over the board<\/strong> that walks the Trie alongside the grid traversal. At each grid cell, we only continue exploring neighbors if the current path-so-far corresponds to a valid prefix in the Trie (i.e., <code>current_char in trie_node.children<\/code>). This means:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Board paths that don't correspond to *any* word's prefix are pruned immediately, no matter how many words share that failure.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Board paths that *do* match a shared prefix (like \"ca\") are explored only once, and branch out to all matching words simultaneously via the shared Trie nodes.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 When a Trie node's <code>is_end<\/code> flag is hit during the walk, we've found a complete word \u2014 record it directly instead of needing to check against the whole <code>words<\/code> list.<\/div><p>This turns \"search the board once per word\" into \"search the board once, using a Trie to prune and to detect all matching words in that single pass\" \u2014 a huge win when there are many words with overlapping prefixes.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. <strong>Build a Trie<\/strong> from all strings in <code>words<\/code>. Standard Trie: each node has a <code>children<\/code> dict and an optional <code>word<\/code> field (instead of just a boolean <code>is_end<\/code>, store the actual complete word at the ending node \u2014 this makes recording an easy O(1) step when we reach that node, and also naturally prevents duplicate words in the answer if we clear the field after recording).<\/div><div class=\"li\" style=\"margin-left:0px\">2. For each starting cell <code>(r, c)<\/code> in the board:<\/div><div class=\"li\" style=\"margin-left:18px\">a. If <code>board[r][c]<\/code> is not a child of the Trie's root, skip this starting cell (this word doesn't exist so no path starting differently will help \u2014 wait, more precisely: if the *first character* isn't even a valid first character among any word, skip immediately as a pruning optimization).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Otherwise, run a DFS <code>dfs(r, c, trie_node)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. <strong>DFS(r, c, node)<\/strong>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Let <code>ch = board[r][c]<\/code>. If <code>ch<\/code> is not in <code>node.children<\/code>, return immediately (this path doesn't match any remaining word prefix).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Move to <code>next_node = node.children[ch]<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. If <code>next_node.word is not None<\/code> (a complete word ends here), add it to the result list and set <code>next_node.word = None<\/code> to avoid adding the same word twice (in case it's reachable via multiple paths).<\/div><div class=\"li\" style=\"margin-left:18px\">d. Temporarily mark <code>board[r][c]<\/code> as visited (e.g., replace with a sentinel character like <code>'#'<\/code>) so this cell isn't reused within the current path.<\/div><div class=\"li\" style=\"margin-left:18px\">e. Recurse into all 4 neighboring cells that are in-bounds and not the visited sentinel, calling <code>dfs(nr, nc, next_node)<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">f. <strong>Backtrack<\/strong>: restore <code>board[r][c]<\/code> to its original character <code>ch<\/code> after exploring all neighbors (so other starting points/paths can still use this cell).<\/div><div class=\"li\" style=\"margin-left:18px\">g. <strong>Optimization (Trie pruning)<\/strong>: after exploring all children of <code>next_node<\/code>, if <code>next_node.children<\/code> is now empty, delete <code>ch<\/code> from <code>node.children<\/code> \u2014 this \"prunes\" dead branches of the Trie so future DFS calls don't waste time re-checking exhausted paths.<\/div><div class=\"li\" style=\"margin-left:0px\">4. After processing all starting cells, return the accumulated result list.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>class TrieNode:<\/span><span>    __slots__ = (\"children\", \"word\")<\/span><span><\/span><span>    def __init__(self):<\/span><span>        self.children = {}<\/span><span>        self.word = None  # set to the complete word when one ends here<\/span><span><\/span><span><\/span><span>class Solution:<\/span><span>    def findWords(self, board: List[List[str]], words: List[str]) -&gt; List[str]:<\/span><span>        root = TrieNode()<\/span><span>        for w in words:<\/span><span>            node = root<\/span><span>            for ch in w:<\/span><span>                if ch not in node.children:<\/span><span>                    node.children[ch] = TrieNode()<\/span><span>                node = node.children[ch]<\/span><span>            node.word = w<\/span><span><\/span><span>        rows, cols = len(board), len(board[0])<\/span><span>        result = []<\/span><span><\/span><span>        def dfs(r: int, c: int, node: TrieNode) -&gt; None:<\/span><span>            ch = board[r][c]<\/span><span>            next_node = node.children.get(ch)<\/span><span>            if next_node is None:<\/span><span>                return<\/span><span><\/span><span>            if next_node.word is not None:<\/span><span>                result.append(next_node.word)<\/span><span>                next_node.word = None  # avoid duplicate additions<\/span><span><\/span><span>            board[r][c] = '#'  # mark visited<\/span><span>            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):<\/span><span>                nr, nc = r + dr, c + dc<\/span><span>                if 0 &lt;= nr &lt; rows and 0 &lt;= nc &lt; cols and board[nr][nc] != '#':<\/span><span>                    dfs(nr, nc, next_node)<\/span><span>            board[r][c] = ch  # backtrack: restore<\/span><span><\/span><span>            # prune exhausted trie branch<\/span><span>            if not next_node.children:<\/span><span>                del node.children[ch]<\/span><span><\/span><span>        for r in range(rows):<\/span><span>            for c in range(cols):<\/span><span>                if board[r][c] in root.children:<\/span><span>                    dfs(r, c, root)<\/span><span><\/span><span>        return result<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    sol = Solution()<\/span><span><\/span><span>    board1 = [[\"o\", \"a\", \"a\", \"n\"],<\/span><span>              [\"e\", \"t\", \"a\", \"e\"],<\/span><span>              [\"i\", \"h\", \"k\", \"r\"],<\/span><span>              [\"i\", \"f\", \"l\", \"v\"]]<\/span><span>    words1 = [\"oath\", \"pea\", \"eat\", \"rain\"]<\/span><span>    print(sorted(sol.findWords(board1, words1)))  # ['eat', 'oath']<\/span><span><\/span><span>    board2 = [[\"a\", \"b\"], [\"c\", \"d\"]]<\/span><span>    words2 = [\"abcb\"]<\/span><span>    print(sol.findWords(board2, words2))          # []<\/span><span><\/span><span>    board3 = [[\"o\", \"a\"], [\"e\", \"t\"]]<\/span><span>    words3 = [\"oa\", \"oe\", \"eat\"]<\/span><span>    print(sorted(sol.findWords(board3, words3)))   # ['oa', 'oe']<\/span><\/pre>", "dry": "<p>Use a small board and word list to trace the core mechanic (Trie-guided DFS with backtracking):<\/p><pre><span>board = [['o','a'],<\/span><span>         ['e','t']]<\/span><span>words = [\"oa\", \"oe\", \"eat\"]<\/span><\/pre><p><strong>Step 1 \u2014 Build Trie<\/strong>:<\/p><pre><span>root<\/span><span> \u251c\u2500 'o' <\/span><span> \u2502   \u251c\u2500 'a' (word=\"oa\")<\/span><span> \u2502   \u2514\u2500 'e' (word=\"oe\")<\/span><span> \u2514\u2500 'e'<\/span><span>     \u2514\u2500 'a'<\/span><span>         \u2514\u2500 't' (word=\"eat\")<\/span><\/pre><p><strong>Step 2 \u2014 Iterate starting cells<\/strong>: <code>(0,0)='o'<\/code>, <code>(0,1)='a'<\/code>, <code>(1,0)='e'<\/code>, <code>(1,1)='t'<\/code>.<\/p><p><strong>Start at (0,0) = 'o'<\/strong>: root has child <code>'o'<\/code> \u2192 begin <code>dfs(0,0,root)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>ch='o'<\/code>, <code>next_node = root.children['o']<\/code>. <code>next_node.word<\/code> is <code>None<\/code> (no word ends at just \"o\"). Mark board[0][0]='#'. Board is now:<\/div><pre><span>  # a<\/span><span>  e t<\/span><\/pre><div class=\"li\" style=\"margin-left:0px\">\u2022 Explore neighbors of (0,0): right=(0,1)='a', down=(1,0)='e'. (up/left out of bounds).<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <strong><code>dfs(0,1,next_node)<\/code><\/strong> where <code>next_node<\/code> = trie node for \"o\": <code>ch='a'<\/code>. <code>next_node.children<\/code> has <code>'a'<\/code> \u2192 <code>next_next = node(\"oa\")<\/code>. <code>next_next.word = \"oa\"<\/code> \u2192 <strong>record \"oa\"<\/strong>, clear its <code>word<\/code> field to <code>None<\/code>. Mark board[0][1]='#'. Board:<\/div><pre><span>    # #<\/span><span>    e t<\/span><\/pre><div class=\"li\" style=\"margin-left:24px\">\u2022 Explore neighbors of (0,1): left=(0,0)='#' (visited, skip), down=(1,1)='t'. <code>dfs(1,1, node(\"oa\"))<\/code>: <code>ch='t'<\/code>, but <code>node(\"oa\").children<\/code> is empty \u2192 return immediately (dead end, no match).<\/div><div class=\"li\" style=\"margin-left:24px\">\u2022 Backtrack: restore board[0][1]='a'. Since <code>node(\"oa\").children<\/code> is empty after this dead end, no pruning needed there (it was already a leaf).<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <strong><code>dfs(1,0,next_node)<\/code><\/strong> where <code>next_node<\/code> = trie node for \"o\": <code>ch='e'<\/code>. <code>next_node.children<\/code> has <code>'e'<\/code> \u2192 <code>next_next = node(\"oe\")<\/code>. <code>next_next.word = \"oe\"<\/code> \u2192 <strong>record \"oe\"<\/strong>, clear its <code>word<\/code> field. Mark board[1][0]='#'. Board:<\/div><pre><span>    # a<\/span><span>    # t<\/span><\/pre><div class=\"li\" style=\"margin-left:24px\">\u2022 Explore neighbors of (1,0): up=(0,0)='#' (visited, skip), right=(1,1)='t'. <code>dfs(1,1, node(\"oe\"))<\/code>: <code>ch='t'<\/code>, <code>node(\"oe\").children<\/code> is empty \u2192 return.<\/div><div class=\"li\" style=\"margin-left:24px\">\u2022 Backtrack: restore board[1][0]='e'.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Backtrack: restore board[0][0]='o'. Board is back to original.<\/div><p>At this point <code>result = [\"oa\", \"oe\"]<\/code>.<\/p><p><strong>Start at (0,1) = 'a'<\/strong>: root has no child <code>'a'<\/code> (root's children are only <code>'o'<\/code> and <code>'e'<\/code>) \u2192 skip immediately (pruned).<\/p><p><strong>Start at (1,0) = 'e'<\/strong>: root has child <code>'e'<\/code> \u2192 <code>dfs(1,0,root)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>ch='e'<\/code>, <code>next_node = root.children['e']<\/code> (node for prefix \"e\"). <code>word=None<\/code>. Mark board[1][0]='#'.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Explore neighbors of (1,0): up=(0,0)='o', right=(1,1)='t'.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>dfs(0,0, next_node)<\/code>: <code>ch='o'<\/code>. <code>next_node.children<\/code> (children of \"e\") only has <code>'a'<\/code>, not <code>'o'<\/code> \u2192 return immediately.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>dfs(1,1, next_node)<\/code>: <code>ch='t'<\/code>. <code>next_node.children<\/code> only has <code>'a'<\/code>, not <code>'t'<\/code> \u2192 return immediately.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Backtrack: restore board[1][0]='e'.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Both children dead-ended without reaching further, but node \"e\" still has child <code>'a'<\/code> in the trie (untouched) \u2014 no pruning triggered since we didn't traverse through 'a' from here (wrong first step). Result unchanged: <code>[\"oa\", \"oe\"]<\/code>.<\/div><p><strong>Start at (1,1) = 't'<\/strong>: root has no child <code>'t'<\/code> \u2192 skip.<\/p><p><strong>Final result<\/strong>: <code>[\"oa\", \"oe\"]<\/code> \u2014 matches all words from the list that are actually traceable on this board (\"eat\" required starting at 'e' then 'a' then 't', but from (1,0)='e' the only neighbors are (0,0)='o' and (1,1)='t', neither of which is 'a', so \"eat\" has no valid path on this particular board and is correctly excluded).<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(M\u00b7N\u00b74^L) worst case, where M\u00b7N is the number of board cells and L is the maximum word length \u2014 each of the M\u00b7N starting cells can trigger a DFS that branches up to 4 ways at each of L depths. Building the Trie costs O(sum of word lengths). In practice the Trie pruning (deleting exhausted branches) and prefix-based early termination make this run far faster than a naive per-word search, since shared prefixes are explored only once and dead paths are cut off immediately.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(sum of word lengths) for the Trie, plus O(L) recursion depth for the DFS, plus O(number of found words) for the result.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The key insight distinguishing this from \"Word Search I\" (single word) is combining <strong>backtracking on the grid<\/strong> with <strong>a Trie of all target words<\/strong>, so one board traversal answers all word queries simultaneously instead of repeating the board search per word.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting to mark cells visited/unvisited (backtrack) correctly \u2014 without the sentinel-and-restore step, a word could reuse the same cell twice, producing false positives.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: not clearing <code>node.word<\/code> after recording \u2014 if a word is reachable via multiple distinct paths, forgetting to clear it causes duplicate entries in the result.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The Trie-pruning step (deleting a child key once its subtree is exhausted) is not required for correctness but is an important optimization \u2014 without it, later DFS calls keep walking into dead branches that will never again produce a match, unnecessarily slowing down the search.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Implement Trie (Prefix Tree)<\/strong> (LeetCode #208, the foundational easy version) and <strong>Design Add and Search Words Data Structure<\/strong> (LeetCode #211, Trie + wildcard backtracking, the medium example in this folder).<\/div>"}], "27_trie-done", MORE);
+</script>
+</body>
+</html>

@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Sliding Window — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Sliding Window</h1>
+<p>Pattern 02 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Sliding Window',
+story:'You watch cars through a train window. When the train moves, you do not look at the whole view again. One thing leaves on the left, one new thing enters on the right.',
+idea:'Keep a window over neighbouring items. <strong>Expand</strong> on the right, <strong>shrink</strong> on the left only when the window breaks a rule. Update the answer instead of recounting it.',
+clues:['contiguous subarray or substring','longest or shortest with a condition','window of size k'],
+demo:'Longest substring without repeating characters in <code>abcabcbb</code>.',
+code:`def longest(s):
+    seen, l, best = set(), 0, 0            #@start
+    for r, ch in enumerate(s):
+        while ch in seen:                  #@clash
+            seen.remove(s[l]); l += 1      #@shrink
+        seen.add(ch)                       #@add
+        best = max(best, r - l + 1)        #@best
+    return best                            #@end`,
+trace(s){const a=[...'abcabcbb'];let l=0,best=0;const seen=new Set();const v=r=>[A(a,{p:{L:l,R:r},dim:a.map((_,i)=>i).filter(i=>i<l||i>r)}),S('in window',[...seen])];
+s('start','The window is empty.',v(-1),{best});
+a.forEach((c,r)=>{s('clash',`R reaches "${c}". Is it already inside the window?`,v(r),{best});
+let first=true;while(seen.has(c)){const out=a[l];seen.delete(out);l++;s('shrink',`"${c}" is repeated, so remove "${out}" from the left.`,v(r),{best},first?['What now?',['Add it','Shrink from the left'],1]:null);first=false;}
+seen.add(c);s('add',`Add "${c}". The window has no repeats.`,v(r),{best},first?['What now?',['Add it','Shrink from the left'],0]:null);
+best=Math.max(best,r-l+1);s('best',`Window length ${r-l+1}. Best is ${best}.`,v(r),{best});});
+s('end',`Answer: ${best}.`,v(a.length-1),{best});},
+cost:'O(n) time, because L and R only move forward. O(k) space for what is inside the window.',
+traps:['Shrink with <code>while</code>, not <code>if</code>.','Window length is <code>r - l + 1</code>.','Sum windows break with negative numbers. Use prefix sums there.'],
+quiz:[['Longest substring with at most 2 distinct letters.',true,'Contiguous, longest, with a rule.'],['Longest subsequence that is increasing.',false,'A subsequence can skip items. That is DP.'],['Maximum average of k neighbouring numbers.',true,'Fixed size window.'],['Count subarrays with sum k, negatives allowed.',false,'Shrinking is not predictable. Use prefix sum with a hash map.']],
+recall:[['When do you shrink?','When the window breaks the rule (or, for shortest, while it still satisfies it).'],['Why is it O(n) despite the inner loop?','Each item enters once and leaves at most once.']]};
+const MORE = {brute:['Check every substring',n=>n*n/2,'Sliding window',n=>2*n],
+drive:{intro:'Find the biggest sum of <strong>3 neighbours</strong>. You run the window.',hint:'The window must always hold exactly 3 numbers, and you only remember a better sum.',
+init:()=>({a:[2,1,5,1,3,2,7,1],r:2,best:0,saved:false}),sum:0,
+view:t=>[A(t.a,{p:{L:t.r-2,R:t.r},dim:t.a.map((_,i)=>i).filter(i=>i<t.r-2||i>t.r)}),S('window sum',[t.a[t.r-2]+t.a[t.r-1]+t.a[t.r]]),S('best',[t.best])],
+ask:t=>'What do you do now?',actions:t=>['Save this as best','Slide the window'],
+right:t=>!t.saved&&t.a[t.r-2]+t.a[t.r-1]+t.a[t.r]>t.best?0:1,
+go:t=>{const s=t.a[t.r-2]+t.a[t.r-1]+t.a[t.r];if(!t.saved&&s>t.best){t.best=s;t.saved=true;return 'New best '+s+'.';}t.r++;t.saved=false;return 'One number left, one entered. No need to add all 3 again.';},
+done:t=>t.r>=t.a.length?'Finished. Best sum of 3 neighbours: '+t.best+'.':''},
+first:{title:'Walkthrough: no repeats',inputs:{text:'abcabcbb'},check:v=>v.text.length>14?'At most 14 characters.':'',
+trace(s,{text}){const a=[...text];let l=0,best=0;const seen=new Set();const v=r=>[A(a,{p:{L:l,R:r},dim:a.map((_,i)=>i).filter(i=>i<l||i>r)}),S('in window',[...seen])];
+s('start','The window is empty.',v(-1),{best});
+a.forEach((c,r)=>{s('clash',`R reaches "${c}". Is it already inside?`,v(r),{best});let first=true;while(seen.has(c)){const out=a[l];seen.delete(out);l++;s('shrink',`Remove "${out}" from the left.`,v(r),{best},first?['What now?',['Add it','Shrink from the left'],1]:null);first=false;}
+seen.add(c);s('add',`Add "${c}".`,v(r),{best},first?['What now?',['Add it','Shrink from the left'],0]:null);best=Math.max(best,r-l+1);s('best',`Length ${r-l+1}. Best ${best}.`,v(r),{best});});
+s('end',`Answer: ${best}.`,v(a.length-1),{best});}},
+walks:[
+{title:'Walkthrough: fixed size k',intro:'Maximum sum of k neighbours (your easy problem).',inputs:{nums:[2,1,5,1,3,2],k:3},check:v=>v.k<1||v.k>v.nums.length?'k must be between 1 and the number of values.':'',
+code:`def max_sum(a, k):
+    s = best = sum(a[:k])                  #@start
+    for r in range(k, len(a)):
+        s += a[r] - a[r - k]               #@slide
+        best = max(best, s)                #@best
+    return best                            #@end`,
+trace(s,{nums:a,k}){let sum=a.slice(0,k).reduce((x,y)=>x+y,0),best=sum;const v=r=>[A(a,{p:{L:r-k+1,R:r},dim:a.map((_,i)=>i).filter(i=>i<=r-k||i>r)})];
+s('start',`First window sum is ${sum}.`,v(k-1),{sum,best});
+for(let r=k;r<a.length;r++){const old=sum;sum+=a[r]-a[r-k];s('slide',`Add ${a[r]}, drop ${a[r-k]}.`,v(r),{sum,best},['What is the new sum?',[String(sum),String(old+a[r])===String(sum)?String(sum+1):String(old+a[r])],0]);best=Math.max(best,sum);s('best',`Best is ${best}.`,v(r),{sum,best});}
+s('end',`Answer: ${best}.`,[A(a)],{best});}},
+{title:'Walkthrough: minimum window (hard)',intro:'Smallest piece of <code>s</code> that contains every letter of <code>t</code>. Expand until valid, then shrink while still valid.',inputs:{s:'ADOBECODEBANC',t:'ABC'},check:v=>v.s.length>14?'s: at most 14 characters.':'',
+code:`def min_window(s, t):
+    need, missing = Counter(t), len(t)     #@start
+    l, best = 0, ""
+    for r, ch in enumerate(s):
+        if need[ch] > 0: missing -= 1      #@take
+        need[ch] -= 1
+        while missing == 0:
+            if not best or r-l+1 < len(best):
+                best = s[l:r+1]            #@best
+            need[s[l]] += 1
+            if need[s[l]] > 0: missing += 1    #@drop
+            l += 1
+    return best                            #@end`,
+trace(s,{s:str,t}){const a=[...str],need={};for(const c of t)need[c]=(need[c]||0)+1;let missing=t.length,l=0,best='';const v=r=>[A(a,{p:{L:l,R:r},dim:a.map((_,i)=>i).filter(i=>i<l||i>r)}),S('still needed',Object.entries(need).filter(x=>x[1]>0).map(x=>x[0]+'×'+x[1]))];
+s('start',`We need the letters of ${t}.`,v(-1),{missing,best});
+a.forEach((c,r)=>{const useful=(need[c]||0)>0;if(useful)missing--;need[c]=(need[c]||0)-1;s('take',`R takes "${c}".`,v(r),{missing,best},[`Does "${c}" reduce what is missing?`,['Yes','No'],useful?0:1]);
+while(!missing){if(!best||r-l+1<best.length){best=str.slice(l,r+1);s('best',`Valid window "${best}" is the smallest so far.`,v(r),{missing,best});}const out=a[l];need[out]++;const breaks=need[out]>0;if(breaks)missing++;l++;s('drop',`Drop "${out}" from the left.`,v(r),{missing,best},[`Is the window still valid without "${out}"?`,['Yes','No'],breaks?1:0]);}});
+s('end',best?`Answer: "${best}".`:'No window contains all letters.',v(a.length-1),{best});}}]};
+mount(LESSON, [{"level": "Easy", "title": "Maximum Sum Subarray of Size K", "statement": "<p>Given an array of positive integers <code>arr<\/code> and a positive integer <code>k<\/code>, find the maximum sum of any contiguous subarray of size exactly <code>k<\/code>.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>arr = [2, 1, 5, 1, 3, 2]<\/code>, <code>k = 3<\/code><\/p><p>Output: <code>9<\/code><\/p><p>Explanation: The subarray <code>[5, 1, 3]<\/code> has the maximum sum of any 3 contiguous elements: <code>5 + 1 + 3 = 9<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>arr = [2, 3, 4, 1, 5]<\/code>, <code>k = 2<\/code><\/p><p>Output: <code>7<\/code><\/p><p>Explanation: The subarray <code>[3, 4]<\/code> sums to 7, which is the maximum sum among all contiguous subarrays of size 2.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= k &lt;= arr.length &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= arr[i] &lt;= 10^4<\/code><\/div>", "intuition": "<p>The brute-force approach considers every starting index <code>i<\/code> from <code>0<\/code> to <code>n - k<\/code>, and for each one sums up the <code>k<\/code> elements starting there: <code>sum(arr[i:i+k])<\/code>. That's <code>n - k + 1<\/code> starting positions, each requiring O(k) work to sum, giving O(n * k) time overall.<\/p><p>The waste here is obvious once you look at two consecutive windows: the window starting at <code>i<\/code> and the window starting at <code>i+1<\/code> share <code>k - 1<\/code> elements! We are re-adding almost the same numbers every time instead of reusing the previous sum.<\/p><p>The Sliding Window insight: maintain a running sum for a window of fixed size <code>k<\/code>. When the window slides by one position (from <code>[i, i+k-1]<\/code> to <code>[i+1, i+k]<\/code>), we just subtract the element that fell out of the window (<code>arr[i]<\/code>) and add the element that entered the window (<code>arr[i+k]<\/code>). This turns each slide into O(1) work instead of O(k), giving O(n) total time.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. If <code>k &gt; len(arr)<\/code>, there is no valid window (not expected given constraints, but guard anyway).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Compute the sum of the first window <code>arr[0:k]<\/code>; call it <code>window_sum<\/code>. Set <code>max_sum = window_sum<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. For each index <code>i<\/code> from <code>k<\/code> to <code>len(arr) - 1<\/code> (sliding the window one step to the right each time):<\/div><div class=\"li\" style=\"margin-left:18px\">a. Add <code>arr[i]<\/code> (the new element entering the window) to <code>window_sum<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. Subtract <code>arr[i - k]<\/code> (the old element leaving the window) from <code>window_sum<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Update <code>max_sum = max(max_sum, window_sum)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Return <code>max_sum<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def max_sum_subarray_of_size_k(arr: List[int], k: int) -&gt; int:<\/span><span>    n = len(arr)<\/span><span>    if k &gt; n:<\/span><span>        raise ValueError(\"k cannot be greater than the array length\")<\/span><span><\/span><span>    window_sum = sum(arr[:k])<\/span><span>    max_sum = window_sum<\/span><span><\/span><span>    for i in range(k, n):<\/span><span>        window_sum += arr[i] - arr[i - k]<\/span><span>        max_sum = max(max_sum, window_sum)<\/span><span><\/span><span>    return max_sum<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(max_sum_subarray_of_size_k([2, 1, 5, 1, 3, 2], 3))  # Expected: 9<\/span><span>    print(max_sum_subarray_of_size_k([2, 3, 4, 1, 5], 2))     # Expected: 7<\/span><\/pre>", "dry": "<p>Input: <code>arr = [2, 1, 5, 1, 3, 2]<\/code>, <code>k = 3<\/code><\/p><div class=\"li\" style=\"margin-left:0px\">1. Initial window <code>arr[0:3] = [2, 1, 5]<\/code> \u2192 <code>window_sum = 8<\/code>, <code>max_sum = 8<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. <code>i = 3<\/code>: entering <code>arr[3] = 1<\/code>, leaving <code>arr[0] = 2<\/code> \u2192 <code>window_sum = 8 + 1 - 2 = 7<\/code>. <code>max_sum = max(8, 7) = 8<\/code>. (Window is now <code>[1, 5, 1]<\/code>.)<\/div><div class=\"li\" style=\"margin-left:0px\">3. <code>i = 4<\/code>: entering <code>arr[4] = 3<\/code>, leaving <code>arr[1] = 1<\/code> \u2192 <code>window_sum = 7 + 3 - 1 = 9<\/code>. <code>max_sum = max(8, 9) = 9<\/code>. (Window is now <code>[5, 1, 3]<\/code>.)<\/div><div class=\"li\" style=\"margin-left:0px\">4. <code>i = 5<\/code>: entering <code>arr[5] = 2<\/code>, leaving <code>arr[2] = 5<\/code> \u2192 <code>window_sum = 9 + 2 - 5 = 6<\/code>. <code>max_sum = max(9, 6) = 9<\/code>. (Window is now <code>[1, 3, 2]<\/code>.)<\/div><p>Loop ends (i reaches end of array). Final <code>max_sum = 9<\/code>, matching the expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 the initial window sum takes O(k), and each subsequent slide is O(1), for O(k + (n-k)) = O(n) total.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(1) \u2014 only a running sum and a max tracker are stored, no auxiliary arrays.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The core fixed-size sliding window trick is \"add the new element, remove the old element\" instead of recomputing the whole window sum from scratch.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: off-by-one errors on which index leaves the window \u2014 the element leaving when the window's right edge is at <code>i<\/code> is always <code>arr[i - k]<\/code>, not <code>arr[i - k - 1]<\/code> or <code>arr[i - k + 1]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 This fixed-window template generalizes to variable-size windows (see the medium/hard problems in this pattern) by adding a <code>while window_invalid: shrink from left<\/code> loop instead of always removing exactly one element.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Fruit Into Baskets<\/strong>, <strong>Longest Substring Without Repeating Characters<\/strong>.<\/div>"}, {"level": "Medium", "title": "Longest Substring Without Repeating Characters", "statement": "<p>Given a string <code>s<\/code>, find the length of the longest substring without repeating characters. A substring is a contiguous sequence of characters within the string.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>s = \"abcabcbb\"<\/code><\/p><p>Output: <code>3<\/code><\/p><p>Explanation: The answer is <code>\"abc\"<\/code>, with a length of 3. Note that <code>\"bca\"<\/code> and <code>\"cab\"<\/code> are also valid answers of length 3, but no substring of length 4 or more is repeat-free.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>s = \"bbbbb\"<\/code><\/p><p>Output: <code>1<\/code><\/p><p>Explanation: The answer is <code>\"b\"<\/code>, with a length of 1.<\/p><p><strong>Example 3<\/strong><\/p><p>Input: <code>s = \"pwwkew\"<\/code><\/p><p>Output: <code>3<\/code><\/p><p>Explanation: The answer is <code>\"wke\"<\/code>, with a length of 3. Note that <code>\"pwke\"<\/code> is a subsequence, not a substring (it's not contiguous), so it doesn't count.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= s.length &lt;= 5 * 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>s<\/code> consists of English letters, digits, symbols, and spaces (i.e., any printable ASCII / Unicode character may appear).<\/div>", "intuition": "<p>Unlike the easy version of this pattern, the window size here is <strong>not fixed<\/strong> \u2014 we don't know in advance how long the longest repeat-free substring is. This is the key twist: instead of always sliding by exactly one element on both ends, we need to <strong>expand<\/strong> the window greedily and <strong>shrink<\/strong> it only when a duplicate is detected.<\/p><p><strong>Brute force<\/strong>: for every possible starting index <code>i<\/code>, extend <code>j<\/code> as far right as possible while all characters in <code>s[i:j+1]<\/code> are unique, tracking the max length found. This is O(n^2) (or O(n^3) if you re-check uniqueness from scratch each time using a set rebuilt every iteration) because for each of the n starting points we may re-scan up to n characters.<\/p><p>The waste: when we move the start of the window from <code>i<\/code> to <code>i+1<\/code>, most of the characters between the old start and the new \"first valid position\" don't need to be re-examined from scratch \u2014 we already know their positions from the previous scan.<\/p><p>The Sliding Window insight: maintain a window <code>[left, right]<\/code> and a hash map of <code>character -&gt; last seen index<\/code>. Expand <code>right<\/code> one character at a time. Whenever the incoming character <code>s[right]<\/code> was already seen <strong>inside the current window<\/strong> (i.e., its last-seen index is <code>&gt;= left<\/code>), jump <code>left<\/code> forward to one past that duplicate's last position \u2014 no need to shrink one-by-one, we can jump directly. This way each character is visited a bounded number of times, giving O(n) total time.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Initialize <code>left = 0<\/code>, <code>max_length = 0<\/code>, and an empty hash map <code>last_seen<\/code> (maps character \u2192 most recent index at which it appeared).<\/div><div class=\"li\" style=\"margin-left:0px\">2. For <code>right<\/code> in <code>0<\/code> to <code>len(s) - 1<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Let <code>c = s[right]<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>c<\/code> is in <code>last_seen<\/code> <strong>and<\/strong> <code>last_seen[c] &gt;= left<\/code> (meaning the previous occurrence of <code>c<\/code> is still inside the current window):<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 Move <code>left = last_seen[c] + 1<\/code> (shrink the window to just past the duplicate).<\/div><div class=\"li\" style=\"margin-left:18px\">c. Update <code>last_seen[c] = right<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">d. Update <code>max_length = max(max_length, right - left + 1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Return <code>max_length<\/code>.<\/div>", "solution": "<pre><span>def length_of_longest_substring(s: str) -&gt; int:<\/span><span>    last_seen = {}<\/span><span>    left = 0<\/span><span>    max_length = 0<\/span><span><\/span><span>    for right, c in enumerate(s):<\/span><span>        if c in last_seen and last_seen[c] &gt;= left:<\/span><span>            left = last_seen[c] + 1<\/span><span>        last_seen[c] = right<\/span><span>        max_length = max(max_length, right - left + 1)<\/span><span><\/span><span>    return max_length<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(length_of_longest_substring(\"abcabcbb\"))  # Expected: 3<\/span><span>    print(length_of_longest_substring(\"bbbbb\"))     # Expected: 1<\/span><span>    print(length_of_longest_substring(\"pwwkew\"))    # Expected: 3<\/span><span>    print(length_of_longest_substring(\"\"))          # Expected: 0<\/span><\/pre>", "dry": "<p>Input: <code>s = \"pwwkew\"<\/code><\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>right<\/th><th>c<\/th><th>in last_seen &amp; &gt;= left?<\/th><th>left before<\/th><th>left after<\/th><th>last_seen update<\/th><th>window<\/th><th>length<\/th><th>max_length<\/th><\/tr><tr><td>0<\/td><td>'p'<\/td><td>no<\/td><td>0<\/td><td>0<\/td><td>{p:0}<\/td><td>\"p\"<\/td><td>1<\/td><td>1<\/td><\/tr><tr><td>1<\/td><td>'w'<\/td><td>no<\/td><td>0<\/td><td>0<\/td><td>{p:0,w:1}<\/td><td>\"pw\"<\/td><td>2<\/td><td>2<\/td><\/tr><tr><td>2<\/td><td>'w'<\/td><td>yes (last_seen['w']=1 &gt;= 0)<\/td><td>0<\/td><td>2 (=1+1)<\/td><td>{p:0,w:2}<\/td><td>\"w\"<\/td><td>1<\/td><td>2<\/td><\/tr><tr><td>3<\/td><td>'k'<\/td><td>no<\/td><td>2<\/td><td>2<\/td><td>{..,k:3}<\/td><td>\"wk\"<\/td><td>2<\/td><td>2<\/td><\/tr><tr><td>4<\/td><td>'e'<\/td><td>no<\/td><td>2<\/td><td>2<\/td><td>{..,e:4}<\/td><td>\"wke\"<\/td><td>3<\/td><td>3<\/td><\/tr><tr><td>5<\/td><td>'w'<\/td><td>yes (last_seen['w']=2 &gt;= 2)<\/td><td>2<\/td><td>3 (=2+1)<\/td><td>{..,w:5}<\/td><td>\"kew\"<\/td><td>3<\/td><td>3<\/td><\/tr><\/table><\/div><p>Final <code>max_length = 3<\/code>, matching the expected output (<code>\"wke\"<\/code> or <code>\"kew\"<\/code>, both length 3).<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 <code>right<\/code> advances exactly once per iteration through the whole string, and <code>left<\/code> only ever moves forward (never backward), so both pointers together make at most O(n) total moves.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(min(n, alphabet_size)) \u2014 the hash map stores at most one entry per distinct character encountered, bounded by the size of the character set.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This is the canonical <strong>variable-size<\/strong> sliding window: expand <code>right<\/code> every iteration unconditionally, and shrink/jump <code>left<\/code> only when the window becomes invalid (here: contains a duplicate).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: shrinking <code>left<\/code> one step at a time in a <code>while<\/code> loop even when a direct jump (<code>left = last_seen[c] + 1<\/code>) is possible and correct \u2014 the jump is what makes this O(n) instead of O(n) with a worse constant, and forgetting the <code>&gt;= left<\/code> check (only counting duplicates *inside* the current window) is a classic bug that causes <code>left<\/code> to jump backward incorrectly.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Longest Repeating Character Replacement<\/strong>, <strong>Minimum Window Substring<\/strong> (see the hard problem in this pattern), <strong>Permutation in String<\/strong>.<\/div>"}, {"level": "Hard", "title": "Minimum Window Substring", "statement": "<p>Given two strings <code>s<\/code> and <code>t<\/code> of lengths <code>m<\/code> and <code>n<\/code> respectively, return the minimum-length substring of <code>s<\/code> such that every character in <code>t<\/code> (including duplicates) is included in the substring. If there is no such substring, return the empty string <code>\"\"<\/code>.<\/p><p>The test cases are generated such that the answer, when it exists, is unique.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>s = \"ADOBECODEBANC\"<\/code>, <code>t = \"ABC\"<\/code><\/p><p>Output: <code>\"BANC\"<\/code><\/p><p>Explanation: The substring <code>\"BANC\"<\/code> contains 'A', 'B', and 'C' from string <code>t<\/code>, and it is the shortest such substring in <code>s<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>s = \"a\"<\/code>, <code>t = \"a\"<\/code><\/p><p>Output: <code>\"a\"<\/code><\/p><p>Explanation: The entire string <code>s<\/code> is the minimum window.<\/p><p><strong>Example 3<\/strong><\/p><p>Input: <code>s = \"a\"<\/code>, <code>t = \"aa\"<\/code><\/p><p>Output: <code>\"\"<\/code><\/p><p>Explanation: Both characters of <code>t<\/code> ('a' and 'a') have to be included in the window, but <code>s<\/code> only has one 'a'. No valid window exists.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= s.length, t.length &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>s<\/code> and <code>t<\/code> consist of uppercase and lowercase English letters.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The answer is guaranteed to be unique when a valid substring exists.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: for every pair of indices <code>(i, j)<\/code> with <code>i &lt;= j<\/code>, check whether <code>s[i:j+1]<\/code> contains all characters of <code>t<\/code> with the required multiplicities, tracking the shortest valid one. Checking a single substring's character counts against <code>t<\/code>'s requirement costs O(n) (or O(alphabet) with counting), and there are O(m^2) substrings, giving roughly O(m^2 * n) \u2014 far too slow for m, n up to 10^5.<\/p><p>The twist versus the medium problem in this pattern (Longest Substring Without Repeating Characters): now we need a window that satisfies a <strong>coverage<\/strong> condition (contains at least as many of each required character as <code>t<\/code> needs) rather than an <strong>exclusion<\/strong> condition (no duplicates), and we want the *minimum* length that satisfies it, not the maximum.<\/p><p>The Sliding Window insight still applies, just steered differently: expand the window (<code>right<\/code> pointer) to *gather* characters until the window becomes \"valid\" (fully covers <code>t<\/code>'s requirements). Once valid, instead of stopping, try to <strong>shrink from the left<\/strong> as much as possible while remaining valid \u2014 every time we shrink, we might find a new minimum window. When shrinking breaks validity, resume expanding <code>right<\/code>. This \"expand until valid, then shrink until invalid, repeat\" pattern lets every character be visited a bounded number of times (added once when <code>right<\/code> passes it, removed at most once when <code>left<\/code> passes it), giving O(m + n) time \u2014 versus the brute force's near-quadratic blowup.<\/p><p>We track how many *distinct* required characters currently have their full required count satisfied (<code>formed<\/code>), compared against how many distinct characters <code>t<\/code> requires (<code>required<\/code>). The window is valid exactly when <code>formed == required<\/code>.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. If <code>t<\/code> is longer than <code>s<\/code>, return <code>\"\"<\/code> immediately (impossible).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Build a frequency map <code>need<\/code> of characters in <code>t<\/code> (character \u2192 required count). Let <code>required = len(need)<\/code> (number of *distinct* characters that must be satisfied).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Initialize <code>left = 0<\/code>, <code>formed = 0<\/code> (count of distinct characters currently fully satisfied), and a frequency map <code>window_counts<\/code> for characters currently in the window.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Initialize <code>best_len = infinity<\/code>, <code>best_left = 0<\/code>, <code>best_right = 0<\/code> (to record the best window found).<\/div><div class=\"li\" style=\"margin-left:0px\">5. For <code>right<\/code> in <code>0<\/code> to <code>len(s) - 1<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Let <code>c = s[right]<\/code>; increment <code>window_counts[c]<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>c<\/code> is in <code>need<\/code> and <code>window_counts[c] == need[c]<\/code>, increment <code>formed<\/code> (this character just became fully satisfied).<\/div><div class=\"li\" style=\"margin-left:18px\">c. While <code>formed == required<\/code> (window is currently valid):<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 If <code>right - left + 1 &lt; best_len<\/code>, update <code>best_len = right - left + 1<\/code>, <code>best_left = left<\/code>, <code>best_right = right<\/code>.<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 Let <code>d = s[left]<\/code>; decrement <code>window_counts[d]<\/code>.<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 If <code>d<\/code> is in <code>need<\/code> and <code>window_counts[d] &lt; need[d]<\/code>, decrement <code>formed<\/code> (this character is no longer fully satisfied \u2014 window about to become invalid).<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 Increment <code>left<\/code> (shrink the window).<\/div><div class=\"li\" style=\"margin-left:0px\">6. If <code>best_len<\/code> is still infinity, return <code>\"\"<\/code>; otherwise return <code>s[best_left:best_right+1]<\/code>.<\/div>", "solution": "<pre><span>from collections import Counter<\/span><span><\/span><span><\/span><span>def min_window(s: str, t: str) -&gt; str:<\/span><span>    if not s or not t or len(t) &gt; len(s):<\/span><span>        return \"\"<\/span><span><\/span><span>    need = Counter(t)<\/span><span>    required = len(need)<\/span><span><\/span><span>    window_counts = {}<\/span><span>    formed = 0<\/span><span>    left = 0<\/span><span>    best_len = float(\"inf\")<\/span><span>    best_left, best_right = 0, 0<\/span><span><\/span><span>    for right, c in enumerate(s):<\/span><span>        window_counts[c] = window_counts.get(c, 0) + 1<\/span><span>        if c in need and window_counts[c] == need[c]:<\/span><span>            formed += 1<\/span><span><\/span><span>        while formed == required:<\/span><span>            if right - left + 1 &lt; best_len:<\/span><span>                best_len = right - left + 1<\/span><span>                best_left, best_right = left, right<\/span><span><\/span><span>            d = s[left]<\/span><span>            window_counts[d] -= 1<\/span><span>            if d in need and window_counts[d] &lt; need[d]:<\/span><span>                formed -= 1<\/span><span>            left += 1<\/span><span><\/span><span>    if best_len == float(\"inf\"):<\/span><span>        return \"\"<\/span><span>    return s[best_left:best_right + 1]<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(min_window(\"ADOBECODEBANC\", \"ABC\"))  # Expected: \"BANC\"<\/span><span>    print(min_window(\"a\", \"a\"))                 # Expected: \"a\"<\/span><span>    print(min_window(\"a\", \"aa\"))                # Expected: \"\"<\/span><\/pre>", "dry": "<p>Input: <code>s = \"ADOBECODEBANC\"<\/code>, <code>t = \"ABC\"<\/code><\/p><p><code>need = {A:1, B:1, C:1}<\/code>, <code>required = 3<\/code>.<\/p><p>Expanding <code>right<\/code> from 0, tracking window and <code>formed<\/code>:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 right=0 ('A'): window_counts={A:1}; A hits need \u2192 formed=1. Not valid (formed&lt;required).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=1 ('D'): window_counts={A:1,D:1}. Not valid.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=2 ('O'): window_counts={A:1,D:1,O:1}. Not valid.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=3 ('B'): window_counts adds B:1 \u2192 B hits need \u2192 formed=2. Not valid.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=4 ('E'): adds E:1. Not valid.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=5 ('C'): adds C:1 \u2192 C hits need \u2192 formed=3. <strong>Valid!<\/strong> Window = s[0:6] = \"ADOBEC\", length 6.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Shrink: best_len=6, best=\"ADOBEC\". Remove s[left=0]='A': window_counts[A]=0 &lt; need[A]=1 \u2192 formed=2. left=1. Now formed&lt;required, stop shrinking.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=6 ('O'): adds O (already there, now 2). Not valid.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=7 ('D'): adds D (now 2). Not valid.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=8 ('E'): adds E (now 2). Not valid.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=9 ('B'): adds B (now 2, already satisfied \u2014 no change to formed, stays satisfied). Not valid (still missing A which we removed).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=10 ('A'): adds A back \u2192 window_counts[A]=1 == need[A] \u2192 formed=3. <strong>Valid!<\/strong> Window = s[1:11] = \"DOBECODEBA\", length 10.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Shrink: current window length 10 &gt; best_len 6, don't update best. Remove s[left=1]='D' (not in need) \u2192 left=2.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Still valid (formed still 3, since 'D' removal doesn't affect need-tracking). Window = s[2:11], length 9. 9 &gt; 6, don't update. Remove s[left=2]='O' (not in need) \u2192 left=3.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Still valid. Window = s[3:11] = \"BECODEBA\", length 8. Remove s[left=3]='B': window_counts[B]=1, still &gt;= need[B]=1 \u2192 formed stays 3 (only decrements formed if it drops *below* need). left=4.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Still valid. Window = s[4:11]=\"ECODEBA\", length 7. Remove s[left=4]='E' (not in need) \u2192 left=5.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Still valid. Window=s[5:11]=\"CODEBA\", length 6. Not &lt; 6, don't update (tie doesn't replace). Remove s[left=5]='C': window_counts[C]=0 &lt; need[C]=1 \u2192 formed=2. left=6. Stop shrinking (formed&lt;required).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=11 ('N'): adds N. Not valid.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 right=12 ('C'): adds C back \u2192 window_counts[C]=1==need[C] \u2192 formed=3. <strong>Valid!<\/strong> Window = s[6:13] = \"ODEBANC\", length 7. 7 &gt; 6, don't update best.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Shrink: remove s[left=6]='O' (not in need) \u2192 left=7. Window=s[7:13]=\"DEBANC\", length 6. Not &lt;6. Remove s[left=7]='D' (not in need) \u2192 left=8. Window=s[8:13]=\"EBANC\", length 5. <strong>5 &lt; 6 \u2192 update best_len=5, best=\"EBANC\"<\/strong>... <\/div><p>Wait \u2014 let's double check: is \"EBANC\" actually valid (contains A, B, C)? E-B-A-N-C: yes contains B, A, C. So best becomes length 5, \"EBANC\" at this point. Continue shrinking: remove s[left=8]='E' (not in need) \u2192 left=9. Window=s[9:13]=\"BANC\", length 4. <strong>4 &lt; 5 \u2192 update best_len=4, best=\"BANC\"<\/strong>. Remove s[left=9]='B': window_counts[B]=0 &lt; need[B]=1 \u2192 formed=2. left=10. Stop shrinking.<\/p><p>Loop ends (right reaches end of string, index 12 = len(s)-1).<\/p><p>Final best window: <code>\"BANC\"<\/code>, length 4 \u2014 matches the expected output.<\/p><p>(This dry run shows exactly why the algorithm is correct: it never misses a shorter valid window because it greedily shrinks every time the window is valid, checking the length at every valid state.)<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(m + n) \u2014 building <code>need<\/code> from <code>t<\/code> costs O(n); the main loop over <code>s<\/code> has <code>right<\/code> advancing m times, and <code>left<\/code> can advance at most m times total across the entire run (it never resets backward), so both pointers together do O(m) work; each step does O(1) hash map operations.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n + k) where k is the number of distinct characters in the window \u2014 bounded by the alphabet size (at most 52 for upper/lowercase English letters), so effectively O(1) extra space beyond the <code>need<\/code> map which is O(distinct chars in t).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This problem demonstrates the \"expand to make valid, then shrink to minimize while it stays valid\" variant of sliding window \u2014 contrasted with \"expand and shrink only to stay valid\" from the medium problem. Recognizing which of these two shrink strategies a problem needs is the key skill this pattern builds.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistakes: decrementing <code>formed<\/code> whenever a required character is removed (should only decrement when the count *drops below* the required amount, since a character can appear in the window with count higher than required without breaking validity); forgetting the tie-breaking rule (<code>&lt;<\/code> not <code>&lt;=<\/code>) which affects picking the leftmost minimal window when there are multiple windows of equal minimal length \u2014 the problem guarantees uniqueness so this specific edge case won't arise in valid test cases, but is worth understanding.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Permutation in String<\/strong>, <strong>Longest Repeating Character Replacement<\/strong>, <strong>Sliding Window Maximum<\/strong> (uses a monotonic deque instead, pattern #29).<\/div>"}], "02_sliding_window-done", MORE);
+</script>
+</body>
+</html>

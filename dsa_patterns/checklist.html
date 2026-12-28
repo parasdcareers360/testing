@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Problem-solving checklist</title>
+<style>
+body{font:16px/1.45 system-ui,sans-serif;max-width:800px;margin:auto;padding:16px}
+h1{font-size:1.4rem;margin:4px 0}h2{font-size:1rem;margin:12px 0 2px}
+label{display:flex;gap:8px;align-items:baseline}
+button{font:inherit;padding:6px 14px;margin-right:8px}
+.stuck{border:1px solid;border-radius:8px;padding:2px 14px;margin-top:12px}
+@media print{@page{size:A4;margin:12mm}body{font-size:11pt;padding:0}.no-print{display:none}}
+</style>
+</head>
+<body>
+<p class="no-print"><a href="index.html">All patterns</a></p>
+<h1>Problem-solving checklist</h1>
+<p>Understand first, plan second, code last. Say the step name aloud as you work.</p>
+
+<h2>1. Understand</h2>
+<label><input type="checkbox">Read the problem twice</label>
+<label><input type="checkbox">Say it: "I get ___, I must return ___"</label>
+<label><input type="checkbox">Check limits: size, empty, negative, repeated, sorted</label>
+
+<h2>2. Examples by hand</h2>
+<label><input type="checkbox">Solve one normal case on paper</label>
+<label><input type="checkbox">Try edge cases: empty, one item, duplicates, very large</label>
+
+<h2>3. Simple solution</h2>
+<label><input type="checkbox">Describe the most obvious way, without coding</label>
+<label><input type="checkbox">Work out its time and space cost</label>
+
+<h2>4. Make it better</h2>
+<label><input type="checkbox">Find the repeated work or the slowest part</label>
+<label><input type="checkbox">Match a pattern: map, two pointers, window, BFS/DFS, heap, DP</label>
+
+<h2>5. Plan</h2>
+<label><input type="checkbox">Write the steps as comments in plain words</label>
+<label><input type="checkbox">Run my example through the plan</label>
+
+<h2>6. Code</h2>
+<label><input type="checkbox">Turn one comment into code at a time</label>
+<label><input type="checkbox">Put big parts into small functions</label>
+
+<h2>7. Test and fix</h2>
+<label><input type="checkbox">Run the examples from step 2</label>
+<label><input type="checkbox">If one fails, trace line by line and print values</label>
+
+<h2>8. Look back</h2>
+<label><input type="checkbox">State the final time and space cost</label>
+<label><input type="checkbox">Name the clue that pointed to the pattern</label>
+<label><input type="checkbox">Solve it again in a few days without looking</label>
+
+<div class="stuck">
+<h2>Stuck? Try in order</h2>
+<ol><li>Draw it</li><li>Solve a smaller version</li><li>Do more examples and watch what repeats</li><li>Recall a similar problem</li><li>Ask: would a map, stack or heap help?</li></ol>
+</div>
+<p><strong>30 minutes:</strong> understand and examples 5, approach 8, plan 2, code 10, test 5.</p>
+<p class="no-print"><button type="reset" id="clear">Clear ticks for next problem</button><button id="print">Print</button></p>
+<script>
+document.getElementById('clear').onclick = () => document.querySelectorAll('input').forEach(i => i.checked = false);
+document.getElementById('print').onclick = () => print();
+</script>
+</body>
+</html>

@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Merge Intervals — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Merge Intervals</h1>
+<p>Pattern 04 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Merge Intervals',
+story:'Your calendar has meetings that overlap. To see when you are busy, you sort them by start time and glue the overlapping ones together.',
+idea:'<strong>Sort by start.</strong> Then each interval can only overlap the last merged block: if it starts before that block ends, extend it, else open a new block.',
+clues:['intervals, meetings, ranges','overlap','free time or rooms'],
+demo:'Merge <code>[1,3] [2,6] [8,10] [9,12] [15,18]</code>.',
+code:`def merge(intervals):
+    intervals.sort()                       #@sort
+    out = [intervals[0]]                   #@first
+    for s, e in intervals[1:]:
+        if s <= out[-1][1]:                #@look
+            out[-1][1] = max(out[-1][1], e)    #@ext
+        else:
+            out.append([s, e])             #@new
+    return out                             #@end`,
+trace(s){const x=[[1,3],[2,6],[8,10],[9,12],[15,18]],out=[[...x[0]]];const v=i=>[I(x,{cur:i,max:18,label:'sorted input'}),I(out,{max:18,label:'merged'})];
+s('sort','Intervals are sorted by start.',v());s('first','The first interval opens a block.',v(0));
+for(let i=1;i<x.length;i++){const [a,b]=x[i],end=out.at(-1)[1],ov=a<=end;s('look',`Next is [${a},${b}]. The last block ends at ${end}.`,v(i));
+if(ov){out.at(-1)[1]=Math.max(end,b);s('ext',`${a} <= ${end}, so they overlap. The block now ends at ${out.at(-1)[1]}.`,v(i),{},['What happens?',['Extend the block','Start a new block'],0]);}
+else{out.push([a,b]);s('new',`${a} > ${end}, a gap. New block.`,v(i),{},['What happens?',['Extend the block','Start a new block'],1]);}}
+s('end',`Result: ${JSON.stringify(out)}.`,v());},
+cost:'O(n log n) for sorting, O(n) output space.',
+traps:['Use <code>max</code> for the new end. One interval can sit inside another.','Decide whether touching ends (3 and 3) count as overlap.'],
+quiz:[['Minimum number of meeting rooms needed.',true,'Intervals sorted by time, often with a heap.'],['Largest sum of a contiguous subarray.',false,'That is Kadane (DP).'],['Insert a booking into a sorted calendar.',true,'Insert Interval.'],['Find a pair with a given sum.',false,'Two pointers or a hash map.']],
+recall:[['Why sort by start?','So an overlap can only be with the latest block.'],['The overlap test?','next.start <= last.end']]};
+const MORE = {brute:['Compare every pair again and again',n=>n*n,'Sort once, one pass',n=>n*Math.log2(n)+n],
+drive:{intro:'Intervals are sorted. For each one, <strong>you</strong> decide: glue it on, or open a new block.',hint:'Compare the new start with the END of the last block.',
+init:()=>({x:[[1,4],[2,3],[5,7],[7,9],[12,14]],out:[[1,4]],i:1}),
+view:t=>[I(t.x,{cur:t.i,max:14,label:'input'}),I(t.out,{max:14,label:'merged'})],ask:t=>`Next is [${t.x[t.i]}]. Last block is [${t.out.at(-1)}].`,actions:()=>['Glue it on','New block'],
+right:t=>t.x[t.i][0]<=t.out.at(-1)[1]?0:1,
+go:t=>{const [a,b]=t.x[t.i++],l=t.out.at(-1);if(a<=l[1]){l[1]=Math.max(l[1],b);return `Overlap: block is now [${l}].`;}t.out.push([a,b]);return 'Gap: new block.';},
+done:t=>t.i>=t.x.length?'Merged result: '+JSON.stringify(t.out):''},
+walks:[
+{title:'Walkthrough: insert interval (medium)',intro:'The list is already sorted and clean. Add one new interval in three phases.',inputs:{intervals:'1-2,3-5,6-7,8-10,12-16',new:'4-8'},check:v=>parseIv(v.intervals)&&parseIv(v.new)?.length===1?'':'Write intervals like 1-2,3-5 (numbers 0 to 99, start not after end).',
+code:`def insert(iv, new):
+    out, i, n = [], 0, len(iv)
+    while i < n and iv[i][1] < new[0]:
+        out.append(iv[i]); i += 1          #@before
+    while i < n and iv[i][0] <= new[1]:
+        new = [min(new[0], iv[i][0]), max(new[1], iv[i][1])]; i += 1   #@merge
+    out.append(new)                        #@put
+    return out + iv[i:]                    #@end`,
+trace(s,v){const x=parseIv(v.intervals).sort((a,b)=>a[0]-b[0]);let [a,b]=parseIv(v.new)[0],i=0;const out=[],max=Math.max(b,...x.map(y=>y[1]));const vw=()=>[I(x,{cur:i,max,label:'existing'}),I([[a,b,'new']],{max}),I(out,{max,label:'result'})];
+const ask=k=>['This interval is…',['Entirely before new','Overlapping new','Entirely after new'],k];
+while(i<x.length&&x[i][1]<a){out.push(x[i]);s('before',`[${x[i]}] ends before new starts. Copy it.`,vw(),{},ask(0));i++;}
+while(i<x.length&&x[i][0]<=b){a=Math.min(a,x[i][0]);b=Math.max(b,x[i][1]);s('merge',`[${x[i]}] overlaps. New grows to [${a},${b}].`,vw(),{},ask(1));i++;}
+out.push([a,b]);s('put',`Place the grown interval [${a},${b}].`,vw());out.push(...x.slice(i));i=-1;s('end','Copy whatever is left.',vw());}},
+{title:'Walkthrough: employee free time (hard)',intro:'Pool everyone\'s busy times, sort, and the <strong>gaps</strong> are free for all.',inputs:{busy:'1-2,5-6,1-3,4-10'},check:v=>parseIv(v.busy)?'':'Write intervals like 1-2,5-6.',
+code:`def free_time(schedule):
+    iv = sorted(i for emp in schedule for i in emp)   #@sort
+    end, free = iv[0][1], []
+    for s, e in iv[1:]:
+        if s > end:
+            free.append([end, s])          #@gap
+        end = max(end, e)                  #@grow
+    return free                            #@done`,
+trace(s,v){const x=parseIv(v.busy).sort((a,b)=>a[0]-b[0]),free=[],max=Math.max(...x.map(y=>y[1]));let end=x[0][1];const vw=i=>[I(x,{cur:i,max,label:'all busy times'}),I(free,{max,label:'free for everyone',hit:free.map((_,k)=>k)})];
+s('sort','All busy intervals in one sorted list.',vw(0),{end});
+for(let i=1;i<x.length;i++){const [a,b]=x[i],was=end,gap=a>end;if(gap){free.push([end,a]);s('gap',`Nobody works from ${end} to ${a}.`,vw(i),{end},[`Next starts at ${a}, busy until ${end}. Gap?`,['Yes','No'],0]);}end=Math.max(end,b);s('grow',`Busy until ${end}.`,vw(i),{end},gap?null:[`Next starts at ${a}, busy until ${was}. Gap?`,['Yes','No'],1]);}
+s('done',`Free time: ${JSON.stringify(free)}.`,vw(-1));}}]};
+mount(LESSON, [{"level": "Easy", "title": "Merge Intervals", "statement": "<p>Given an array of <code>intervals<\/code> where <code>intervals[i] = [start_i, end_i]<\/code>, merge all overlapping intervals, and return an array of the non-overlapping intervals that cover all the intervals in the input.<\/p><p>Two intervals are considered overlapping if they share at least one point (i.e., <code>[1,3]<\/code> and <code>[2,6]<\/code> overlap; <code>[1,4]<\/code> and <code>[4,5]<\/code> also overlap, since they touch at point 4, and should be merged into <code>[1,5]<\/code>).<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>intervals = [[1,3],[2,6],[8,10],[15,18]]<\/code><\/p><p>Output: <code>[[1,6],[8,10],[15,18]]<\/code><\/p><p>Explanation: <code>[1,3]<\/code> and <code>[2,6]<\/code> overlap (since 2 &lt;= 3), so they merge into <code>[1,6]<\/code>. The other two intervals don't overlap with anything.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>intervals = [[1,4],[4,5]]<\/code><\/p><p>Output: <code>[[1,5]]<\/code><\/p><p>Explanation: <code>[1,4]<\/code> and <code>[4,5]<\/code> touch at point 4, so they are considered overlapping and merge into <code>[1,5]<\/code>.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= intervals.length &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>intervals[i].length == 2<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= start_i &lt;= end_i &lt;= 10^4<\/code><\/div>", "intuition": "<p>The brute-force way to check whether any two intervals overlap is to compare every pair <code>(i, j)<\/code>, which is O(n^2) and doesn't even directly tell you how to merge chains of 3+ overlapping intervals cleanly \u2014 you'd need a union-find-like repeated merging pass.<\/p><p>The key insight: if intervals were <strong>sorted by their start time<\/strong>, then any interval that overlaps with the \"current\" merged interval must come immediately after it in sorted order (because its start can't be smaller than intervals we've already processed). This means a <strong>single left-to-right pass<\/strong> after sorting is enough \u2014 we only ever need to compare each new interval against the *most recently merged* interval, not against all previous ones. Sorting costs O(n log n), and the single pass afterward is O(n), giving O(n log n) total \u2014 a huge improvement over the O(n^2) pairwise brute force.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. If <code>intervals<\/code> is empty, return an empty list.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Sort <code>intervals<\/code> by start value (ascending).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Initialize <code>result = [intervals[0]]<\/code> (copy the first interval in as the initial \"merged\" interval).<\/div><div class=\"li\" style=\"margin-left:0px\">4. For each subsequent interval <code>[start, end]<\/code> in <code>intervals[1:]<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Let <code>last = result[-1]<\/code> (the most recently added merged interval).<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>start &lt;= last[1]<\/code> (the current interval overlaps or touches the last merged interval): update <code>last[1] = max(last[1], end)<\/code> (extend the merged interval's end).<\/div><div class=\"li\" style=\"margin-left:18px\">c. Else (no overlap): append <code>[start, end]<\/code> as a new interval to <code>result<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Return <code>result<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def merge(intervals: List[List[int]]) -&gt; List[List[int]]:<\/span><span>    if not intervals:<\/span><span>        return []<\/span><span><\/span><span>    intervals.sort(key=lambda x: x[0])<\/span><span>    result = [intervals[0][:]]  # copy to avoid mutating input<\/span><span><\/span><span>    for start, end in intervals[1:]:<\/span><span>        last = result[-1]<\/span><span>        if start &lt;= last[1]:<\/span><span>            last[1] = max(last[1], end)<\/span><span>        else:<\/span><span>            result.append([start, end])<\/span><span><\/span><span>    return result<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(merge([[1, 3], [2, 6], [8, 10], [15, 18]]))  # Expected: [[1,6],[8,10],[15,18]]<\/span><span>    print(merge([[1, 4], [4, 5]]))                      # Expected: [[1,5]]<\/span><\/pre>", "dry": "<p>Input: <code>intervals = [[1,3],[2,6],[8,10],[15,18]]<\/code><\/p><div class=\"li\" style=\"margin-left:0px\">1. Sort by start: already sorted \u2192 <code>[[1,3],[2,6],[8,10],[15,18]]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. <code>result = [[1,3]]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Process <code>[2,6]<\/code>: <code>last = [1,3]<\/code>. Is <code>2 &lt;= 3<\/code>? Yes \u2192 merge: <code>last[1] = max(3,6) = 6<\/code>. <code>result = [[1,6]]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Process <code>[8,10]<\/code>: <code>last = [1,6]<\/code>. Is <code>8 &lt;= 6<\/code>? No \u2192 append. <code>result = [[1,6],[8,10]]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Process <code>[15,18]<\/code>: <code>last = [8,10]<\/code>. Is <code>15 &lt;= 10<\/code>? No \u2192 append. <code>result = [[1,6],[8,10],[15,18]]<\/code>.<\/div><p>Final <code>result = [[1,6],[8,10],[15,18]]<\/code>, matching the expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n log n) \u2014 dominated by the initial sort; the merge pass itself is O(n).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the output list (and O(log n) to O(n) for the sort's internal recursion/temporary storage, depending on the sorting algorithm implementation).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Sorting by start time is the enabling step for almost every Merge Intervals problem \u2014 it guarantees that once you've moved past an interval, nothing later can overlap with anything earlier than the current merged interval.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: using strict <code>&lt;<\/code> instead of <code>&lt;=<\/code> when checking overlap \u2014 <code>[1,4]<\/code> and <code>[4,5]<\/code> touching at a single point should be merged in this problem's definition, so use <code>&lt;=<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Insert Interval<\/strong> (see the medium problem in this pattern), <strong>Non-overlapping Intervals<\/strong>, <strong>Meeting Rooms I<\/strong>.<\/div>"}, {"level": "Medium", "title": "Insert Interval", "statement": "<p>You are given an array of non-overlapping intervals <code>intervals<\/code> where <code>intervals[i] = [start_i, end_i]<\/code> represents the start and end of the <code>i<\/code>-th interval, and the intervals are sorted in ascending order by <code>start_i<\/code>. You are also given an interval <code>new_interval = [start, end]<\/code> to insert into <code>intervals<\/code>.<\/p><p>Insert <code>new_interval<\/code> into <code>intervals<\/code> such that <code>intervals<\/code> is still sorted in ascending order by <code>start_i<\/code> and still does not have any two intervals that overlap (merge overlapping intervals as needed).<\/p><p>Return <code>intervals<\/code> after the insertion.<\/p><p>Note that you don't need to modify <code>intervals<\/code> in place \u2014 you can make a new array and return it.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>intervals = [[1,3],[6,9]]<\/code>, <code>new_interval = [2,5]<\/code><\/p><p>Output: <code>[[1,5],[6,9]]<\/code><\/p><p>Explanation: <code>[2,5]<\/code> overlaps with <code>[1,3]<\/code> (since 2 &lt;= 3), merging into <code>[1,5]<\/code>. It does not overlap with <code>[6,9]<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>intervals = [[1,2],[3,5],[6,7],[8,10],[12,16]]<\/code>, <code>new_interval = [4,8]<\/code><\/p><p>Output: <code>[[1,2],[3,10],[12,16]]<\/code><\/p><p>Explanation: <code>[4,8]<\/code> overlaps with <code>[3,5]<\/code>, <code>[6,7]<\/code>, and <code>[8,10]<\/code> \u2014 all three get merged together with the new interval into a single <code>[3,10]<\/code>.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= intervals.length &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>intervals[i].length == 2<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= start_i &lt;= end_i &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>intervals<\/code> is sorted by <code>start_i<\/code> in ascending order.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>new_interval.length == 2<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= start &lt;= end &lt;= 10^5<\/code><\/div>", "intuition": "<p>The naive approach would be: append <code>new_interval<\/code> to the existing list, then run the full \"Merge Intervals\" algorithm from the easy problem in this pattern (sort everything, then merge left to right). That's correct, but wasteful: it costs O(n log n) due to the sort, when the existing intervals are <strong>already sorted<\/strong> \u2014 re-sorting an already-sorted list of size n plus one new element is unnecessary work.<\/p><p>The twist here is realizing we can exploit the existing sorted order directly, without any sorting step at all. Since <code>intervals<\/code> is already sorted and non-overlapping, we can classify every existing interval into exactly one of three groups relative to <code>new_interval<\/code>:<\/p><div class=\"li\" style=\"margin-left:0px\">1. Intervals that end <strong>before<\/strong> <code>new_interval<\/code> starts (no overlap possible, ever) \u2014 copy them as-is.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Intervals that <strong>overlap<\/strong> with <code>new_interval<\/code> (their start is <code>&lt;= new_interval.end<\/code> AND their end is <code>&gt;= new_interval.start<\/code>) \u2014 merge all of these into <code>new_interval<\/code> by expanding its bounds.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Intervals that start <strong>after<\/strong> <code>new_interval<\/code> ends (no overlap possible) \u2014 copy them as-is.<\/div><p>Because the list is sorted, these three groups appear as three <strong>contiguous blocks<\/strong> in order \u2014 group 1, then group 2, then group 3 \u2014 so a single linear scan suffices: O(n) time, no sorting needed at all.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Initialize <code>result = []<\/code> and an index <code>i = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. <strong>Phase 1 (no overlap, before)<\/strong>: while <code>i &lt; len(intervals)<\/code> and <code>intervals[i][1] &lt; new_interval[0]<\/code> (current interval ends strictly before new_interval starts): append <code>intervals[i]<\/code> to <code>result<\/code>; increment <code>i<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. <strong>Phase 2 (merge overlapping)<\/strong>: while <code>i &lt; len(intervals)<\/code> and <code>intervals[i][0] &lt;= new_interval[1]<\/code> (current interval starts at or before new_interval's end, meaning they overlap or touch): update <code>new_interval[0] = min(new_interval[0], intervals[i][0])<\/code> and <code>new_interval[1] = max(new_interval[1], intervals[i][1])<\/code>; increment <code>i<\/code>. After this loop, append the fully-merged <code>new_interval<\/code> to <code>result<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. <strong>Phase 3 (no overlap, after)<\/strong>: while <code>i &lt; len(intervals)<\/code>: append <code>intervals[i]<\/code> to <code>result<\/code>; increment <code>i<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Return <code>result<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def insert(intervals: List[List[int]], new_interval: List[int]) -&gt; List[List[int]]:<\/span><span>    result = []<\/span><span>    i = 0<\/span><span>    n = len(intervals)<\/span><span>    new_start, new_end = new_interval[0], new_interval[1]<\/span><span><\/span><span>    # Phase 1: intervals ending before new_interval starts<\/span><span>    while i &lt; n and intervals[i][1] &lt; new_start:<\/span><span>        result.append(intervals[i])<\/span><span>        i += 1<\/span><span><\/span><span>    # Phase 2: intervals overlapping with new_interval -&gt; merge them all<\/span><span>    while i &lt; n and intervals[i][0] &lt;= new_end:<\/span><span>        new_start = min(new_start, intervals[i][0])<\/span><span>        new_end = max(new_end, intervals[i][1])<\/span><span>        i += 1<\/span><span>    result.append([new_start, new_end])<\/span><span><\/span><span>    # Phase 3: intervals starting after new_interval ends<\/span><span>    while i &lt; n:<\/span><span>        result.append(intervals[i])<\/span><span>        i += 1<\/span><span><\/span><span>    return result<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(insert([[1, 3], [6, 9]], [2, 5]))  # Expected: [[1,5],[6,9]]<\/span><span>    print(insert([[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]], [4, 8]))  # Expected: [[1,2],[3,10],[12,16]]<\/span><span>    print(insert([], [5, 7]))                 # Expected: [[5,7]]<\/span><\/pre>", "dry": "<p>Input: <code>intervals = [[1,2],[3,5],[6,7],[8,10],[12,16]]<\/code>, <code>new_interval = [4,8]<\/code><\/p><p><strong>Phase 1<\/strong>: check <code>intervals[0] = [1,2]<\/code>: is <code>2 &lt; 4<\/code>? Yes \u2192 append <code>[1,2]<\/code>. <code>result = [[1,2]]<\/code>. <code>i=1<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 check <code>intervals[1] = [3,5]<\/code>: is <code>5 &lt; 4<\/code>? No \u2192 stop Phase 1.<\/div><p><strong>Phase 2<\/strong>: <code>i=1<\/code>, <code>intervals[1]=[3,5]<\/code>: is <code>3 &lt;= 8<\/code> (new_interval[1]=8)? Yes \u2192 merge: <code>new_interval = [min(4,3), max(8,5)] = [3,8]<\/code>. <code>i=2<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>intervals[2]=[6,7]<\/code>: is <code>6 &lt;= 8<\/code>? Yes \u2192 merge: <code>new_interval = [min(3,6), max(8,7)] = [3,8]<\/code>. <code>i=3<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>intervals[3]=[8,10]<\/code>: is <code>8 &lt;= 8<\/code>? Yes \u2192 merge: <code>new_interval = [min(3,8), max(8,10)] = [3,10]<\/code>. <code>i=4<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>intervals[4]=[12,16]<\/code>: is <code>12 &lt;= 10<\/code>? No \u2192 stop Phase 2.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Append merged <code>new_interval = [3,10]<\/code> to result. <code>result = [[1,2],[3,10]]<\/code>.<\/div><p><strong>Phase 3<\/strong>: <code>i=4<\/code>, append remaining <code>intervals[4]=[12,16]<\/code>. <code>result = [[1,2],[3,10],[12,16]]<\/code>. <code>i=5<\/code>, loop ends.<\/p><p>Final <code>result = [[1,2],[3,10],[12,16]]<\/code>, matching the expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 a single linear pass over <code>intervals<\/code>, with no sorting required since the input is already sorted.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the output list; O(1) additional auxiliary space beyond that.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Recognizing when input is *already sorted* lets you skip the O(n log n) sort entirely and drop to a true O(n) linear-scan solution \u2014 always check whether a problem hands you pre-sorted data before reaching for a generic sort.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistakes: using <code>&lt;=<\/code> vs <code>&lt;<\/code> inconsistently between phase 1's stopping condition and phase 2's merging condition (they must be complementary so no interval is skipped or double-processed); forgetting that the merged <code>new_interval<\/code>'s bounds must be updated with <code>min<\/code>/<code>max<\/code>, not simply overwritten, since it may already have absorbed previous overlapping intervals.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Merge Intervals<\/strong> (the easy problem in this pattern), <strong>My Calendar I/II/III<\/strong>, <strong>Employee Free Time<\/strong> (the hard problem in this pattern).<\/div>"}, {"level": "Hard", "title": "Employee Free Time", "statement": "<p>We are given a list <code>schedule<\/code> of employees, which represents the working time for each employee.<\/p><p>Each employee has a list of non-overlapping intervals, and these intervals are already sorted by start time for that employee (but the intervals of *different* employees may interleave with each other and are not globally sorted).<\/p><p>Return the list of finite intervals representing <strong>common, positive-length, free time for all employees<\/strong>, also sorted in ascending order by start time.<\/p><p>(Even though we are talking about intervals of positive length, the return type here is an array of intervals, not a list of individual free-time integers.)<\/p><p>For the purposes of this problem, we do not care about intervals like <code>[5, 5]<\/code> since it has zero length \u2014 only report free-time gaps that have positive length, and only gaps that fall strictly *between* the earliest start time across all employees and the latest end time across all employees (i.e., don't report \"free time\" before everyone starts working or after everyone stops).<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>schedule = [[[1,2],[5,6]], [[1,3]], [[4,10]]]<\/code><\/p><p>(Employee 1 works <code>[1,2]<\/code> and <code>[5,6]<\/code>; Employee 2 works <code>[1,3]<\/code>; Employee 3 works <code>[4,10]<\/code>.)<\/p><p>Output: <code>[[3,4]]<\/code><\/p><p>Explanation: Flattening and merging all busy intervals: <code>[1,3]<\/code> (merge of <code>[1,2]<\/code> and <code>[1,3]<\/code>), then <code>[4,10]<\/code>, then <code>[5,6]<\/code> is fully inside <code>[4,10]<\/code> so it's absorbed. The merged busy blocks are <code>[1,3]<\/code> and <code>[4,10]<\/code>. The gap between them, <code>[3,4]<\/code>, is the only common free time.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>schedule = [[[1,3],[6,7]], [[2,4]], [[2,5],[9,12]]]<\/code><\/p><p>Output: <code>[[5,6],[7,9]]<\/code><\/p><p>Explanation: Flattened busy intervals sorted: <code>[1,3],[2,4],[2,5],[6,7],[9,12]<\/code>. Merging: <code>[1,3]<\/code> and <code>[2,4]<\/code> overlap \u2192 <code>[1,4]<\/code>; <code>[1,4]<\/code> and <code>[2,5]<\/code> overlap \u2192 <code>[1,5]<\/code>; next <code>[6,7]<\/code> doesn't overlap with <code>[1,5]<\/code> \u2192 gap <code>[5,6]<\/code>; <code>[6,7]<\/code> starts a new merged block; next <code>[9,12]<\/code> doesn't overlap with <code>[6,7]<\/code> \u2192 gap <code>[7,9]<\/code>; <code>[9,12]<\/code> starts a new merged block. Final gaps: <code>[5,6]<\/code> and <code>[7,9]<\/code>.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= schedule.length , schedule[i].length &lt;= 50<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= schedule[i][j].start &lt; schedule[i][j].end &lt;= 10^8<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Each employee's own intervals are sorted and non-overlapping.<\/div>", "intuition": "<p>The twist that makes this problem \"hard\" instead of a simple application of the easy Merge Intervals problem: we're given intervals split across <strong>multiple separate lists<\/strong> (one per employee), each individually sorted, but not sorted <strong>relative to each other<\/strong>. And we're not asked for the merged busy intervals \u2014 we're asked for the <strong>gaps between<\/strong> them, which is an extra transformation on top of merging.<\/p><p><strong>Brute force idea<\/strong>: flatten all employees' intervals into one big list, then merge exactly like the easy problem, then walk through the merged list and record every gap between consecutive merged intervals. This is completely correct \u2014 the only \"brute force\" cost is the initial flattening + sort, which is O(N log N) where N is the total number of intervals across all employees. That's actually already efficient (this is a case where the natural first approach *is* the good approach) \u2014 the discipline here is recognizing that \"merge, then look at complements\" is itself a two-step pattern-application, and combining it correctly with sorting across multiple lists (rather than assuming per-employee sorted order is enough) is the actual challenge.<\/p><p>An alternative, more \"K-way\" flavored approach uses a min-heap to merge the K employees' interval streams in <code>O(N log K)<\/code> instead of flattening and sorting in <code>O(N log N)<\/code> \u2014 worth knowing as a follow-up optimization when K (number of employees) is much smaller than N (total intervals), but for this problem's constraints (both bounded by 50), the simpler flatten-and-sort approach is perfectly sufficient and much easier to get right.<\/p><p>The core Merge Intervals insight still drives the solution: sort by start time, sweep left to right keeping track of the furthest <code>end<\/code> seen so far in the current merged block; whenever the next interval's start exceeds that furthest <code>end<\/code>, that's both (a) the end of one merged block and (b) the discovery of a free-time gap <code>[furthest_end, next_start]<\/code>.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Flatten all intervals from every employee's schedule into one single list <code>all_intervals<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Sort <code>all_intervals<\/code> by start time (ascending).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Initialize <code>free_time = []<\/code> and <code>merged_end = all_intervals[0][1]<\/code> (the end of the first busy block so far).<\/div><div class=\"li\" style=\"margin-left:0px\">4. For each interval <code>[start, end]<\/code> in <code>all_intervals[1:]<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. If <code>start &gt; merged_end<\/code>: a gap has been found \u2014 append <code>[merged_end, start]<\/code> to <code>free_time<\/code>. Update <code>merged_end = end<\/code> (start tracking a new busy block).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Else (<code>start &lt;= merged_end<\/code>, overlapping or contained): update <code>merged_end = max(merged_end, end)<\/code> (extend the current busy block, does NOT create a gap).<\/div><div class=\"li\" style=\"margin-left:0px\">5. Return <code>free_time<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def employee_free_time(schedule: List[List[List[int]]]) -&gt; List[List[int]]:<\/span><span>    # Flatten all intervals from every employee into one list<\/span><span>    all_intervals = []<\/span><span>    for employee_intervals in schedule:<\/span><span>        for interval in employee_intervals:<\/span><span>            all_intervals.append(interval)<\/span><span><\/span><span>    if not all_intervals:<\/span><span>        return []<\/span><span><\/span><span>    all_intervals.sort(key=lambda x: x[0])<\/span><span><\/span><span>    free_time = []<\/span><span>    merged_end = all_intervals[0][1]<\/span><span><\/span><span>    for start, end in all_intervals[1:]:<\/span><span>        if start &gt; merged_end:<\/span><span>            free_time.append([merged_end, start])<\/span><span>            merged_end = end<\/span><span>        else:<\/span><span>            merged_end = max(merged_end, end)<\/span><span><\/span><span>    return free_time<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(employee_free_time([[[1, 2], [5, 6]], [[1, 3]], [[4, 10]]]))<\/span><span>    # Expected: [[3, 4]]<\/span><span><\/span><span>    print(employee_free_time([[[1, 3], [6, 7]], [[2, 4]], [[2, 5], [9, 12]]]))<\/span><span>    # Expected: [[5, 6], [7, 9]]<\/span><\/pre>", "dry": "<p>Input: <code>schedule = [[[1,3],[6,7]], [[2,4]], [[2,5],[9,12]]]<\/code><\/p><div class=\"li\" style=\"margin-left:0px\">1. Flatten: <code>[[1,3],[6,7],[2,4],[2,5],[9,12]]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Sort by start: <code>[[1,3],[2,4],[2,5],[6,7],[9,12]]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Init: <code>merged_end = 3<\/code> (end of <code>[1,3]<\/code>). <code>free_time = []<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Process <code>[2,4]<\/code>: is <code>2 &gt; 3<\/code>? No \u2192 extend: <code>merged_end = max(3,4) = 4<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Process <code>[2,5]<\/code>: is <code>2 &gt; 4<\/code>? No \u2192 extend: <code>merged_end = max(4,5) = 5<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. Process <code>[6,7]<\/code>: is <code>6 &gt; 5<\/code>? Yes \u2192 gap found: append <code>[5,6]<\/code>. <code>free_time = [[5,6]]<\/code>. Update <code>merged_end = 7<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">7. Process <code>[9,12]<\/code>: is <code>9 &gt; 7<\/code>? Yes \u2192 gap found: append <code>[7,9]<\/code>. <code>free_time = [[5,6],[7,9]]<\/code>. Update <code>merged_end = 12<\/code>.<\/div><p>Loop ends. Final <code>free_time = [[5,6],[7,9]]<\/code>, matching the expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(N log N), where N is the total number of intervals across all employees \u2014 dominated by sorting the flattened list. (A min-heap K-way-merge variant achieves O(N log K) where K is the number of employees, useful when K &lt;&lt; N.)<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(N) for the flattened list and the sort's internal storage; O(g) for the output where g is the number of free-time gaps found.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This problem shows Merge Intervals combined with a second idea: after merging, the <strong>complements<\/strong> (gaps between merged blocks) are often exactly what's being asked for \u2014 a very common twist (\"find the holes,\" not \"find the merged blocks\").<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistakes: forgetting to flatten across *all* employees before sorting (sorting per-employee lists individually and trying to merge them via naive interleaving is error-prone); reporting a gap using the wrong \"current merged_end\" (must use the running max end of the merged block so far, not just the previous single interval's end, since a wide interval might contain several narrower ones).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 This is conceptually close to (and a good stepping stone toward) <strong>K-way Merge<\/strong> (pattern #14), especially if optimizing to O(N log K) using a heap over K employee-streams instead of a full flatten-and-sort.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Meeting Rooms II<\/strong>, <strong>My Calendar III<\/strong>, <strong>Merge k Sorted Lists<\/strong> (same \"merge streams via heap\" idea, different domain).<\/div>"}], "04_merge_intervals-done", MORE);
+</script>
+</body>
+</html>

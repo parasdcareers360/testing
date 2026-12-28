@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Union Find — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Union Find</h1>
+<p>Pattern 18 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Union Find',
+story:'Each friend group picks a leader. Two people are in the same group if following "who is your leader" ends at the same person.',
+idea:'<strong>find</strong> walks up to the root (and shortens the path). <strong>union</strong> hangs one root under the other. If both roots are already equal, that edge makes a cycle.',
+clues:['connected components','merge groups','redundant edge, cycle in undirected graph'],
+demo:'Add edges one by one and catch the redundant one.',
+code:`def find(x):
+    while parent[x] != x:
+        parent[x] = parent[parent[x]]      # shortcut
+        x = parent[x]
+    return x
+
+for a, b in edges:
+    ra, rb = find(a), find(b)              #@find
+    if ra == rb:
+        print("redundant", a, b)           #@cycle
+    else:
+        parent[ra] = rb                    #@union`,
+trace(s){const nodes={1:[60,40],2:[160,40],3:[260,40],4:[360,40],5:[210,130]},E=[['1','2'],['3','4'],['2','4'],['1','3'],['4','5']];const p={1:'1',2:'2',3:'3',4:'4',5:'5'},used=[];const find=x=>p[x]===x?x:find(p[x]);
+const v=(cur,eh=[])=>[N(nodes,used,{cur,eh}),S('parent',Object.entries(p).map(([k,x])=>`${k}→${x}`))];
+for(const [a,b] of E){const ra=find(a),rb=find(b);s('find',`Edge ${a}-${b}: root of ${a} is ${ra}, root of ${b} is ${rb}.`,v([a,b]));
+if(ra===rb)s('cycle',`Same root, already connected. ${a}-${b} is redundant.`,v([a,b]),{},['Will this edge merge two groups?',['Yes','No, redundant'],1]);
+else{p[ra]=rb;used.push([a,b]);s('union',`Hang root ${ra} under root ${rb}.`,v([ra,rb],[a+'-'+b]),{},['Will this edge merge two groups?',['Yes','No, redundant'],0]);}}},
+cost:'Almost O(1) per operation with path compression and union by size.',
+traps:['Union the ROOTS, not the nodes.','Initialise parent[i] = i.','Count components: start at n, subtract 1 per real union.'],
+quiz:[['Edges arrive one at a time; are u and v connected?',true,'Dynamic connectivity.'],['Shortest path length.',false,'BFS or Dijkstra.'],['Merge accounts sharing an email.',true,'Group merging.'],['Order tasks by dependency.',false,'Topological sort.']],
+recall:[['Two operations?','find and union.'],['Path compression?','Point nodes closer to the root while searching.']]};
+const MORE = {brute:['Run a search for every query',n=>n*n,'Union find',n=>2*n],
+drive:{intro:'Is each friendship merging two groups, or repeating one?',hint:'Check whether both people are already in the same group.',
+init:()=>({e:[['A','B'],['C','D'],['B','A'],['B','C'],['A','D']],i:0,g:[['A'],['B'],['C'],['D']]}),view:t=>[S('groups',t.g.map(x=>'{'+x+'}'))],ask:t=>`Friendship ${t.e[t.i].join(' – ')}.`,actions:()=>['Merge groups','Already together'],
+right:t=>{const [a,b]=t.e[t.i];return t.g.find(x=>x.includes(a)).includes(b)?1:0;},go:t=>{const [a,b]=t.e[t.i++],x=t.g.find(y=>y.includes(a));if(x.includes(b))return 'Redundant.';const z=t.g.find(y=>y.includes(b));x.push(...z);t.g.splice(t.g.indexOf(z),1);return 'Merged.';},done:t=>t.i>=t.e.length?'Groups left: '+t.g.length:''},
+first:{title:'Walkthrough: redundant connection',inputs:{edges:'1-2,3-4,2-4,1-3,4-5'},check:v=>/^[1-6]-[1-6](,[1-6]-[1-6]){0,8}$/.test(v.edges)?'':'Edges like 1-2,3-4 using nodes 1 to 6.',
+trace(s,{edges}){const nodes={1:[60,40],2:[160,40],3:[260,40],4:[360,40],5:[140,140],6:[290,140]},E=edges.split(',').map(x=>x.split('-')),p={},used=[];for(let i=1;i<7;i++)p[i]=''+i;const find=x=>p[x]===x?x:find(p[x]);const v=(cur,eh=[])=>[N(nodes,used,{cur,eh}),S('parent',Object.entries(p).map(([k,x])=>k+'→'+x))];
+for(const [a,b] of E){const ra=find(a),rb=find(b);s('find',`Edge ${a}-${b}: roots ${ra} and ${rb}.`,v([a,b]));if(ra===rb)s('cycle','Same root: redundant.',v([a,b]),{},['Merge or redundant?',['Merge','Redundant'],1]);else{p[ra]=rb;used.push([a,b]);s('union',`Root ${ra} goes under ${rb}.`,v([ra,rb],[a+'-'+b]),{},['Merge or redundant?',['Merge','Redundant'],0]);}}}},
+walks:[
+{title:'Walkthrough: number of provinces (easy)',intro:'Start with n groups; every real union removes one.',inputs:{},
+code:`def provinces(m):
+    n = len(m); count = n                  #@start
+    for i in range(n):
+        for j in range(i+1, n):
+            if m[i][j] and find(i) != find(j):
+                union(i, j); count -= 1    #@union
+    return count                           #@end`,
+trace(s){const m=[[1,1,0,0],[1,1,0,0],[0,0,1,1],[0,0,1,1]];m[1][2]=m[2][1]=0;let count=4;const p=[0,1,2,3],find=x=>p[x]===x?x:find(p[x]);const v=c=>[G(m,{cur:c}),S('parent',p)];s('start','4 cities, 4 groups.',v(),{count});for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(m[i][j]&&find(i)!==find(j)){p[find(i)]=find(j);count--;s('union',`Cities ${i} and ${j} are connected.`,v([i,j]),{count},['How many provinces now?',[`${count}`,`${count+1}`],0]);}s('end',`${count} provinces.`,v(),{count});}},
+{title:'Walkthrough: accounts merge (hard)',intro:'Union all emails inside one account. Accounts sharing an email then end up in one group.',inputs:{},
+code:`def merge_accounts(accounts):
+    for name, first, *rest in accounts:
+        owner[first] = name                #@acc
+        for e in rest:
+            union(first, e)                #@union
+    groups = defaultdict(list)
+    for e in parent: groups[find(e)].append(e)   #@group
+    return [[owner[r], *sorted(es)] for r, es in groups.items()]   #@end`,
+trace(s){const acc=[['John','a@x','b@x'],['Mary','m@x'],['John','c@x','b@x'],['John','d@x']],p={},find=x=>p[x]===x?x:find(p[x]);const add=x=>p[x]??=x;const v=i=>[S('accounts',acc.map((a,k)=>(k===i?'▶ ':'')+a.join(' '))),S('email → parent',Object.entries(p).map(([k,x])=>k+'→'+x))];
+acc.forEach(([name,first,...rest],i)=>{add(first);s('acc',`Account of ${name}: start with ${first}.`,v(i));for(const e of rest){const shared=e in p;add(e);p[find(e)]=find(first);s('union',`Union ${first} and ${e}.`,v(i),{},['Has this second email been seen before?',['Yes, this links accounts','No'],shared?0:1]);}});
+const g={};for(const e in p)(g[find(e)]??=[]).push(e);s('group','Group emails by their root.',[S('groups',Object.values(g).map(x=>'{'+x.sort()+'}'))],{},['Do the two "John" accounts sharing b@x merge?',['Yes','No'],0]);s('end',`${Object.keys(g).length} people. Same name alone never merges accounts.`,[S('groups',Object.values(g).map(x=>'{'+x+'}'))]);}}]};
+mount(LESSON, [{"level": "Easy", "title": "Number of Provinces", "statement": "<p>There are <code>n<\/code> cities. Some of them are directly connected, while some are not. If city <code>a<\/code> is directly connected to city <code>b<\/code>, and city <code>b<\/code> is directly connected to city <code>c<\/code>, then city <code>a<\/code> is indirectly connected to city <code>c<\/code>.<\/p><p>A <strong>province<\/strong> is a group of directly or indirectly connected cities and no other cities outside of the group.<\/p><p>You are given an <code>n x n<\/code> matrix <code>isConnected<\/code> where <code>isConnected[i][j] = 1<\/code> if the <code>i<\/code>-th city and the <code>j<\/code>-th city are directly connected, and <code>isConnected[i][j] = 0<\/code> otherwise.<\/p><p>Return the total number of provinces (i.e., the number of connected components in this city graph).<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: isConnected = [[1,1,0],<\/span><span>                       [1,1,0],<\/span><span>                       [0,0,1]]<\/span><span>Output: 2<\/span><\/pre><p>Explanation: City 0 and city 1 are directly connected, forming one province {0, 1}. City 2 is isolated, forming its own province {2}. Total: 2 provinces.<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: isConnected = [[1,0,0],<\/span><span>                       [0,1,0],<\/span><span>                       [0,0,1]]<\/span><span>Output: 3<\/span><\/pre><p>Explanation: No city is connected to any other city, so each city is its own province. Total: 3 provinces.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= n &lt;= 200<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n == isConnected.length == isConnected[i].length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>isConnected[i][j]<\/code> is <code>1<\/code> or <code>0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>isConnected[i][i] == 1<\/code> for every city (a city is always connected to itself).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>isConnected[i][j] == isConnected[j][i]<\/code> (the matrix is symmetric).<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Run a DFS or BFS starting from every unvisited city, marking all cities reachable from it as visited and counting that as one province, then move to the next unvisited city. This works fine and is O(n^2) since the graph is given as an adjacency matrix (you must scan a full row to find neighbors), but it requires building recursion/explicit stack logic and a visited array.<\/p><p><strong>What Union-Find offers instead<\/strong>: Since all we ultimately want is \"how many separate groups of mutually connected cities are there\", we don't need to explicitly traverse the graph structure at all \u2014 we just need to know, for every pair of directly connected cities, that they belong in the same group. Union-Find (DSU) is built exactly for this: start each city in its own singleton group (<code>parent[i] = i<\/code>), and whenever <code>isConnected[i][j] == 1<\/code>, call <code>union(i, j)<\/code> to merge their groups. After processing the whole matrix, the number of provinces is simply the number of distinct \"root\" parents remaining. With path compression and union by rank, each union/find operation is nearly O(1) amortized, so the whole algorithm is O(n^2) (dominated by scanning the matrix) but with much simpler, non-recursive bookkeeping than DFS/BFS, and it generalizes trivially to streaming/online updates (which DFS-based approaches do not handle well).<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Initialize a <code>parent<\/code> array of size <code>n<\/code> where <code>parent[i] = i<\/code> (every city starts as its own root).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Define <code>find(x)<\/code>: follow <code>parent<\/code> pointers until reaching a node that is its own parent (the root), applying path compression by setting each visited node's parent directly to the found root.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Define <code>union(x, y)<\/code>: find the roots of <code>x<\/code> and <code>y<\/code>; if they differ, set one root's parent to the other, merging the two groups into one.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Iterate over all pairs <code>(i, j)<\/code> with <code>i &lt; j<\/code> in the <code>isConnected<\/code> matrix; whenever <code>isConnected[i][j] == 1<\/code>, call <code>union(i, j)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. After processing all pairs, count the number of distinct roots by calling <code>find(i)<\/code> for every city <code>i<\/code> and counting distinct results \u2014 this is the number of provinces.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>class UnionFind:<\/span><span>    def __init__(self, n: int):<\/span><span>        self.parent = list(range(n))<\/span><span><\/span><span>    def find(self, x: int) -&gt; int:<\/span><span>        while self.parent[x] != x:<\/span><span>            self.parent[x] = self.parent[self.parent[x]]  # path compression (halving)<\/span><span>            x = self.parent[x]<\/span><span>        return x<\/span><span><\/span><span>    def union(self, x: int, y: int) -&gt; None:<\/span><span>        rx, ry = self.find(x), self.find(y)<\/span><span>        if rx != ry:<\/span><span>            self.parent[rx] = ry<\/span><span><\/span><span><\/span><span>def find_circle_num(is_connected: List[List[int]]) -&gt; int:<\/span><span>    n = len(is_connected)<\/span><span>    uf = UnionFind(n)<\/span><span><\/span><span>    for i in range(n):<\/span><span>        for j in range(i + 1, n):<\/span><span>            if is_connected[i][j] == 1:<\/span><span>                uf.union(i, j)<\/span><span><\/span><span>    roots = {uf.find(i) for i in range(n)}<\/span><span>    return len(roots)<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(find_circle_num([[1, 1, 0], [1, 1, 0], [0, 0, 1]]))  # Expected: 2<\/span><span>    print(find_circle_num([[1, 0, 0], [0, 1, 0], [0, 0, 1]]))  # Expected: 3<\/span><\/pre>", "dry": "<p>Example 1: <code>isConnected = [[1,1,0],[1,1,0],[0,0,1]]<\/code>, <code>n = 3<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Initialize <code>parent = [0, 1, 2]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Scan pairs <code>(i, j)<\/code> with <code>i &lt; j<\/code>:<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>(0, 1)<\/code>: <code>isConnected[0][1] = 1<\/code> \u2192 union(0, 1). <code>find(0) = 0<\/code>, <code>find(1) = 1<\/code>. Different roots \u2192 set <code>parent[0] = 1<\/code> (attach root of 0 under root of 1). <code>parent = [1, 1, 2]<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>(0, 2)<\/code>: <code>isConnected[0][2] = 0<\/code> \u2192 skip.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>(1, 2)<\/code>: <code>isConnected[1][2] = 0<\/code> \u2192 skip.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Final <code>parent = [1, 1, 2]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Count distinct roots: <code>find(0)<\/code> \u2192 parent[0]=1, parent[1]=1 (self) \u2192 root is 1. <code>find(1)<\/code> \u2192 root is 1. <code>find(2)<\/code> \u2192 parent[2]=2 (self) \u2192 root is 2.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Distinct roots found: <code>{1, 2}<\/code> \u2192 2 distinct roots.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Output: 2. Matches expected output.<\/div>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n^2 * alpha(n)) ~ O(n^2) \u2014 we scan the n x n matrix once (O(n^2) pairs), and each union/find call is nearly O(1) amortized with path compression (alpha is the inverse Ackermann function, effectively constant).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the <code>parent<\/code> array.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Union-Find is a strong alternative to DFS/BFS whenever you only need \"how many groups\" or \"are these two items in the same group\", without needing the actual traversal path.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Always implement path compression (and ideally union by rank/size) \u2014 without it, <code>find<\/code> degrades to O(n) per call in adversarial chains, making the whole algorithm O(n^2) to O(n^3).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting that <code>isConnected[i][i] == 1<\/code> always (self-loops) \u2014 this doesn't affect the union-find result since union(i, i) is a no-op, but don't let it confuse your loop bounds; iterating <code>j<\/code> from <code>i+1<\/code> avoids the issue entirely.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: Graph Valid Tree, Redundant Connection, Number of Islands II (dynamic/online connectivity).<\/div>"}, {"level": "Medium", "title": "Redundant Connection", "statement": "<p>In this problem, a tree is an undirected graph that is connected and has no cycles.<\/p><p>You are given a graph that started as a tree with <code>n<\/code> nodes labeled from <code>1<\/code> to <code>n<\/code>, with one additional edge added. The added edge has two different vertices chosen from <code>1<\/code> to <code>n<\/code>, and was not an edge that already existed. The graph is represented as an array <code>edges<\/code> of length <code>n<\/code>, where <code>edges[i] = [ai, bi]<\/code> indicates that there is an edge between nodes <code>ai<\/code> and <code>bi<\/code> in the graph.<\/p><p>Return an edge that can be removed so that the resulting graph is a tree of <code>n<\/code> nodes. If there are multiple answers, return the answer that occurs <strong>last<\/strong> in the input <code>edges<\/code> array.<\/p><p>Unlike the easy version, here we no longer just need to *count* components \u2014 we need to identify the exact single edge whose removal restores an acyclic, connected structure, which means we need to detect a cycle *as it forms* while processing edges in order.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: edges = [[1,2],[1,3],[2,3]]<\/span><span>Output: [2,3]<\/span><\/pre><p>Explanation: Edges [1,2] and [1,3] form a valid tree on nodes {1,2,3}. Adding edge [2,3] creates a cycle (1-2-3-1), so removing [2,3] restores a tree. [2,3] is also the last edge in the input that creates a cycle.<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: edges = [[1,2],[2,3],[3,4],[1,4],[1,5]]<\/span><span>Output: [1,4]<\/span><\/pre><p>Explanation: Edges [1,2],[2,3],[3,4] form a chain 1-2-3-4 (a tree so far). Adding [1,4] closes a cycle (1-2-3-4-1). Edge [1,5] doesn't create a cycle (5 is a new node). [1,4] is the edge whose addition first (and only) creates a cycle, and it's the answer.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n == edges.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>3 &lt;= n &lt;= 1000<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>edges[i].length == 2<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= ai &lt; bi &lt;= n<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>ai != bi<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 There are no repeated edges.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The given graph is connected.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: For each edge in <code>edges<\/code>, temporarily remove it, then check via DFS/BFS whether the remaining n-1 edges form a valid tree (connected, no cycle, exactly n-1 edges spanning n nodes). Try removing edges from the end of the list backward until you find one that works. This is O(n) candidate removals * O(n) traversal each = O(n^2), and is fiddly to implement correctly (checking connectivity and node count each time).<\/p><p><strong>What's inefficient<\/strong>: We're redoing a full graph traversal for every candidate removal, when actually we only need to identify the *first* edge (scanning left to right) whose two endpoints are *already* connected before this edge is added \u2014 that's the redundant one. Since a tree has exactly n-1 edges for n nodes, and we're given exactly n edges, there's exactly one edge that, when added, connects two nodes already in the same connected component (i.e., closes a cycle).<\/p><p><strong>The insight<\/strong>: Process edges one at a time in the given order, maintaining a Union-Find structure over the nodes. For each edge <code>(u, v)<\/code>, check if <code>find(u) == find(v)<\/code> \u2014 if so, <code>u<\/code> and <code>v<\/code> are already connected by some earlier path, so this edge is redundant (it's the answer, since we want the last such edge encountered, which in this problem's guarantee is unique because exactly one edge was added to an otherwise valid tree). If not, <code>union(u, v)<\/code> to merge their components and continue. This finds the answer in a single O(n) pass (with near-O(1) union/find operations), turning the O(n^2) brute force into O(n).<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Initialize a <code>parent<\/code> array of size <code>n + 1<\/code> (1-indexed) where <code>parent[i] = i<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Define <code>find(x)<\/code> with path compression, and <code>union(x, y)<\/code> that merges roots (optionally by rank/size for balance).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Iterate through <code>edges<\/code> in the given order. For each edge <code>(u, v)<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Compute <code>ru = find(u)<\/code> and <code>rv = find(v)<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>ru == rv<\/code>, then <code>u<\/code> and <code>v<\/code> are already in the same component \u2014 this edge closes a cycle. Since we scan in input order and the problem guarantees exactly one redundant edge exists, this is the answer; return <code>[u, v]<\/code> immediately.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Otherwise, <code>union(u, v)<\/code> (e.g., <code>parent[ru] = rv<\/code>) and continue to the next edge.<\/div><div class=\"li\" style=\"margin-left:0px\">4. (Unreachable in valid inputs per problem constraints, but as a safety net) if no redundant edge was found by the end, there's no answer \u2014 the constraints guarantee this won't happen.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>class UnionFind:<\/span><span>    def __init__(self, n: int):<\/span><span>        self.parent = list(range(n + 1))  # 1-indexed<\/span><span>        self.rank = [0] * (n + 1)<\/span><span><\/span><span>    def find(self, x: int) -&gt; int:<\/span><span>        while self.parent[x] != x:<\/span><span>            self.parent[x] = self.parent[self.parent[x]]<\/span><span>            x = self.parent[x]<\/span><span>        return x<\/span><span><\/span><span>    def union(self, x: int, y: int) -&gt; bool:<\/span><span>        rx, ry = self.find(x), self.find(y)<\/span><span>        if rx == ry:<\/span><span>            return False  # already connected -&gt; this edge is redundant<\/span><span>        if self.rank[rx] &lt; self.rank[ry]:<\/span><span>            rx, ry = ry, rx<\/span><span>        self.parent[ry] = rx<\/span><span>        if self.rank[rx] == self.rank[ry]:<\/span><span>            self.rank[rx] += 1<\/span><span>        return True<\/span><span><\/span><span><\/span><span>def find_redundant_connection(edges: List[List[int]]) -&gt; List[int]:<\/span><span>    n = len(edges)<\/span><span>    uf = UnionFind(n)<\/span><span><\/span><span>    for u, v in edges:<\/span><span>        if not uf.union(u, v):<\/span><span>            return [u, v]<\/span><span><\/span><span>    return []  # unreachable given problem constraints<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(find_redundant_connection([[1, 2], [1, 3], [2, 3]]))               # Expected: [2, 3]<\/span><span>    print(find_redundant_connection([[1, 2], [2, 3], [3, 4], [1, 4], [1, 5]]))  # Expected: [1, 4]<\/span><\/pre>", "dry": "<p>Example 2: <code>edges = [[1,2],[2,3],[3,4],[1,4],[1,5]]<\/code>, <code>n = 5<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Initialize <code>parent = [0, 1, 2, 3, 4, 5]<\/code> (index 0 unused).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Edge <code>[1, 2]<\/code>: <code>find(1) = 1<\/code>, <code>find(2) = 2<\/code>. Different \u2192 union: <code>parent[1] = 2<\/code>. <code>parent = [0, 2, 2, 3, 4, 5]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Edge <code>[2, 3]<\/code>: <code>find(2) = 2<\/code>, <code>find(3) = 3<\/code>. Different \u2192 union: <code>parent[2] = 3<\/code>. <code>parent = [0, 2, 3, 3, 4, 5]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Edge <code>[3, 4]<\/code>: <code>find(3) = 3<\/code>, <code>find(4) = 4<\/code>. Different \u2192 union: <code>parent[3] = 4<\/code>. <code>parent = [0, 2, 3, 4, 4, 5]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Edge <code>[1, 4]<\/code>: <code>find(1)<\/code> \u2192 follow: parent[1]=2, parent[2]=3, parent[3]=4, parent[4]=4 (self) \u2192 root 4 (with path compression, parent[1] gets set to 4 directly along the way). <code>find(4) = 4<\/code>. Roots are equal (<code>4 == 4<\/code>) \u2192 cycle detected! Return <code>[1, 4]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Output: <code>[1, 4]<\/code>. Matches expected output.<\/div>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n * alpha(n)) ~ O(n) \u2014 we process each of the n edges once, and each union/find operation is amortized nearly O(1) with path compression and union by rank.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the <code>parent<\/code> and <code>rank<\/code> arrays.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Whenever a problem says \"graph started as a tree and one edge was added \u2014 find the extra edge,\" think Union-Find: process edges in order and return the first one that connects two nodes already in the same component.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Because we scan in the exact input order and return immediately upon finding the cycle-closing edge, we automatically satisfy the \"return the edge that occurs last in the input among ties\" requirement \u2014 there's no need for extra logic to pick \"the last\" since only one such edge can exist per the problem's guarantee.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: using plain DFS/BFS cycle detection repeatedly (redoing work) instead of incrementally maintaining connectivity \u2014 that's asymptotically worse for this incremental setting.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: Redundant Connection II (directed graph version \u2014 trickier, since a node can have two parents or there can be a cycle without a shared root), Graph Valid Tree, Accounts Merge.<\/div>"}, {"level": "Hard", "title": "Accounts Merge", "statement": "<p>Given a list <code>accounts<\/code>, each element <code>accounts[i]<\/code> is a list of strings, where the first element <code>accounts[i][0]<\/code> is a name, and the rest of the elements are <strong>emails<\/strong> representing emails of the account.<\/p><p>Two accounts belong to the same person if there is some common email to both accounts. Note that even if two accounts have the same name, they may belong to different people, since people could have the same name. A person can have any number of accounts initially, but all of their accounts definitely have the same name.<\/p><p>After merging the accounts, return the accounts in the following format: the first element of each account is the name, and the rest of the elements are the emails <strong>sorted lexicographically<\/strong> (as strings). Two accounts belong to the same person only if their emails overlap transitively \u2014 e.g., if account A shares an email with account B, and account B shares a different email with account C, then A, B, and C should all be merged into one account, even though A and C may share no email directly.<\/p><p>You may return the accounts (and the emails within each account) in <strong>any order<\/strong>.<\/p><p>This goes beyond simple pairwise connectivity (as in Redundant Connection): the \"nodes\" being unioned are emails, not integer-labeled cities, and after computing connectivity we must also perform a non-trivial output-construction step \u2014 grouping emails by root, picking a name for each group, and sorting.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: accounts = [<\/span><span>  [\"John\", \"johnsmith@mail.com\", \"john_newyork@mail.com\"],<\/span><span>  [\"John\", \"johnsmith@mail.com\", \"john00@mail.com\"],<\/span><span>  [\"Mary\", \"mary@mail.com\"],<\/span><span>  [\"John\", \"johnnybravo@mail.com\"]<\/span><span>]<\/span><span>Output: [<\/span><span>  [\"John\", \"john00@mail.com\", \"john_newyork@mail.com\", \"johnsmith@mail.com\"],<\/span><span>  [\"Mary\", \"mary@mail.com\"],<\/span><span>  [\"John\", \"johnnybravo@mail.com\"]<\/span><span>]<\/span><\/pre><p>Explanation: The first and second \"John\" accounts share the email \"johnsmith@mail.com\", so they merge into one account with all three of their emails combined and sorted. The third \"John\" (johnnybravo@mail.com) shares no email with anyone, so it stays separate \u2014 even though the name matches, it's a different physical person.<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: accounts = [<\/span><span>  [\"Alice\", \"a1@mail.com\"],<\/span><span>  [\"Alice\", \"a1@mail.com\", \"a2@mail.com\"],<\/span><span>  [\"Alice\", \"a2@mail.com\", \"a3@mail.com\"]<\/span><span>]<\/span><span>Output: [[\"Alice\", \"a1@mail.com\", \"a2@mail.com\", \"a3@mail.com\"]]<\/span><\/pre><p>Explanation: Account 1 shares \"a1@mail.com\" with account 2. Account 2 shares \"a2@mail.com\" with account 3. Even though account 1 and account 3 share no email directly, they are transitively connected through account 2, so all three merge into a single account.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= accounts.length &lt;= 1000<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>2 &lt;= accounts[i].length &lt;= 10<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= accounts[i][j].length &lt;= 30<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>accounts[i][0]<\/code> consists of English letters.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>accounts[i][j]<\/code> (for <code>j &gt; 0<\/code>) is a valid email address.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The total number of emails across all accounts does not exceed 10^4 (i.e., the input size is bounded, but can still be large enough that an O(n^2) pairwise merge is noticeably slow).<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Treat each account as a set of emails. Repeatedly scan all pairs of account-groups; if any two groups share an email, merge them into one group (union of their email sets) and restart the scan (since merging could create new overlaps). This is at least O(k^2 * m) where k is the number of accounts and m is emails per account, and the \"restart the scan after each merge\" logic is error-prone and can degrade badly \u2014 you might need many passes before reaching a fixed point (imagine a long chain A-B-C-D-...-Z where merges only cascade one link per pass).<\/p><p><strong>What's inefficient<\/strong>: We're redoing full-collection scans to catch transitive merges that a proper connectivity structure would handle automatically and incrementally.<\/p><p><strong>The insight<\/strong>: Model every <strong>distinct email<\/strong> as a node in a Union-Find structure (not the accounts themselves \u2014 accounts are just the mechanism that tells us which emails to union together). For each account, union all of its emails together (e.g., union each email with the account's first email) \u2014 this directly encodes \"these emails belong to the same account, hence the same person.\" Because Union-Find's <code>find<\/code> operation naturally resolves transitive chains (if a-b are unioned and b-c are unioned, <code>find(a) == find(c)<\/code> automatically), we get the full transitive merging for free, in near-linear time, without any manual \"restart and rescan\" logic. After processing all accounts, group emails by their root parent, attach the correct name (any account containing that root's group has the right name, since all accounts in a merged group share the same name per the problem's guarantee), sort each group's emails, and output.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Initialize a Union-Find (DSU) over emails using a dictionary-based parent map (since emails are strings, not small integers): <code>parent[email] = email<\/code> for every email seen so far (add lazily as encountered).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Also maintain <code>email_to_name[email] = name<\/code> for every email, recording which name it belongs to (any account containing this email will have the same name as all others in its eventual merged group).<\/div><div class=\"li\" style=\"margin-left:0px\">3. For each account <code>[name, email_0, email_1, ..., email_k]<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Record <code>email_to_name[email_j] = name<\/code> for each email in this account.<\/div><div class=\"li\" style=\"margin-left:18px\">b. Union <code>email_0<\/code> with every other email in this same account (<code>email_1<\/code>, <code>email_2<\/code>, ...), so all emails in this one account end up in the same DSU component.<\/div><div class=\"li\" style=\"margin-left:0px\">4. After processing all accounts, group all seen emails by their DSU root (<code>find(email)<\/code>), using a dictionary mapping <code>root -&gt; list of emails<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. For each root/group, sort the list of emails lexicographically, look up the name via <code>email_to_name[any email in the group]<\/code> (they're all the same name), and build the output entry <code>[name] + sorted_emails<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. Return the list of all such output entries (order among entries doesn't matter).<\/div>", "solution": "<pre><span>from typing import List, Dict<\/span><span>from collections import defaultdict<\/span><span><\/span><span><\/span><span>class UnionFind:<\/span><span>    def __init__(self):<\/span><span>        self.parent: Dict[str, str] = {}<\/span><span><\/span><span>    def add(self, x: str) -&gt; None:<\/span><span>        if x not in self.parent:<\/span><span>            self.parent[x] = x<\/span><span><\/span><span>    def find(self, x: str) -&gt; str:<\/span><span>        self.add(x)<\/span><span>        while self.parent[x] != x:<\/span><span>            self.parent[x] = self.parent[self.parent[x]]<\/span><span>            x = self.parent[x]<\/span><span>        return x<\/span><span><\/span><span>    def union(self, x: str, y: str) -&gt; None:<\/span><span>        rx, ry = self.find(x), self.find(y)<\/span><span>        if rx != ry:<\/span><span>            self.parent[rx] = ry<\/span><span><\/span><span><\/span><span>def accounts_merge(accounts: List[List[str]]) -&gt; List[List[str]]:<\/span><span>    uf = UnionFind()<\/span><span>    email_to_name: Dict[str, str] = {}<\/span><span><\/span><span>    for account in accounts:<\/span><span>        name = account[0]<\/span><span>        emails = account[1:]<\/span><span>        first_email = emails[0]<\/span><span>        for email in emails:<\/span><span>            email_to_name[email] = name<\/span><span>            uf.union(first_email, email)<\/span><span><\/span><span>    groups: Dict[str, List[str]] = defaultdict(list)<\/span><span>    for email in email_to_name:<\/span><span>        root = uf.find(email)<\/span><span>        groups[root].append(email)<\/span><span><\/span><span>    result = []<\/span><span>    for root, emails in groups.items():<\/span><span>        name = email_to_name[root]<\/span><span>        result.append([name] + sorted(emails))<\/span><span><\/span><span>    return result<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    accounts1 = [<\/span><span>        [\"John\", \"johnsmith@mail.com\", \"john_newyork@mail.com\"],<\/span><span>        [\"John\", \"johnsmith@mail.com\", \"john00@mail.com\"],<\/span><span>        [\"Mary\", \"mary@mail.com\"],<\/span><span>        [\"John\", \"johnnybravo@mail.com\"],<\/span><span>    ]<\/span><span>    for entry in accounts_merge(accounts1):<\/span><span>        print(entry)<\/span><span>    # Expected (order may vary):<\/span><span>    # ['John', 'john00@mail.com', 'john_newyork@mail.com', 'johnsmith@mail.com']<\/span><span>    # ['Mary', 'mary@mail.com']<\/span><span>    # ['John', 'johnnybravo@mail.com']<\/span><span><\/span><span>    accounts2 = [<\/span><span>        [\"Alice\", \"a1@mail.com\"],<\/span><span>        [\"Alice\", \"a1@mail.com\", \"a2@mail.com\"],<\/span><span>        [\"Alice\", \"a2@mail.com\", \"a3@mail.com\"],<\/span><span>    ]<\/span><span>    print(accounts_merge(accounts2))<\/span><span>    # Expected: [['Alice', 'a1@mail.com', 'a2@mail.com', 'a3@mail.com']]<\/span><\/pre>", "dry": "<p>Example 1: <code>accounts = [[\"John\",\"johnsmith@mail.com\",\"john_newyork@mail.com\"], [\"John\",\"johnsmith@mail.com\",\"john00@mail.com\"], [\"Mary\",\"mary@mail.com\"], [\"John\",\"johnnybravo@mail.com\"]]<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Account 0 (\"John\"): emails = [johnsmith, john_newyork] (using shorthand, dropping \"@mail.com\" for brevity).<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>email_to_name[johnsmith] = John<\/code>, <code>email_to_name[john_newyork] = John<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Union(johnsmith, john_newyork). Both are new \u2192 parent[johnsmith]=johnsmith, parent[john_newyork]=johnsmith (say union attaches second under first's root). Root of both is now <code>johnsmith<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Account 1 (\"John\"): emails = [johnsmith, john00].<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>email_to_name[johnsmith] = John<\/code> (again), <code>email_to_name[john00] = John<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Union(johnsmith, john00). <code>find(johnsmith) = johnsmith<\/code>. <code>john00<\/code> is new \u2192 <code>parent[john00] = johnsmith<\/code>. Root of john00 becomes <code>johnsmith<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Now {johnsmith, john_newyork, john00} all share root <code>johnsmith<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Account 2 (\"Mary\"): emails = [mary].<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>email_to_name[mary] = Mary<\/code>. Union has nothing else to merge with (only one email) \u2014 mary is its own root.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Account 3 (\"John\"): emails = [johnnybravo].<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>email_to_name[johnnybravo] = John<\/code>. johnnybravo is its own root (no other email in this account to union with).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Grouping by root:<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Root <code>johnsmith<\/code> \u2192 group {johnsmith, john_newyork, john00} \u2192 name \"John\" \u2192 sorted: [john00, john_newyork, johnsmith] (lexicographic: \"john00@mail.com\" &lt; \"john_newyork@mail.com\" &lt; \"johnsmith@mail.com\" \u2014 comparing character by character, '0' &lt; '_' &lt; 's' at the differing position after \"john\").<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Root <code>mary<\/code> \u2192 group {mary} \u2192 name \"Mary\" \u2192 sorted: [mary].<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Root <code>johnnybravo<\/code> \u2192 group {johnnybravo} \u2192 name \"John\" \u2192 sorted: [johnnybravo].<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Output: <code>[[\"John\",\"john00@mail.com\",\"john_newyork@mail.com\",\"johnsmith@mail.com\"], [\"Mary\",\"mary@mail.com\"], [\"John\",\"johnnybravo@mail.com\"]]<\/code> (order of the three groups may vary). Matches expected output.<\/div>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(N log N) where N is the total number of emails across all accounts \u2014 unioning all emails takes O(N * alpha(N)) ~ O(N) amortized, but sorting the emails within each group costs O(N log N) in total (each email is sorted once as part of whichever group it ends up in).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(N) for the <code>parent<\/code> dictionary, <code>email_to_name<\/code> dictionary, and group lists.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 When the entities to be unioned are not small contiguous integers (here, emails are strings), use a dictionary-based Union-Find (<code>parent<\/code> as a dict) instead of an array \u2014 the logic is identical, just keyed differently.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The key modeling trick: union on the *emails*, not the *account indices* \u2014 this correctly captures transitive merges across accounts that only indirectly overlap (Example 2's chain a1-a2-a3), which a naive \"merge accounts pairwise\" approach handles clumsily or incorrectly without repeated passes.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting to also track name via a separate map \u2014 since Union-Find only tracks connectivity, you need a side dictionary to recover the name associated with each merged group at output time.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: Redundant Connection, Most Stones Removed with Same Row or Column (union on shared coordinates), Number of Islands II (dynamic online connectivity on a grid).<\/div>"}], "18_union_find-done", MORE);
+</script>
+</body>
+</html>

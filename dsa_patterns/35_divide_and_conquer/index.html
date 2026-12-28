@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Divide and Conquer — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Divide and Conquer</h1>
+<p>Pattern 35 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Divide and Conquer',
+story:'Sorting a huge pile of papers: split it between two friends, let each sort their half, then merge the two sorted piles.',
+idea:'<strong>Split</strong>, solve each half the same way, <strong>combine</strong>. The clever work is usually in the combine step.',
+clues:['halves are independent','merge sort, quickselect','count pairs across halves'],
+demo:'Merge sort <code>[5,2,4,1]</code>.',
+code:`def sort(a):
+    if len(a) <= 1: return a               #@base
+    m = len(a) // 2                        #@split
+    x, y = sort(a[:m]), sort(a[m:])
+    out = []
+    while x and y:
+        out.append((x if x[0] <= y[0] else y).pop(0))   #@merge
+    return out + x + y                     #@done`,
+trace(s){const stack=[];const v=(...more)=>[S('recursion path',stack),...more];
+function go(a){stack.push('['+a+']');if(a.length<=1){s('base',`[${a}] is already sorted.`,v(A(a)));stack.pop();return a;}
+const m=a.length>>1;s('split',`Split [${a}] into [${a.slice(0,m)}] and [${a.slice(m)}].`,v(A(a)));const x=go(a.slice(0,m)),y=go(a.slice(m)),out=[];
+while(x.length&&y.length){const p=x[0],q=y[0],left=p<=q;out.push((left?x:y).shift());s('merge',`Compare the fronts ${p} and ${q}.`,v(A(left?[p,...x]:x),A(left?y:[q,...y]),S('merged',out)),{},['Which front goes next?',[`${p}`,`${q}`],left?0:1]);}
+const r=out.concat(x,y);s('done',`Merged: [${r}].`,v(A(r,{hit:r.map((_,i)=>i)})));stack.pop();return r;}
+go([5,2,4,1]);},
+cost:'Merge sort O(n log n) time, O(n) space.',
+traps:['Always have a base case.','<code>pop(0)</code> is O(n); use indices in real code.','Quickselect is O(n) on average, O(n²) worst.'],
+quiz:[['Count inversions.',true,'During merge.'],['Fibonacci.',false,'Subproblems overlap: DP.'],['Kth largest without full sort.',true,'Quickselect.'],['Balanced brackets.',false,'Stack.']],
+recall:[['Three steps?','Split, solve, combine.'],['Difference from DP?','Subproblems do not overlap.']]};
+const MORE = {brute:['Quadratic sorting',n=>n*n/2,'Merge sort',n=>n*Math.log2(n)],
+drive:{intro:'Do the merge step yourself.',hint:'Take the smaller of the two fronts.',
+init:()=>({x:[2,6,9],y:[1,4,10],out:[]}),view:t=>[S('left half',t.x),S('right half',t.y),S('merged',t.out)],ask:()=>'Take from which side?',actions:()=>['Left','Right'],
+right:t=>!t.y.length||(t.x.length&&t.x[0]<=t.y[0])?0:1,go:t=>{t.out.push((!t.y.length||(t.x.length&&t.x[0]<=t.y[0])?t.x:t.y).shift());return 'Taken.';},done:t=>t.x.length||t.y.length?'':'Sorted: '+t.out},
+first:{title:'Walkthrough: merge sort',inputs:{nums:[5,2,4,1]},check:v=>v.nums.length>8?'Up to 8 numbers.':'',
+trace(s,{nums}){const stack=[];const v=(...m)=>[S('recursion path',stack),...m];(function go(a){stack.push('['+a+']');if(a.length<=1){s('base',`[${a}] is sorted.`,v(A(a)));stack.pop();return a;}const m=a.length>>1;s('split',`Split into [${a.slice(0,m)}] and [${a.slice(m)}].`,v(A(a)));const x=go(a.slice(0,m)),y=go(a.slice(m)),out=[];while(x.length&&y.length){const p=x[0],q=y[0],l=p<=q;s('merge',`Fronts ${p} and ${q}: take ${l?p:q}.`,v(S('left',x),S('right',y),S('merged',out)),{},p!==q?['Which goes next?',[`${p}`,`${q}`],l?0:1]:null);out.push((l?x:y).shift());}const r=out.concat(x,y);s('done',`Merged: [${r}].`,v(A(r)));stack.pop();return r;})(nums);}},
+walks:[
+{title:'Walkthrough: quickselect for kth largest (medium)',intro:'Partition around a pivot, then recurse into only ONE side.',inputs:{nums:[3,2,1,5,6,4],k:2},check:v=>v.k<1||v.k>v.nums.length?'k between 1 and the length.':'',
+code:`def kth(a, k):
+    t = len(a) - k; l, r = 0, len(a) - 1   #@start
+    while True:
+        p = partition(a, l, r)             #@part
+        if p == t: return a[p]             #@found
+        if p < t: l = p + 1                #@right
+        else: r = p - 1                    #@left`,
+trace(s,{nums,k}){const a=[...nums],t=a.length-k;let l=0,r=a.length-1;const v=(p)=>[A(a,{p:{pivot:p},dim:a.map((_,i)=>i).filter(i=>i<l||i>r)})];s('start',`In sorted order the answer sits at index ${t}.`,v(-1));while(true){const x=a[r];let p=l;for(let i=l;i<r;i++)if(a[i]<x){[a[i],a[p]]=[a[p],a[i]];p++;}[a[p],a[r]]=[a[r],a[p]];s('part',`Pivot ${x} is now at its final index ${p}.`,v(p),{target:t});if(p===t){s('found',`Answer: ${a[p]}.`,v(p),{},[`Pivot index ${p}, target ${t}. Next?`,['Stop, found','Keep searching'],0]);return;}const go=p<t;if(go)l=p+1;else r=p-1;s(go?'right':'left',`Only the ${go?'right':'left'} side matters.`,v(-1),{},[`Pivot index ${p}, target ${t}. Search?`,['Right side','Left side'],go?0:1]);}}},
+{title:'Walkthrough: count smaller with merge sort (hard)',intro:'While merging, when a left item goes out, every right item already taken was smaller and came after it.',inputs:{nums:[5,2,6,1]},check:v=>v.nums.length>6?'Up to 6 numbers.':'',
+code:`def merge(left, right):
+    out, taken = [], 0
+    while left or right:
+        if right and (not left or right[0].val < left[0].val):
+            out.append(right.pop(0)); taken += 1   #@right
+        else:
+            item = left.pop(0)
+            res[item.idx] += taken         #@left
+            out.append(item)
+    return out                             #@done`,
+trace(s,{nums}){const res=nums.map(()=>0);const v=(x,y,o)=>[S('left',x.map(i=>nums[i])),S('right',y.map(i=>nums[i])),S('merged',o.map(i=>nums[i])),A(res)];(function go(ids){if(ids.length<2)return ids;const m=ids.length>>1,x=go(ids.slice(0,m)),y=go(ids.slice(m)),o=[];let t=0;while(x.length||y.length){const q=x.length&&y.length?['Which goes out first?',[`Left ${nums[x[0]]}`,`Right ${nums[y[0]]}`],nums[y[0]]<nums[x[0]]?1:0]:null;if(y.length&&(!x.length||nums[y[0]]<nums[x[0]])){o.push(y.shift());t++;s('right',`Right item out. taken = ${t}.`,v(x,y,o),{taken:t},q);}else{const i=x.shift();res[i]+=t;o.push(i);s('left',`${nums[i]} goes out: add ${t} to its count.`,v(x,y,o),{taken:t},q);}}s('done','Half merged.',v([],[],o));return o;})(nums.map((_,i)=>i));s('done',`Counts: [${res}].`,[A(nums),A(res)]);}}]};
+mount(LESSON, [{"level": "Easy", "title": "Sort an Array (Merge Sort)", "statement": "<p>Given an array of integers <code>nums<\/code>, sort the array in ascending order and return it. You must implement your own sorting algorithm rather than calling a built-in sort function \u2014 specifically, implement <strong>merge sort<\/strong>, which must run in <code>O(n log n)<\/code> time.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>nums = [5,2,3,1]<\/code><\/p><p>Output: <code>[1,2,3,5]<\/code><\/p><p>Explanation: The array sorted in ascending order.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>nums = [5,1,1,2,0,0]<\/code><\/p><p>Output: <code>[0,0,1,1,2,5]<\/code><\/p><p>Explanation: Duplicate values (<code>1<\/code> and <code>0<\/code> each appear twice) are preserved and placed correctly relative to all other values.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 5 * 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-5 * 10^4 &lt;= nums[i] &lt;= 5 * 10^4<\/code><\/div>", "intuition": "<p>The brute-force approach is something like insertion sort or bubble sort: repeatedly scan the array and swap adjacent out-of-order elements, or insert each element into its correct position among the already-sorted prefix. Both run in <code>O(n^2)<\/code> time in the worst case \u2014 for <code>n<\/code> up to <code>5*10^4<\/code>, that's up to <code>2.5*10^9<\/code> operations, far too slow.<\/p><p>The inefficiency in <code>O(n^2)<\/code> sorts is that they only ever compare/move elements a small, local distance at a time, so fixing a badly-placed element (e.g., the largest value sitting at the front) requires many small steps. Divide and conquer breaks this by working on the problem at multiple scales simultaneously: instead of asking \"how do I sort this whole array directly,\" ask \"if I could already sort each half, how cheaply could I combine two sorted halves into one sorted whole?\" Merging two already-sorted arrays of total length <code>n<\/code> takes only <code>O(n)<\/code> \u2014 a single linear scan with two pointers, always taking the smaller of the two current front elements.<\/p><p>Recursively splitting the array in half until each piece has 0 or 1 elements (trivially sorted) and then merging pairs of sorted pieces back together bottom-up gives <code>O(log n)<\/code> levels of splitting, each level doing <code>O(n)<\/code> total merge work \u2014 <code>O(n log n)<\/code> overall, a large improvement over <code>O(n^2)<\/code>.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Define <code>merge_sort(arr)<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Base case<\/strong>: if <code>len(arr) &lt;= 1<\/code>, it is already sorted; return it as-is.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Divide<\/strong>: split <code>arr<\/code> into <code>left = arr[:mid]<\/code> and <code>right = arr[mid:]<\/code> where <code>mid = len(arr) // 2<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Conquer<\/strong>: recursively compute <code>sorted_left = merge_sort(left)<\/code> and <code>sorted_right = merge_sort(right)<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Combine<\/strong>: return <code>merge(sorted_left, sorted_right)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Define <code>merge(left, right)<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Use two pointers <code>i = 0<\/code> (into <code>left<\/code>) and <code>j = 0<\/code> (into <code>right<\/code>), and a <code>result<\/code> list.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 While both pointers are within bounds: compare <code>left[i]<\/code> and <code>right[j]<\/code>; append the smaller one to <code>result<\/code> and advance that pointer.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Once one side is exhausted, append the entire remaining tail of the other side to <code>result<\/code> (it's already sorted, so no more comparisons are needed).<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Return <code>result<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Call <code>merge_sort(nums)<\/code> and return the result.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def merge(left: List[int], right: List[int]) -&gt; List[int]:<\/span><span>    result = []<\/span><span>    i, j = 0, 0<\/span><span><\/span><span>    while i &lt; len(left) and j &lt; len(right):<\/span><span>        if left[i] &lt;= right[j]:<\/span><span>            result.append(left[i])<\/span><span>            i += 1<\/span><span>        else:<\/span><span>            result.append(right[j])<\/span><span>            j += 1<\/span><span><\/span><span>    result.extend(left[i:])<\/span><span>    result.extend(right[j:])<\/span><span>    return result<\/span><span><\/span><span><\/span><span>def merge_sort(arr: List[int]) -&gt; List[int]:<\/span><span>    if len(arr) &lt;= 1:<\/span><span>        return arr<\/span><span><\/span><span>    mid = len(arr) // 2<\/span><span>    sorted_left = merge_sort(arr[:mid])<\/span><span>    sorted_right = merge_sort(arr[mid:])<\/span><span>    return merge(sorted_left, sorted_right)<\/span><span><\/span><span><\/span><span>def sort_array(nums: List[int]) -&gt; List[int]:<\/span><span>    return merge_sort(nums)<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(sort_array([5, 2, 3, 1]))          # Expected: [1, 2, 3, 5]<\/span><span>    print(sort_array([5, 1, 1, 2, 0, 0]))    # Expected: [0, 0, 1, 1, 2, 5]<\/span><span>    print(sort_array([1]))                    # Expected: [1]<\/span><\/pre>", "dry": "<p>Input: <code>nums = [5, 2, 3, 1]<\/code><\/p><p><strong>Recursion tree (divide phase)<\/strong>:<\/p><pre><span>merge_sort([5,2,3,1])<\/span><span>\u251c\u2500\u2500 merge_sort([5,2])<\/span><span>\u2502   \u251c\u2500\u2500 merge_sort([5]) -&gt; [5]  (base case)<\/span><span>\u2502   \u2514\u2500\u2500 merge_sort([2]) -&gt; [2]  (base case)<\/span><span>\u2514\u2500\u2500 merge_sort([3,1])<\/span><span>    \u251c\u2500\u2500 merge_sort([3]) -&gt; [3]  (base case)<\/span><span>    \u2514\u2500\u2500 merge_sort([1]) -&gt; [1]  (base case)<\/span><\/pre><p><strong>Combine phase (merging back up)<\/strong>:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>merge([5], [2])<\/code>: compare <code>5<\/code> vs <code>2<\/code> \u2192 <code>2<\/code> smaller, append <code>2<\/code>; left exhausted on next check? No \u2014 <code>i=0,j=1<\/code> now, right is exhausted (<code>j<\/code> out of bounds) \u2192 append remaining left tail <code>[5]<\/code> \u2192 result <code>[2, 5]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>merge([3], [1])<\/code>: compare <code>3<\/code> vs <code>1<\/code> \u2192 <code>1<\/code> smaller, append <code>1<\/code>; right exhausted \u2192 append remaining left tail <code>[3]<\/code> \u2192 result <code>[1, 3]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>merge([2,5], [1,3])<\/code>:<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>i=0,j=0<\/code>: <code>left[0]=2<\/code> vs <code>right[0]=1<\/code> \u2192 <code>1<\/code> smaller, append <code>1<\/code>, <code>j=1<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>i=0,j=1<\/code>: <code>left[0]=2<\/code> vs <code>right[1]=3<\/code> \u2192 <code>2<\/code> smaller, append <code>2<\/code>, <code>i=1<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>i=1,j=1<\/code>: <code>left[1]=5<\/code> vs <code>right[1]=3<\/code> \u2192 <code>3<\/code> smaller, append <code>3<\/code>, <code>j=2<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>j=2<\/code> out of bounds (right exhausted) \u2192 append remaining left tail <code>[5]<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Result: <code>[1, 2, 3, 5]<\/code>.<\/div><p>Final output: <code>[1, 2, 3, 5]<\/code>. \u2705 matches Example 1.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(n log n)<\/code> \u2014 there are <code>O(log n)<\/code> levels of recursive splitting, and merging at each level does <code>O(n)<\/code> total work across all merges on that level.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(n)<\/code> \u2014 the <code>merge<\/code> function allocates new lists proportional to the input size at each level, and the recursion stack depth is <code>O(log n)<\/code>.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The divide-and-conquer template \u2014 base case, split into independent subproblems, recurse, then combine \u2014 is the same skeleton used across merge sort, quicksort, quickselect, and many tree-construction problems; only the \"combine\" step differs.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting to append the *entire* leftover tail of whichever side isn't exhausted yet inside <code>merge<\/code> \u2014 since both sides are already individually sorted, the leftover tail needs no further comparison, and skipping this step (or re-looping unnecessarily) is a frequent bug.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Merge sort's <code>O(n log n)<\/code> guarantee (even in the worst case, unlike quicksort) is exactly why the \"merge\" combine-step idea reappears in problems like <strong>Count of Smaller Numbers After Self<\/strong>, where counting cross-inversions during the merge step is the whole point.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Kth Largest Element in an Array<\/strong> (quickselect \u2014 a divide-and-conquer variant that only recurses into one half), <strong>Merge k Sorted Lists<\/strong>.<\/div>"}, {"level": "Medium", "title": "Kth Largest Element in an Array", "statement": "<p>Given an integer array <code>nums<\/code> and an integer <code>k<\/code>, return the <code>k<\/code>-th largest element in the array. Note that it is the <code>k<\/code>-th largest element <strong>in sorted order<\/strong>, not the <code>k<\/code>-th distinct element \u2014 duplicates count individually toward the ranking.<\/p><p>You must solve it without sorting the entire array (a full sort would be a valid but suboptimal <code>O(n log n)<\/code> solution) \u2014 aim for average <code>O(n)<\/code> time using a divide-and-conquer approach.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>nums = [3,2,1,5,6,4]<\/code>, <code>k = 2<\/code><\/p><p>Output: <code>5<\/code><\/p><p>Explanation: Sorted descending, <code>nums<\/code> is <code>[6,5,4,3,2,1]<\/code>; the 2nd largest element is <code>5<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>nums = [3,2,3,1,2,4,5,5,6]<\/code>, <code>k = 4<\/code><\/p><p>Output: <code>4<\/code><\/p><p>Explanation: Sorted descending, <code>nums<\/code> is <code>[6,5,5,4,3,3,2,2,1]<\/code>; the 4th largest element is <code>4<\/code> (duplicates <code>5,5<\/code> and <code>3,3<\/code> each occupy two separate ranks).<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= k &lt;= nums.length &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^4 &lt;= nums[i] &lt;= 10^4<\/code><\/div>", "intuition": "<p>The straightforward brute-force approach fully sorts <code>nums<\/code> (ascending or descending) and directly indexes the <code>k<\/code>-th position: <code>O(n log n)<\/code> time. That's the natural upgrade path from the \"Sort an Array\" merge-sort problem, but it does more work than necessary \u2014 you don't need every element fully ordered, you only need to correctly identify *one* position (the <code>k<\/code>-th largest) and correctly partition everything relative to it.<\/p><p>This is exactly the twist that \"Kth Largest Element\" adds on top of straightforward divide-and-conquer sorting: instead of recursing into <strong>both<\/strong> halves after splitting (as merge sort does), you can use a <strong>pivot-based partition<\/strong> (like quicksort's partition step) to split the array into \"elements greater than the pivot\" and \"elements less than the pivot\" in <code>O(n)<\/code> for that level, and then \u2014 critically \u2014 you only need to recurse into <strong>whichever one side<\/strong> actually contains the rank you're looking for. This is the \"quickselect\" algorithm: it inherits divide-and-conquer's structure (split, recurse, combine) but discards the \"recurse into both halves\" step, since only one half can possibly contain the k-th largest element once you know how many elements landed on each side of the pivot.<\/p><p>Because you throw away one whole side at every level instead of processing it, the expected total work drops from <code>O(n log n)<\/code> (sum of <code>n<\/code> work across <code>O(log n)<\/code> levels touching *everything*) to <code>O(n)<\/code> on average (<code>n + n/2 + n/4 + ... \u2248 2n<\/code>), a real asymptotic improvement \u2014 at the cost of losing the fully-sorted output and (for adversarial pivot choices) a worst-case <code>O(n^2)<\/code>, which random pivot selection makes vanishingly unlikely in practice.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Convert \"k-th largest\" into a <strong>0-indexed target rank in ascending order<\/strong>: if the array were sorted ascending, the k-th largest sits at index <code>n - k<\/code> (e.g., the 1st largest is at the last index <code>n-1<\/code>; the k-th largest is <code>k-1<\/code> positions in from the end).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Define <code>quickselect(arr, target_index)<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Base case<\/strong>: if <code>len(arr) == 1<\/code>, return <code>arr[0]<\/code> (it must be the answer for whatever <code>target_index<\/code> remains, which will be <code>0<\/code>).<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Pick a pivot<\/strong>: choose a pivot value from <code>arr<\/code> (e.g., a random element, to avoid worst-case behavior on adversarial or already-sorted input).<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Partition<\/strong>: split <code>arr<\/code> into three lists \u2014 <code>less<\/code> (elements <code>&lt; pivot<\/code>), <code>equal<\/code> (elements <code>== pivot<\/code>), <code>greater<\/code> (elements <code>&gt; pivot<\/code>).<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Recurse into exactly one side<\/strong>, based on where <code>target_index<\/code> falls relative to the partition sizes:<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 If <code>target_index &lt; len(less)<\/code>: the answer is in <code>less<\/code>; recurse with <code>quickselect(less, target_index)<\/code>.<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 Else if <code>target_index &lt; len(less) + len(equal)<\/code>: the answer is exactly the pivot value (it lands within the \"equal\" block); return <code>pivot<\/code>.<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 Else: the answer is in <code>greater<\/code>; recurse with <code>quickselect(greater, target_index - len(less) - len(equal))<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Call <code>quickselect(nums, n - k)<\/code> and return the result.<\/div>", "solution": "<pre><span>import random<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>def quickselect(arr: List[int], target_index: int) -&gt; int:<\/span><span>    if len(arr) == 1:<\/span><span>        return arr[0]<\/span><span><\/span><span>    pivot = random.choice(arr)<\/span><span>    less = [x for x in arr if x &lt; pivot]<\/span><span>    equal = [x for x in arr if x == pivot]<\/span><span>    greater = [x for x in arr if x &gt; pivot]<\/span><span><\/span><span>    if target_index &lt; len(less):<\/span><span>        return quickselect(less, target_index)<\/span><span>    elif target_index &lt; len(less) + len(equal):<\/span><span>        return pivot<\/span><span>    else:<\/span><span>        return quickselect(greater, target_index - len(less) - len(equal))<\/span><span><\/span><span><\/span><span>def find_kth_largest(nums: List[int], k: int) -&gt; int:<\/span><span>    n = len(nums)<\/span><span>    target_index = n - k  # 0-indexed position in ascending sorted order<\/span><span>    return quickselect(nums, target_index)<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(find_kth_largest([3, 2, 1, 5, 6, 4], 2))               # Expected: 5<\/span><span>    print(find_kth_largest([3, 2, 3, 1, 2, 4, 5, 5, 6], 4))      # Expected: 4<\/span><span>    print(find_kth_largest([1], 1))                               # Expected: 1<\/span><\/pre>", "dry": "<p>Input: <code>nums = [3, 2, 1, 5, 6, 4]<\/code>, <code>k = 2<\/code> \u2192 target ascending index <code>= n - k = 6 - 2 = 4<\/code>.<\/p><p><strong>Call <code>quickselect([3,2,1,5,6,4], target=4)<\/code><\/strong>:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Pick pivot <code>= 3<\/code> (first element, for a deterministic trace).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Partition: <code>less = [2,1]<\/code> (values <code>&lt;3<\/code>), <code>equal = [3]<\/code>, <code>greater = [5,6,4]<\/code> (values <code>&gt;3<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>len(less) = 2<\/code>. Is <code>target(4) &lt; 2<\/code>? No.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Is <code>target(4) &lt; len(less)+len(equal) = 2+1=3<\/code>? No.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Recurse into <code>greater<\/code>, with new target <code>= target - len(less) - len(equal) = 4 - 2 - 1 = 1<\/code>.<\/div><p><strong>Call <code>quickselect([5,6,4], target=1)<\/code><\/strong>:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Pick pivot <code>= 5<\/code> (first element).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Partition: <code>less = [4]<\/code>, <code>equal = [5]<\/code>, <code>greater = [6]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>len(less) = 1<\/code>. Is <code>target(1) &lt; 1<\/code>? No.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Is <code>target(1) &lt; len(less)+len(equal) = 1+1=2<\/code>? Yes \u2192 the target index falls in the \"equal\" block \u2192 return <code>pivot = 5<\/code>.<\/div><p>Final answer: <code>5<\/code>. \u2705 matches Example 1 (2nd largest of <code>[3,2,1,5,6,4]<\/code> is <code>5<\/code>).<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(n)<\/code> on average (each recursive level does <code>O(size of current subarray)<\/code> partition work, and the subarray size shrinks geometrically on average with random pivots \u2014 <code>n + n/2 + n/4 + ... = O(n)<\/code>). Worst case <code>O(n^2)<\/code> with consistently bad pivot choices, which random pivot selection makes extremely unlikely in practice.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(n)<\/code> for the partition lists created at each recursion level (this simple list-comprehension version is not truly in-place); an in-place Lomuto/Hoare partition variant reduces this to <code>O(log n)<\/code> expected recursion-stack space.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Quickselect is divide-and-conquer with a twist: it recurses into only <strong>one<\/strong> branch instead of both, which is what drops it from <code>O(n log n)<\/code> to expected <code>O(n)<\/code> \u2014 recognize this \"only one side can matter\" property whenever a problem asks for a single rank/order-statistic rather than a full ordering.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting to adjust <code>target_index<\/code> when recursing into <code>greater<\/code> \u2014 the index must be shifted down by <code>len(less) + len(equal)<\/code> since those elements are no longer part of the subarray being searched.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Using a random pivot (rather than always the first or last element) is what protects against the <code>O(n^2)<\/code> worst case on adversarial or already-sorted inputs \u2014 this is a standard, low-cost hardening technique worth applying by default.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Sort an Array<\/strong> (full merge sort, when you need every element ordered), <strong>Top K Frequent Elements<\/strong> (same quickselect idea applied to frequency counts), <strong>Median of Two Sorted Arrays<\/strong> (a related order-statistic divide-and-conquer problem).<\/div>"}, {"level": "Hard", "title": "Count of Smaller Numbers After Self", "statement": "<p>Given an integer array <code>nums<\/code>, return an integer array <code>counts<\/code> where <code>counts[i]<\/code> is the number of elements to the <strong>right<\/strong> of index <code>i<\/code> (i.e., at some index <code>j &gt; i<\/code>) whose value is <strong>strictly smaller<\/strong> than <code>nums[i]<\/code>.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>nums = [5,2,6,1]<\/code><\/p><p>Output: <code>[2,1,1,0]<\/code><\/p><p>Explanation: To the right of <code>5<\/code> (index 0): <code>2,6,1<\/code> \u2014 of these, <code>2<\/code> and <code>1<\/code> are smaller \u2192 count <code>2<\/code>. To the right of <code>2<\/code> (index 1): <code>6,1<\/code> \u2014 only <code>1<\/code> is smaller \u2192 count <code>1<\/code>. To the right of <code>6<\/code> (index 2): <code>1<\/code> \u2014 smaller \u2192 count <code>1<\/code>. To the right of <code>1<\/code> (index 3): nothing \u2192 count <code>0<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>nums = [-1,-1]<\/code><\/p><p>Output: <code>[0,0]<\/code><\/p><p>Explanation: Neither <code>-1<\/code> is *strictly* smaller than the other (they're equal), so both counts are <code>0<\/code> even though there is one element to the right of the first.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^4 &lt;= nums[i] &lt;= 10^4<\/code><\/div>", "intuition": "<p>The brute-force approach checks, for every index <code>i<\/code>, every index <code>j &gt; i<\/code>, comparing <code>nums[j] &lt; nums[i]<\/code> directly: <code>O(n^2)<\/code> time. For <code>n<\/code> up to <code>10^5<\/code>, that's up to <code>10^10<\/code> comparisons \u2014 far too slow.<\/p><p>This is a natural \"hard\" escalation of the plain merge-sort divide-and-conquer template (as used in \"Sort an Array\"): the twist is that we don't actually want the sorted array as the final answer \u2014 we want a <strong>side-effect measurement<\/strong> (a count, per original index) computed *while* the sort happens. This is the key insight: <strong>merging two sorted halves is exactly where cross-comparisons between \"left-half elements\" and \"right-half elements\" naturally occur<\/strong> \u2014 and since after dividing the array in half, every index in the right half is, by construction, a later original position than every index in the left half, any time we discover during a merge that a right-half element is smaller than a pending left-half element, we've found one of the \"smaller number after self\" relationships we need to count.<\/p><p>Concretely: track each value alongside its <strong>original index<\/strong> (<code>(value, original_index)<\/code> pairs) through the recursion, so that after merge sort finishes, we still know where each value came from. During each merge step, whenever we're about to place a left-half element into the merged result, every right-half element already placed before it (because it was smaller) is a count that should be added to that left-half element's original index. This piggybacks the counting entirely onto the existing <code>O(n log n)<\/code> merge-sort machinery, with no extra asymptotic cost \u2014 turning an <code>O(n^2)<\/code> brute force into <code>O(n log n)<\/code>.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Pair each value with its original index: <code>pairs = [(nums[0], 0), (nums[1], 1), ..., (nums[n-1], n-1)]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize a <code>counts<\/code> array of <code>n<\/code> zeros (indexed by *original* index, not by position in any intermediate sorted list).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Define <code>sort_and_count(pairs)<\/code>, a merge sort over the list of <code>(value, original_index)<\/code> pairs:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Base case<\/strong>: if <code>len(pairs) &lt;= 1<\/code>, return it as-is (already trivially sorted, nothing to count).<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Divide<\/strong>: split into <code>left = pairs[:mid]<\/code>, <code>right = pairs[mid:]<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Conquer<\/strong>: recursively compute <code>sorted_left = sort_and_count(left)<\/code>, <code>sorted_right = sort_and_count(right)<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Combine with counting<\/strong> \u2014 merge <code>sorted_left<\/code> and <code>sorted_right<\/code> (both ascending by value) using two pointers <code>i, j<\/code> and a running counter <code>right_taken<\/code> (how many right-half elements have been placed into the merge so far):<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 If <code>sorted_left[i].value &lt;= sorted_right[j].value<\/code>: this left element is being placed now. Every right element placed *before* it (there are <code>right_taken<\/code> of them) was strictly smaller than it (because of the tie-breaking rule: we only place a right element ahead of a left element when it is strictly smaller, never when equal). Add <code>counts[sorted_left[i].original_index] += right_taken<\/code>. Append <code>sorted_left[i]<\/code> to the merged result; advance <code>i<\/code>.<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 Else (<code>sorted_right[j].value &lt; sorted_left[i].value<\/code>): append <code>sorted_right[j]<\/code> to the merged result; increment <code>right_taken<\/code>; advance <code>j<\/code>.<\/div><div class=\"li\" style=\"margin-left:30px\">\u2022 After one side is exhausted, append the rest of the other side directly \u2014 but if <code>left<\/code> still has elements remaining and <code>right<\/code> is exhausted, each remaining left element must still receive <code>counts[...] += right_taken<\/code> (using the final <code>right_taken<\/code> value, since all of <code>right<\/code> has, by then, been confirmed smaller and already placed).<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Return the merged, sorted list of pairs.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Call <code>sort_and_count(pairs)<\/code> (its sorted return value is discarded \u2014 only its side effect on <code>counts<\/code> matters) and return <code>counts<\/code>.<\/div>", "solution": "<pre><span>from typing import List, Tuple<\/span><span><\/span><span><\/span><span>def count_smaller(nums: List[int]) -&gt; List[int]:<\/span><span>    n = len(nums)<\/span><span>    counts = [0] * n<\/span><span>    pairs = [(val, idx) for idx, val in enumerate(nums)]  # (value, original_index)<\/span><span><\/span><span>    def sort_and_count(arr: List[Tuple[int, int]]) -&gt; List[Tuple[int, int]]:<\/span><span>        if len(arr) &lt;= 1:<\/span><span>            return arr<\/span><span><\/span><span>        mid = len(arr) // 2<\/span><span>        left = sort_and_count(arr[:mid])<\/span><span>        right = sort_and_count(arr[mid:])<\/span><span><\/span><span>        merged = []<\/span><span>        i = j = 0<\/span><span>        right_taken = 0<\/span><span><\/span><span>        while i &lt; len(left) and j &lt; len(right):<\/span><span>            if left[i][0] &lt;= right[j][0]:<\/span><span>                counts[left[i][1]] += right_taken<\/span><span>                merged.append(left[i])<\/span><span>                i += 1<\/span><span>            else:<\/span><span>                right_taken += 1<\/span><span>                merged.append(right[j])<\/span><span>                j += 1<\/span><span><\/span><span>        while i &lt; len(left):<\/span><span>            counts[left[i][1]] += right_taken<\/span><span>            merged.append(left[i])<\/span><span>            i += 1<\/span><span><\/span><span>        while j &lt; len(right):<\/span><span>            merged.append(right[j])<\/span><span>            j += 1<\/span><span><\/span><span>        return merged<\/span><span><\/span><span>    sort_and_count(pairs)<\/span><span>    return counts<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(count_smaller([5, 2, 6, 1]))   # Expected: [2, 1, 1, 0]<\/span><span>    print(count_smaller([-1, -1]))       # Expected: [0, 0]<\/span><span>    print(count_smaller([1, 2, 3, 4]))   # Expected: [0, 0, 0, 0] (already ascending, nothing smaller follows any element)<\/span><span>    print(count_smaller([4, 3, 2, 1]))   # Expected: [3, 2, 1, 0] (strictly descending, everything after is smaller)<\/span><\/pre>", "dry": "<p>Input: <code>nums = [5, 2, 6, 1]<\/code> \u2192 <code>pairs = [(5,0), (2,1), (6,2), (1,3)]<\/code>, <code>counts = [0,0,0,0]<\/code> initially.<\/p><p><strong>Divide<\/strong>: <code>left = [(5,0), (2,1)]<\/code>, <code>right = [(6,2), (1,3)]<\/code>.<\/p><p><strong>Recurse into <code>left = [(5,0), (2,1)]<\/code><\/strong>: split into <code>[(5,0)]<\/code> and <code>[(2,1)]<\/code> (both base cases). Merge them:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=0,j=0<\/code>: <code>left[0].value=5 &lt;= right[0].value=2<\/code>? No \u2192 place <code>(2,1)<\/code> from right, <code>right_taken = 1<\/code>, <code>j=1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Right exhausted (<code>j=1<\/code> = len). Remaining left <code>[(5,0)]<\/code>: <code>counts[0] += right_taken(1)<\/code> \u2192 <code>counts = [1,0,0,0]<\/code>. Append <code>(5,0)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Merged result: <code>[(2,1), (5,0)]<\/code>.<\/div><p><strong>Recurse into <code>right = [(6,2), (1,3)]<\/code><\/strong>: split into <code>[(6,2)]<\/code> and <code>[(1,3)]<\/code>. Merge them:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=0,j=0<\/code>: <code>left[0].value=6 &lt;= right[0].value=1<\/code>? No \u2192 place <code>(1,3)<\/code>, <code>right_taken = 1<\/code>, <code>j=1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Right exhausted. Remaining left <code>[(6,2)]<\/code>: <code>counts[2] += right_taken(1)<\/code> \u2192 <code>counts = [1,0,1,0]<\/code>. Append <code>(6,2)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Merged result: <code>[(1,3), (6,2)]<\/code>.<\/div><p><strong>Top-level merge<\/strong> of <code>sorted_left = [(2,1), (5,0)]<\/code> and <code>sorted_right = [(1,3), (6,2)]<\/code>, <code>right_taken = 0<\/code>:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=0,j=0<\/code>: <code>left[0].value=2 &lt;= right[0].value=1<\/code>? No \u2192 place <code>(1,3)<\/code> from right, <code>right_taken = 1<\/code>, <code>j=1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=0,j=1<\/code>: <code>left[0].value=2 &lt;= right[1].value=6<\/code>? Yes \u2192 <code>counts[1] += right_taken(1)<\/code> \u2192 <code>counts = [1,1,1,0]<\/code>. Place <code>(2,1)<\/code>, <code>i=1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=1,j=1<\/code>: <code>left[1].value=5 &lt;= right[1].value=6<\/code>? Yes \u2192 <code>counts[0] += right_taken(1)<\/code> \u2192 <code>counts[0] = 1+1 = 2<\/code> \u2192 <code>counts = [2,1,1,0]<\/code>. Place <code>(5,0)<\/code>, <code>i=2<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=2<\/code> = len(left) \u2192 left exhausted. Append remaining right <code>[(6,2)]<\/code> directly (no count update needed \u2014 this branch of the algorithm only updates counts when placing *left* elements).<\/div><p>Final <code>counts = [2, 1, 1, 0]<\/code>. \u2705 matches Example 1's expected output <code>[2,1,1,0]<\/code>.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(n log n)<\/code> \u2014 identical shape to plain merge sort: <code>O(log n)<\/code> levels of recursion, each doing <code>O(n)<\/code> total merge work (the counting itself is <code>O(1)<\/code> extra work per comparison, not changing the asymptotic bound).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(n)<\/code> for the <code>pairs<\/code>/<code>left<\/code>/<code>right<\/code>/<code>merged<\/code> lists created during recursion, plus <code>O(n)<\/code> for the <code>counts<\/code> output array, plus <code>O(log n)<\/code> recursion stack depth.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This problem is the canonical example of \"divide and conquer for a side-effect, not just the combined value\" \u2014 the returned sorted array is thrown away; the real answer (<code>counts<\/code>) is accumulated as a byproduct of the merge step's comparisons.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: updating <code>counts<\/code> based on the *current position in the merged list* instead of the element's <strong>original index<\/strong> \u2014 since divide-and-conquer shuffles positions around at every level, you must carry the original index through the whole recursion, or the final <code>counts<\/code> array will be scrambled.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The tie-breaking rule (<code>left[i][0] &lt;= right[j][0]<\/code> places left first on ties) is what makes the count strictly \"smaller\" rather than \"smaller-or-equal\" \u2014 flipping that comparison silently changes the problem being solved, which is exactly why Example 2 (<code>[-1,-1]<\/code>, expecting <code>[0,0]<\/code>) is a good self-check.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Count of Range Sum<\/strong> (LC 327, a harder variant counting prefix-sum-difference ranges via a similar merge-and-count technique), <strong>Reverse Pairs<\/strong> (LC 493, counts pairs <code>i&lt;j<\/code> with <code>nums[i] &gt; 2*nums[j]<\/code>, same merge-sort-counting skeleton).<\/div>"}], "35_divide_and_conquer-done", MORE);
+</script>
+</body>
+</html>

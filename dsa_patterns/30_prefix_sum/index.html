@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Prefix Sum — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Prefix Sum</h1>
+<p>Pattern 30 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Prefix Sum',
+story:'Your car odometer. Distance between two towns is simply the reading there minus the reading here.',
+idea:'Running total P. A subarray sum is <strong>P[j] − P[i]</strong>. To count sum k, ask how many earlier totals equal P − k, using a hash map.',
+clues:['sum of a range','count subarrays with sum k','negative numbers allowed'],
+demo:'Count subarrays with sum 3 in <code>[1,2,-1,2,1]</code>.',
+code:`def count(a, k):
+    seen = {0: 1}; p = res = 0             #@start
+    for x in a:
+        p += x                             #@add
+        res += seen.get(p - k, 0)          #@look
+        seen[p] = seen.get(p, 0) + 1       #@store
+    return res                             #@end`,
+trace(s){const a=[1,2,-1,2,1],k=3,seen={0:1};let p=0,res=0;const v=i=>[A(a,{p:{x:i}}),S('seen totals × times',Object.entries(seen).map(([a,b])=>`${a}×${b}`))];
+s('start','An empty prefix has total 0.',v(-1),{p,res});
+a.forEach((x,i)=>{p+=x;s('add',`Running total is ${p}.`,v(i),{p,res});const f=seen[p-k]||0;res+=f;s('look',`Need an earlier total of ${p-k}. Found ${f}.`,v(i),{p,res},[`How many subarrays end here with sum ${k}?`,['0','1','2'],f]);seen[p]=(seen[p]||0)+1;s('store',`Remember total ${p}.`,v(i),{p,res});});
+s('end',`Answer: ${res}.`,v(-1),{res});},
+cost:'O(n) time, O(n) space.',
+traps:['Start with {0: 1}.','Look up BEFORE storing the current total.','2D: inclusion-exclusion of four corners.'],
+quiz:[['Many range-sum queries, no updates.',true,'Precompute once.'],['Range sums with frequent updates.',false,'Fenwick or segment tree.'],['Count subarrays divisible by k.',true,'Prefix remainders.'],['Longest substring without repeats.',false,'Sliding window.']],
+recall:[['Range sum formula?','P[r+1] − P[l]'],['Why seen[0] = 1?','To count subarrays starting at index 0.']]};
+const MORE = {brute:['Add up each range again (n queries)',n=>n*n/2,'Prefix array',n=>2*n],
+drive:{intro:'Answer range sums using only the prefix array.',hint:'Sum of i..j is P[j+1] − P[i].',
+init:()=>({P:[0,3,4,8,9,14],qs:[[1,3],[0,4],[2,2]],k:0}),view:t=>[A([3,1,4,1,5]),S('prefix P',t.P)],ask:t=>`Sum of indices ${t.qs[t.k][0]}..${t.qs[t.k][1]}?`,
+actions:t=>{const [i,j]=t.qs[t.k],x=t.P[j+1]-t.P[i];return [String(x),String(x+1),String(x+3)];},right:()=>0,go:t=>{const [i,j]=t.qs[t.k++];return `P[${j+1}] − P[${i}].`;},done:t=>t.k>=t.qs.length?'Three queries, three subtractions.':''},
+first:{title:'Walkthrough: count subarrays with sum k',inputs:{nums:[1,2,-1,2,1],k:3},
+trace(s,{nums:a,k}){const seen={0:1};let p=0,res=0;const v=i=>[A(a,{p:{x:i}}),S('seen total × times',Object.entries(seen).map(([x,n])=>x+'×'+n))];s('start','Empty prefix: total 0.',v(-1),{p,res});a.forEach((x,i)=>{p+=x;s('add',`Total ${p}.`,v(i),{p,res});const f=seen[p-k]||0;res+=f;s('look',`Earlier totals of ${p-k}: ${f}.`,v(i),{p,res},[`How many subarrays end here with sum ${k}?`,[`${f}`,`${f+1}`],0]);seen[p]=(seen[p]||0)+1;s('store',`Remember ${p}.`,v(i),{p,res});});s('end',`Answer: ${res}.`,v(-1),{res});}},
+walks:[
+{title:'Walkthrough: range sum queries (easy)',intro:'Build once, then each query is one subtraction.',inputs:{nums:[-2,0,3,-5,2,-1],left:2,right:5},check:v=>v.left<0||v.right>=v.nums.length||v.left>v.right?'Need 0 ≤ left ≤ right < length.':'',
+code:`class NumArray:
+    def __init__(self, a):
+        self.p = [0]                       #@start
+        for x in a:
+            self.p.append(self.p[-1] + x)  #@build
+    def sumRange(self, l, r):
+        return self.p[r+1] - self.p[l]     #@query`,
+trace(s,{nums:a,left:l,right:r}){const P=[0];const v=h=>[A(a,{hit:h}),A(P)];s('start','P starts with 0.',v([]));a.forEach((x,i)=>{const n=P.at(-1)+x;P.push(n);s('build',`P[${i+1}] = ${n}.`,v([i]),{},[`Next prefix after adding ${x}?`,[`${n}`,`${n+1}`],0]);});s('query',`P[${r+1}] − P[${l}] = ${P[r+1]} − ${P[l]} = ${P[r+1]-P[l]}.`,v(Array.from({length:r-l+1},(_,i)=>l+i)));}},
+{title:'Walkthrough: rectangle no larger than k (hard)',intro:'Fix two columns, squash each row into one number, then search prefix sums for the best ≤ k.',inputs:{k:2},
+code:`def max_sum(m, k):
+    best = -inf
+    for left in range(cols):
+        rows = [0]*len(m)
+        for right in range(left, cols):
+            for r in range(len(m)): rows[r] += m[r][right]   #@squash
+            seen, p = [0], 0
+            for x in rows:
+                p += x
+                i = bisect_left(seen, p - k)
+                if i < len(seen): best = max(best, p - seen[i])   #@search
+                insort(seen, p)
+    return best                            #@end`,
+trace(s,{k}){const m=[[1,0,1],[0,-2,3]];let best=-1e9;const v=(l,r,rows)=>[G(m,{hit:l<0?[]:[0,1].flatMap(i=>Array.from({length:r-l+1},(_,c)=>[i,l+c]))}),S('squashed rows',rows)];s('squash',`Find the largest rectangle sum ≤ ${k}.`,v(-1,-1,[]));for(let l=0;l<3;l++){const rows=[0,0];for(let r=l;r<3;r++){rows[0]+=m[0][r];rows[1]+=m[1][r];s('squash',`Columns ${l}..${r} give rows [${rows}].`,v(l,r,rows));let seen=[0],p=0;for(const x of rows){p+=x;const c=seen.filter(y=>y>=p-k).sort((a,b)=>a-b)[0];if(c!==undefined)best=Math.max(best,p-c);seen.push(p);}s('search',`Best so far: ${best===-1e9?'none':best}.`,v(l,r,rows),{},rows[0]+rows[1]!==0?['Sum of the full-height rectangle?',[`${rows[0]+rows[1]}`,`${rows[0]}`===`${rows[0]+rows[1]}`?`${rows[0]+rows[1]+1}`:`${rows[0]}`],0]:null);}}s('end',`Answer: ${best}.`,v(-1,-1,[]));}}]};
+mount(LESSON, [{"level": "Easy", "title": "Range Sum Query - Immutable", "statement": "<p>Given an integer array <code>nums<\/code>, design a data structure to handle multiple queries of the following type:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Calculate the sum of the elements of <code>nums<\/code> between indices <code>left<\/code> and <code>right<\/code> <strong>inclusive<\/strong>, where <code>left &lt;= right<\/code>.<\/div><p>Implement the <code>NumArray<\/code> class:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>NumArray(int[] nums)<\/code> Initializes the object with the integer array <code>nums<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>int sumRange(int left, int right)<\/code> Returns the sum of the elements of <code>nums<\/code> between indices <code>left<\/code> and <code>right<\/code> inclusive (i.e. <code>nums[left] + nums[left+1] + ... + nums[right]<\/code>).<\/div><p>The array <code>nums<\/code> does <strong>not<\/strong> change between queries (it is immutable).<\/p>", "examples": "<h3>Examples<\/h3><pre><span>Input:<\/span><span>[\"NumArray\", \"sumRange\", \"sumRange\", \"sumRange\"]<\/span><span>[[[-2, 0, 3, -5, 2, -1]], [0, 2], [2, 5], [0, 5]]<\/span><span><\/span><span>Output:<\/span><span>[null, 1, -1, -3]<\/span><\/pre><p>Explanation: <code>nums = [-2, 0, 3, -5, 2, -1]<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>sumRange(0, 2)<\/code> = <code>-2 + 0 + 3 = 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>sumRange(2, 5)<\/code> = <code>3 + (-5) + 2 + (-1) = -1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>sumRange(0, 5)<\/code> = <code>-2+0+3-5+2-1 = -3<\/code>.<\/div><pre><span>Input:<\/span><span>[\"NumArray\", \"sumRange\", \"sumRange\"]<\/span><span>[[[5]], [0, 0], [0, 0]]<\/span><span><\/span><span>Output:<\/span><span>[null, 5, 5]<\/span><\/pre><p>Explanation: With a single-element array <code>[5]<\/code>, every query for <code>sumRange(0, 0)<\/code> simply returns that element, <code>5<\/code>, regardless of how many times it's queried.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^5 &lt;= nums[i] &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= left &lt;= right &lt; nums.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 At most <code>10^4<\/code> calls will be made to <code>sumRange<\/code>.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: For each <code>sumRange(left, right)<\/code> call, loop from <code>left<\/code> to <code>right<\/code> and add up the elements directly. This costs O(right - left + 1) per query, which in the worst case is O(n) per query. With up to <code>10^4<\/code> queries on an array of up to <code>10^4<\/code> elements, that's up to O(n \u00b7 q) = 10^8 operations in the worst case \u2014 likely too slow if this were pushed further (and definitely wasteful, since the problem explicitly tells us the array never changes between queries).<\/p><p><strong>What's inefficient<\/strong>: The array is immutable, yet the brute force recomputes the sum from scratch on every single query, ignoring that most range sums overlap heavily with previously computed ranges. Since the underlying data never changes, there's no reason to re-add the same elements over and over across different queries.<\/p><p><strong>Insight the pattern provides<\/strong>: Precompute a <strong>prefix sum array<\/strong> <code>P<\/code> once, where <code>P[i]<\/code> holds the sum of the first <code>i<\/code> elements of <code>nums<\/code> (with <code>P[0] = 0<\/code> as the empty-prefix base case). Then any range sum <code>sum(nums[left..right])<\/code> can be computed in O(1) as <code>P[right+1] - P[left]<\/code>, because <code>P[right+1]<\/code> is the sum of everything up to and including index <code>right<\/code>, and subtracting <code>P[left]<\/code> removes exactly the sum of everything before index <code>left<\/code> \u2014 leaving precisely the sum of <code>nums[left..right]<\/code>. This converts O(n) per query into O(1) per query, after a one-time O(n) preprocessing step.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. In the constructor, given <code>nums<\/code> of length <code>n<\/code>, build a prefix array <code>P<\/code> of length <code>n + 1<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Set <code>P[0] = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. For <code>i<\/code> from <code>1<\/code> to <code>n<\/code>: <code>P[i] = P[i-1] + nums[i-1]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Store <code>P<\/code> as an instance attribute.<\/div><div class=\"li\" style=\"margin-left:0px\">3. For <code>sumRange(left, right)<\/code>: return <code>P[right + 1] - P[left]<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>class NumArray:<\/span><span>    def __init__(self, nums: List[int]):<\/span><span>        n = len(nums)<\/span><span>        self.prefix = [0] * (n + 1)<\/span><span>        for i in range(n):<\/span><span>            self.prefix[i + 1] = self.prefix[i] + nums[i]<\/span><span><\/span><span>    def sumRange(self, left: int, right: int) -&gt; int:<\/span><span>        return self.prefix[right + 1] - self.prefix[left]<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    num_array = NumArray([-2, 0, 3, -5, 2, -1])<\/span><span>    print(num_array.sumRange(0, 2))  # 1<\/span><span>    print(num_array.sumRange(2, 5))  # -1<\/span><span>    print(num_array.sumRange(0, 5))  # -3<\/span><span><\/span><span>    num_array2 = NumArray([5])<\/span><span>    print(num_array2.sumRange(0, 0))  # 5<\/span><span>    print(num_array2.sumRange(0, 0))  # 5<\/span><\/pre>", "dry": "<p>Trace with <code>nums = [-2, 0, 3, -5, 2, -1]<\/code>.<\/p><p><strong>Build prefix array<\/strong> (length 7, indices 0..6):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>P[0] = 0<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>P[1] = P[0] + nums[0] = 0 + (-2) = -2<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>P[2] = P[1] + nums[1] = -2 + 0 = -2<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>P[3] = P[2] + nums[2] = -2 + 3 = 1<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>P[4] = P[3] + nums[3] = 1 + (-5) = -4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>P[5] = P[4] + nums[4] = -4 + 2 = -2<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>P[6] = P[5] + nums[5] = -2 + (-1) = -3<\/code><\/div><p>So <code>P = [0, -2, -2, 1, -4, -2, -3]<\/code>.<\/p><p><strong>Query <code>sumRange(0, 2)<\/code><\/strong>: return <code>P[2+1] - P[0] = P[3] - P[0] = 1 - 0 = 1<\/code>. \u2713 (matches <code>-2+0+3=1<\/code>)<\/p><p><strong>Query <code>sumRange(2, 5)<\/code><\/strong>: return <code>P[5+1] - P[2] = P[6] - P[2] = -3 - (-2) = -1<\/code>. \u2713 (matches <code>3-5+2-1=-1<\/code>)<\/p><p><strong>Query <code>sumRange(0, 5)<\/code><\/strong>: return <code>P[5+1] - P[0] = P[6] - P[0] = -3 - 0 = -3<\/code>. \u2713 (matches the full array sum)<\/p><p><strong>Final outputs<\/strong>: <code>[1, -1, -3]<\/code> \u2014 matches expected output. \u2713<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) for constructing the prefix array once in the constructor; O(1) per <code>sumRange<\/code> query thereafter.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for storing the prefix array.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The prefix array is conventionally built with <strong>one extra slot<\/strong> (<code>P[0] = 0<\/code>) so that <code>sumRange(left, right) = P[right+1] - P[left]<\/code> works uniformly even when <code>left = 0<\/code>, without needing a special case.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: off-by-one errors \u2014 forgetting the <code>+1<\/code> offset and writing <code>P[right] - P[left]<\/code> instead of <code>P[right+1] - P[left]<\/code> will silently exclude <code>nums[right]<\/code> from the sum.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: rebuilding the prefix array inside <code>sumRange<\/code> (defeating the whole point of precomputation) instead of once in the constructor.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Range Sum Query - Mutable<\/strong> (LeetCode #307, when the array *can* change \u2014 needs a Fenwick Tree/Segment Tree instead, see the Fenwick Tree pattern folder) and <strong>Subarray Sum Equals K<\/strong> (LeetCode #560, uses prefix sums combined with a hashmap \u2014 the medium example in this folder).<\/div>"}, {"level": "Medium", "title": "Subarray Sum Equals K", "statement": "<p>Given an array of integers <code>nums<\/code> and an integer <code>k<\/code>, return the <strong>total number of subarrays<\/strong> whose sum equals to <code>k<\/code>.<\/p><p>A subarray is a contiguous non-empty sequence of elements within an array.<\/p>", "examples": "<h3>Examples<\/h3><pre><span>Input: nums = [1,1,1], k = 2<\/span><span>Output: 2<\/span><\/pre><p>Explanation: The subarrays <code>[1,1]<\/code> (indices 0-1) and <code>[1,1]<\/code> (indices 1-2) both sum to 2. (There are two distinct subarrays even though they contain the \"same\" values, because they occupy different positions in the array.)<\/p><pre><span>Input: nums = [1,2,3], k = 3<\/span><span>Output: 2<\/span><\/pre><p>Explanation: The subarray <code>[1,2]<\/code> (indices 0-1) sums to 3, and the subarray <code>[3]<\/code> (index 2 alone) sums to 3. Total: 2 matching subarrays.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 2 * 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-1000 &lt;= nums[i] &lt;= 1000<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^7 &lt;= k &lt;= 10^7<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: Check every pair of start/end indices <code>(i, j)<\/code> with <code>i &lt;= j<\/code>, compute the sum of <code>nums[i..j]<\/code>, and count how many equal <code>k<\/code>. Naively summing each subarray from scratch is O(n) per pair, giving O(n^3) total; precomputing prefix sums to get each pair's sum in O(1) still leaves O(n^2) pairs to check. With <code>n<\/code> up to <code>2*10^4<\/code>, O(n^2) is about 4*10^8 \u2014 likely too slow, and definitely not the intended elegant solution.<\/p><p><strong>What's inefficient<\/strong>: The O(n^2) approach still explicitly enumerates every pair <code>(i,j)<\/code>. But notice: using the prefix sum trick from the \"Range Sum Query\" problem, <code>sum(nums[i..j]) = P[j+1] - P[i]<\/code>. We want to count pairs where <code>P[j+1] - P[i] = k<\/code>, i.e., <code>P[i] = P[j+1] - k<\/code>. For a *fixed* <code>j<\/code>, instead of scanning all <code>i &lt; j+1<\/code> to check this equality, we can ask: \"how many prefix indices <code>i<\/code> seen so far have <code>P[i]<\/code> exactly equal to <code>P[j+1] - k<\/code>?\" That's a <strong>lookup<\/strong>, not a scan.<\/p><p><strong>Insight the pattern provides<\/strong>: Process the array left to right, maintaining a running prefix sum <code>current_sum<\/code>, and a <strong>hashmap<\/strong> that counts how many times each prefix-sum value has occurred so far (among all prefixes ending at or before the current position). At each step, before recording the current prefix sum into the map, check how many previous prefixes equal <code>current_sum - k<\/code> \u2014 each one of those pairs with the current position to form a valid subarray summing to <code>k<\/code>. Add that count to the running total. This turns \"count pairs with a given sum-difference\" into a single O(n) pass with O(1) amortized hashmap operations, exactly mirroring the classic Two Sum hashmap trick but applied to prefix sums instead of raw values.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Initialize a hashmap <code>prefix_count<\/code> mapping prefix-sum value \u2192 number of times it has occurred, and pre-seed it with <code>{0: 1}<\/code> (representing the \"empty prefix\" before the array starts, which is needed to correctly count subarrays that start at index 0).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize <code>current_sum = 0<\/code> and <code>count = 0<\/code> (the running answer).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Iterate through each <code>num<\/code> in <code>nums<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Update <code>current_sum += num<\/code> (this is the prefix sum up to and including the current element).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Check how many times <code>current_sum - k<\/code> has appeared as a prefix sum so far: <code>count += prefix_count.get(current_sum - k, 0)<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Record the current prefix sum in the map: <code>prefix_count[current_sum] = prefix_count.get(current_sum, 0) + 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Return <code>count<\/code>.<\/div>", "solution": "<pre><span>from collections import defaultdict<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>class Solution:<\/span><span>    def subarraySum(self, nums: List[int], k: int) -&gt; int:<\/span><span>        prefix_count = defaultdict(int)<\/span><span>        prefix_count[0] = 1  # empty prefix, needed for subarrays starting at index 0<\/span><span><\/span><span>        current_sum = 0<\/span><span>        count = 0<\/span><span><\/span><span>        for num in nums:<\/span><span>            current_sum += num<\/span><span>            count += prefix_count[current_sum - k]<\/span><span>            prefix_count[current_sum] += 1<\/span><span><\/span><span>        return count<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    sol = Solution()<\/span><span>    print(sol.subarraySum([1, 1, 1], 2))  # 2<\/span><span>    print(sol.subarraySum([1, 2, 3], 3))  # 2<\/span><\/pre>", "dry": "<p>Trace with <code>nums = [1,1,1]<\/code>, <code>k=2<\/code>.<\/p><p><code>prefix_count = {0: 1}<\/code>, <code>current_sum = 0<\/code>, <code>count = 0<\/code><\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Process <code>num=1<\/code> (index 0): <code>current_sum = 0+1 = 1<\/code>. Look up <code>current_sum - k = 1-2 = -1<\/code> in <code>prefix_count<\/code>: not present \u2192 contributes <code>0<\/code>. <code>count<\/code> stays <code>0<\/code>. Record: <code>prefix_count[1] = 0+1 = 1<\/code>. <code>prefix_count = {0:1, 1:1}<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Process <code>num=1<\/code> (index 1): <code>current_sum = 1+1 = 2<\/code>. Look up <code>current_sum - k = 2-2 = 0<\/code> in <code>prefix_count<\/code>: present with count <code>1<\/code> \u2192 <code>count += 1 = 1<\/code>. Record: <code>prefix_count[2] = 0+1 = 1<\/code>. <code>prefix_count = {0:1, 1:1, 2:1}<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Process <code>num=1<\/code> (index 2): <code>current_sum = 2+1 = 3<\/code>. Look up <code>current_sum - k = 3-2 = 1<\/code> in <code>prefix_count<\/code>: present with count <code>1<\/code> \u2192 <code>count += 1 = 2<\/code>. Record: <code>prefix_count[3] = 0+1 = 1<\/code>. <code>prefix_count = {0:1, 1:1, 2:1, 3:1}<\/code>.<\/div><p>End of loop. <code>count = 2<\/code>.<\/p><p><strong>Final answer<\/strong>: <code>2<\/code> \u2014 matches expected output. \u2713 (The two matches correspond exactly to: at index 1, prefix sum 2 minus the earlier prefix sum 0 [before any elements] gives subarray <code>nums[0..1]=[1,1]<\/code>; at index 2, prefix sum 3 minus the earlier prefix sum 1 [after index 0] gives subarray <code>nums[1..2]=[1,1]<\/code>.)<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 a single pass through the array, with O(1) average-case hashmap lookups and insertions.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the hashmap in the worst case (all prefix sums distinct).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Seeding the hashmap with <code>{0: 1}<\/code> before the loop starts is essential \u2014 it correctly accounts for subarrays that begin at index 0 (whose \"sum before the subarray\" is the empty prefix, value 0).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: checking <code>prefix_count[current_sum - k]<\/code> <strong>after<\/strong> inserting the current prefix sum into the map instead of before \u2014 this can incorrectly count a zero-length \"subarray\" as matching when <code>k=0<\/code>, since the current prefix would match itself. Always check for the target *before* recording the current prefix.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: negative numbers can make it tempting to assume a monotonic two-pointer window would work (as in all-positive variants) \u2014 but with negative numbers present, prefix sums are not monotonic, so the hashmap approach (not two pointers) is required in general, though this problem's constraints do allow negatives.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Contiguous Array<\/strong> (LeetCode #525, count of subarrays with equal number of 0s and 1s \u2014 same hashmap-of-prefix-sum idea after mapping 0\u2192-1) and <strong>Max Sum of Rectangle No Larger Than K<\/strong> (LeetCode #363, extends prefix sums to 2D with an ordered-set lookup instead of exact hashmap match \u2014 the hard example in this folder).<\/div>"}, {"level": "Hard", "title": "Max Sum of Rectangle No Larger Than K", "statement": "<p>Given an <code>m x n<\/code> matrix <code>matrix<\/code> and an integer <code>k<\/code>, return the <strong>maximum sum of a rectangle<\/strong> in the matrix such that its sum is <strong>no larger than<\/strong> <code>k<\/code>.<\/p><p>It is guaranteed that there will be a rectangle with a sum no larger than <code>k<\/code>.<\/p><p>A rectangle is defined by choosing a contiguous range of rows <code>[row1, row2]<\/code> and a contiguous range of columns <code>[col1, col2]<\/code>; its sum is the sum of all matrix cells <code>matrix[r][c]<\/code> with <code>row1 &lt;= r &lt;= row2<\/code> and <code>col1 &lt;= c &lt;= col2<\/code>.<\/p>", "examples": "<h3>Examples<\/h3><pre><span>Input: matrix = [[1,0,1],[0,-2,3]], k = 2<\/span><span>Output: 2<\/span><\/pre><p>Explanation: The rectangle formed by the single top-left cell region <code>[[1,0,1]]<\/code> (row 0 only, all columns) has sum <code>1+0+1=2<\/code>, which is the maximum sum that does not exceed <code>k=2<\/code>. Other candidate rectangles either sum to less than 2 (not maximal) or exceed 2 (e.g., the full matrix sums to <code>1+0+1+0-2+3=3 &gt; 2<\/code>, disallowed).<\/p><pre><span>Input: matrix = [[2,2,-1]], k = 3<\/span><span>Output: 3<\/span><\/pre><p>Explanation: The rectangle covering the entire single row, <code>[2,2,-1]<\/code>, sums to <code>2+2-1=3<\/code>, exactly matching <code>k<\/code>, which is the maximum sum not exceeding <code>k<\/code>. (The sub-rectangle <code>[2,2]<\/code> sums to 4, which exceeds <code>k=3<\/code> and is disallowed.)<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= matrix.length, matrix[0].length &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-100 &lt;= matrix[i][j] &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^5 &lt;= k &lt;= 10^5<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: Enumerate every possible rectangle, defined by choosing <code>row1 &lt;= row2<\/code> and <code>col1 &lt;= col2<\/code> (there are O(m^2 \u00b7 n^2) such rectangles), and compute each rectangle's sum. Computing a single rectangle's sum directly by summing all its cells costs O(m\u00b7n) in the worst case, giving an astronomically slow O(m^3\u00b7n^3) total. Even with a 2D prefix-sum table giving O(1) per rectangle sum (standard 2D range-sum trick: <code>sum = P[r2+1][c2+1] - P[r1][c2+1] - P[r2+1][c1] + P[r1][c1]<\/code>), we still have O(m^2 \u00b7 n^2) rectangles to check \u2014 with <code>m, n<\/code> up to 100, that's <code>100^2 \u00b7 100^2 = 10^8<\/code>, borderline and inelegant, though it might actually pass within generous time limits; the truly efficient solution goes further.<\/p><p><strong>What's inefficient<\/strong>: Fixing all four boundaries independently is wasteful. Notice that once you fix a pair of rows <code>(row1, row2)<\/code>, the problem \"find columns <code>col1, col2<\/code> maximizing the sum without exceeding <code>k<\/code>\" is now a <strong>1D<\/strong> problem: collapse each column's values within the row range <code>[row1, row2]<\/code> into a single number (the column's partial sum for those rows), producing a 1D array, and then find the max-subarray-sum-not-exceeding-<code>k<\/code> within that 1D array.<\/p><p><strong>Insight the pattern provides \u2014 layered application of prefix sums<\/strong>:<\/p><div class=\"li\" style=\"margin-left:0px\">1. <strong>Row-range collapsing via prefix sums<\/strong>: For a fixed <code>row1<\/code>, as <code>row2<\/code> increases one row at a time, maintain a running 1D array <code>colSum<\/code> where <code>colSum[c]<\/code> accumulates <code>matrix[row2][c]<\/code> added incrementally \u2014 this itself is just a prefix-sum-style running total across rows, computed in O(cols) per new <code>row2<\/code> instead of recomputing from scratch.<\/div><div class=\"li\" style=\"margin-left:0px\">2. <strong>1D max-subarray-sum-not-exceeding-k via prefix sums + sorted search<\/strong>: Within the 1D <code>colSum<\/code> array, build a running prefix sum <code>prefix[j]<\/code>. For each <code>j<\/code>, we want the largest <code>i &lt; j<\/code> such that <code>prefix[j] - prefix[i] &lt;= k<\/code>, i.e., <code>prefix[i] &gt;= prefix[j] - k<\/code>. Rather than scanning all previous prefixes (which would be O(cols) per <code>j<\/code>, giving O(cols^2) per row-pair), maintain the previously-seen prefix sums in a <strong>sorted structure<\/strong> and binary-search for the smallest value <code>&gt;= prefix[j] - k<\/code> \u2014 this gives the tightest (numerically smallest) valid <code>prefix[i]<\/code>, which in turn maximizes <code>prefix[j] - prefix[i]<\/code> while staying <code>&lt;= k<\/code>.<\/div><p>This nests three uses of prefix-sum thinking: 2D-to-1D row collapsing, running prefix sums within the 1D array, and a sorted-order search to quickly find the best matching earlier prefix \u2014 turning an O(m^3\u00b7n^3) idea into roughly O(min(m,n)^2 \u00b7 max(m,n) \u00b7 log(max(m,n))).<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. <strong>Optimization<\/strong>: if there are more rows than columns, transpose the matrix (swap the roles of rows/columns) so that the O(rows^2) outer loop below runs over the *smaller* dimension. This keeps the algorithm efficient regardless of whether the matrix is wide or tall.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Let <code>rows<\/code> and <code>cols<\/code> be the (possibly transposed) matrix dimensions. Initialize <code>best = -infinity<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. For each <code>row1<\/code> from <code>0<\/code> to <code>rows - 1<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Initialize <code>colSum = [0] * cols<\/code> (will hold, for the current <code>row2<\/code>, the sum of <code>matrix[row1..row2][c]<\/code> for each column <code>c<\/code>).<\/div><div class=\"li\" style=\"margin-left:18px\">b. For each <code>row2<\/code> from <code>row1<\/code> to <code>rows - 1<\/code>:<\/div><div class=\"li\" style=\"margin-left:36px\">i. Update <code>colSum[c] += matrix[row2][c]<\/code> for every column <code>c<\/code> (extending the row range downward by one row).<\/div><p>ii. <strong>Solve the 1D subproblem<\/strong> on <code>colSum<\/code>: find the maximum subarray sum within <code>colSum<\/code> that does not exceed <code>k<\/code>, using running prefix sums plus a sorted list of previously-seen prefix values:<\/p><div class=\"li\" style=\"margin-left:54px\">\u2022 Initialize a sorted list containing just <code>0<\/code> (representing the empty prefix).<\/div><div class=\"li\" style=\"margin-left:54px\">\u2022 Initialize <code>prefix = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:54px\">\u2022 For each value <code>v<\/code> in <code>colSum<\/code> (left to right):<\/div><div class=\"li\" style=\"margin-left:66px\">\u2022 <code>prefix += v<\/code>.<\/div><div class=\"li\" style=\"margin-left:66px\">\u2022 <code>target = prefix - k<\/code>.<\/div><div class=\"li\" style=\"margin-left:66px\">\u2022 Binary-search the sorted list for the smallest element <code>&gt;= target<\/code>. If found (call it <code>candidate_prefix<\/code>), update <code>best = max(best, prefix - candidate_prefix)<\/code>.<\/div><div class=\"li\" style=\"margin-left:66px\">\u2022 Insert <code>prefix<\/code> into the sorted list (maintaining sorted order).<\/div><div class=\"li\" style=\"margin-left:18px\">c. (The <code>best<\/code> variable persists and is updated across all <code>(row1, row2)<\/code> pairs.)<\/div><div class=\"li\" style=\"margin-left:0px\">4. Return <code>best<\/code>.<\/div>", "solution": "<pre><span>import bisect<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>class Solution:<\/span><span>    def maxSumSubmatrix(self, matrix: List[List[int]], k: int) -&gt; int:<\/span><span>        rows, cols = len(matrix), len(matrix[0])<\/span><span><\/span><span>        # Ensure the outer loop iterates over the smaller dimension.<\/span><span>        if rows &gt; cols:<\/span><span>            matrix = [list(row) for row in zip(*matrix)]  # transpose<\/span><span>            rows, cols = cols, rows<\/span><span><\/span><span>        best = float(\"-inf\")<\/span><span><\/span><span>        for row1 in range(rows):<\/span><span>            col_sum = [0] * cols<\/span><span>            for row2 in range(row1, rows):<\/span><span>                for c in range(cols):<\/span><span>                    col_sum[c] += matrix[row2][c]<\/span><span><\/span><span>                # 1D subproblem: max subarray sum in col_sum that is &lt;= k<\/span><span>                sorted_prefixes = [0]<\/span><span>                prefix = 0<\/span><span>                for v in col_sum:<\/span><span>                    prefix += v<\/span><span>                    target = prefix - k<\/span><span>                    idx = bisect.bisect_left(sorted_prefixes, target)<\/span><span>                    if idx &lt; len(sorted_prefixes):<\/span><span>                        best = max(best, prefix - sorted_prefixes[idx])<\/span><span>                    bisect.insort(sorted_prefixes, prefix)<\/span><span><\/span><span>        return best<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    sol = Solution()<\/span><span>    print(sol.maxSumSubmatrix([[1, 0, 1], [0, -2, 3]], 2))  # 2<\/span><span>    print(sol.maxSumSubmatrix([[2, 2, -1]], 3))              # 3<\/span><\/pre>", "dry": "<p>Trace the 1D subproblem in detail for <code>matrix = [[1,0,1],[0,-2,3]]<\/code>, <code>k=2<\/code>, specifically for the row range <code>row1=0, row2=0<\/code> (i.e., <code>colSum = [1, 0, 1]<\/code>, just the first row).<\/p><p><strong>1D subproblem on <code>colSum = [1, 0, 1]<\/code>, <code>k = 2<\/code><\/strong>:<\/p><p><code>sorted_prefixes = [0]<\/code>, <code>prefix = 0<\/code>, <code>best = -inf<\/code><\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>v=1<\/code> (column 0): <code>prefix = 0+1 = 1<\/code>. <code>target = 1-2 = -1<\/code>. Search <code>[0]<\/code> for smallest value <code>&gt;= -1<\/code>: found <code>0<\/code> at position 0. Candidate = <code>prefix - 0 = 1<\/code>. <code>best = max(-inf, 1) = 1<\/code>. Insert <code>prefix=1<\/code>: <code>sorted_prefixes = [0, 1]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>v=0<\/code> (column 1): <code>prefix = 1+0 = 1<\/code>. <code>target = 1-2 = -1<\/code>. Search <code>[0,1]<\/code> for smallest <code>&gt;= -1<\/code>: found <code>0<\/code>. Candidate = <code>1-0=1<\/code>. <code>best = max(1,1)=1<\/code>. Insert <code>prefix=1<\/code>: <code>sorted_prefixes = [0,1,1]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>v=1<\/code> (column 2): <code>prefix = 1+1 = 2<\/code>. <code>target = 2-2 = 0<\/code>. Search <code>[0,1,1]<\/code> for smallest <code>&gt;= 0<\/code>: found <code>0<\/code> (the first element). Candidate = <code>2-0=2<\/code>. <code>best = max(1,2)=2<\/code>. Insert <code>prefix=2<\/code>: <code>sorted_prefixes = [0,1,1,2]<\/code>.<\/div><p>End of this row-pair's 1D subproblem: local best = <code>2<\/code>, corresponding to the subarray <code>colSum[0..2] = [1,0,1]<\/code> (the whole first row), sum <code>2<\/code>.<\/p><p>This value (<code>2<\/code>) becomes a candidate for the global <code>best<\/code>. Running the same 1D procedure for the other row-pairs <code>(row1=0,row2=1)<\/code> giving <code>colSum=[1,-2,4]<\/code> and <code>(row1=1,row2=1)<\/code> giving <code>colSum=[0,-2,3]<\/code> produces local bests of <code>2<\/code> and <code>1<\/code> respectively (as reasoned in the Examples section), so the global maximum across all row pairs remains <code>2<\/code>.<\/p><p><strong>Final answer<\/strong>: <code>2<\/code> \u2014 matches expected output. \u2713<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(min(rows,cols)^2 \u00b7 max(rows,cols) \u00b7 log(max(rows,cols))) using the sorted-list-with-binary-search approach \u2014 the outer two loops over <code>row1<\/code>/<code>row2<\/code> cost O(min(rows,cols)^2), and for each pair the inner 1D subproblem costs O(max(rows,cols) \u00b7 log(max(rows,cols))) if insertions into the sorted structure are O(log n) (e.g., using a balanced BST or an indexed skip structure). Note: the reference solution above uses Python's <code>bisect.insort<\/code> on a plain list, whose *insertion* step is O(n) due to array shifting even though the *search* step is O(log n) \u2014 this makes the actual worst-case runtime of this specific implementation O(min(rows,cols)^2 \u00b7 max(rows,cols)^2), which is still fast enough given <code>rows, cols &lt;= 100<\/code>. For larger constraints, replace the plain list with a balanced-tree-backed sorted container (e.g., <code>sortedcontainers.SortedList<\/code>) to achieve true O(log n) insertion and recover the faster overall bound.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(cols) for the <code>colSum<\/code> array plus O(rows) for the sorted-prefixes list in the worst case per row-pair iteration (not accumulated across iterations, since it's rebuilt each time).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This problem layers prefix-sum thinking three times: collapsing a 2D range into a 1D running sum, computing prefix sums over that 1D array, and using sorted-order search over previously-seen prefixes to find the best match satisfying an inequality constraint (<code>&lt;= k<\/code>) rather than an exact-match constraint (as in \"Subarray Sum Equals K\").<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: searching for the smallest prefix <code>&gt;= target<\/code> using the wrong bisect function \u2014 <code>bisect_left(sorted_list, target)<\/code> returns the index of the first element <code>&gt;= target<\/code> (it inserts *before* any existing equal elements), which is exactly what's needed here. Using <code>bisect_right<\/code> instead would return the index *after* any elements equal to <code>target<\/code>, which would skip over a valid exact match and could miss the optimal answer.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting to seed the sorted list with <code>0<\/code> (the empty prefix) \u2014 this is exactly the same subtlety as in \"Subarray Sum Equals K,\" needed to correctly consider subarrays that start at the very first column.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Subarray Sum Equals K<\/strong> (LeetCode #560, the simpler 1D exact-match version \u2014 the medium example in this folder) and <strong>Range Sum Query 2D - Immutable<\/strong> (LeetCode #304, plain 2D prefix sums without the \"no larger than k\" optimization constraint).<\/div>"}], "30_prefix_sum-done", MORE);
+</script>
+</body>
+</html>

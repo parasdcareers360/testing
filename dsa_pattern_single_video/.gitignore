@@ -1,0 +1,5 @@
+.venv/
+downloads/
+work/
+output/
+*.log

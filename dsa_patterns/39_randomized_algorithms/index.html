@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Randomized Algorithms — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Randomized Algorithms</h1>
+<p>Pattern 39 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Randomized Algorithms',
+story:'A raffle where ticket holders with more tickets should win more often: lay all tickets on a line and throw a dart.',
+idea:'For weights, build <strong>running totals</strong>, pick a random number up to the total, then binary search. For a stream of unknown length, use reservoir sampling.',
+clues:['random pick with probability','stream of unknown length','shuffle fairly'],
+demo:'Weighted pick with weights <code>[1,3,2]</code>. Here the dart values are fixed so you can predict.',
+code:`pre = list(accumulate(w))                  #@build
+
+def pick():
+    x = random.randint(1, pre[-1])         #@dart
+    return bisect_left(pre, x)             #@find`,
+trace(s){const w=[1,3,2],pre=[1,4,6];const v=(h=[])=>[A(w,{hit:h}),S('running totals',pre),G([[0,1,1,1,2,2]],{cols:[1,2,3,4,5,6],cur:v.x?[0,v.x-1]:null})];
+s('build','Index 0 owns 1 ticket, index 1 owns 3, index 2 owns 2.',v());
+for(const x of [1,3,6,5]){v.x=x;s('dart',`The dart lands on ticket ${x}.`,v());const i=pre.findIndex(p=>p>=x);s('find',`First total ≥ ${x} belongs to index ${i}.`,v([i]),{},[`Ticket ${x} belongs to which index?`,['0','1','2'],i]);}},
+cost:'O(n) setup, O(log n) per pick.',
+traps:['Use integers 1..total with bisect_left.','Reservoir: replace with probability 1/i.','Test with many runs and compare frequencies.'],
+quiz:[['Pick a random node from a list of unknown length.',true,'Reservoir sampling.'],['Pick server in proportion to capacity.',true,'Prefix + binary search.'],['Find the maximum.',false,'Scan.'],['Sort data.',false,'Sort.']],
+recall:[['Fisher-Yates?','Swap position i with a random position from i to the end.'],['Reservoir rule?','Keep the i-th item with probability 1/i.']]};
+const MORE = {brute:['Expand every ticket into a list (weights of n)',n=>n*100,'Prefix sums + binary search per pick',n=>Math.log2(n)],
+drive:{intro:'Be the lookup: which index owns the ticket?',hint:'First running total that is at least the ticket number.',
+init:()=>({x:[2,9,5,10],k:0,pre:[2,5,9,10]}),view:t=>[A([2,3,4,1]),S('running totals',t.pre)],ask:t=>`Ticket ${t.x[t.k]} belongs to index?`,actions:()=>['0','1','2','3'],right:t=>t.pre.findIndex(p=>p>=t.x[t.k]),go:t=>{t.k++;return 'Correct owner.';},done:t=>t.k>=4?'Bigger weights own more tickets.':''},
+first:{title:'Walkthrough: weighted pick',inputs:{weights:[1,3,2]},check:v=>v.weights.some(x=>x<1)||v.weights.reduce((a,b)=>a+b,0)>20?'Positive weights with total at most 20.':'',
+trace(s,{weights:w}){const pre=[];w.reduce((a,b)=>(pre.push(a+b),a+b),0);const T=pre.at(-1);const v=(h=[])=>[A(w,{hit:h}),S('running totals',pre)];s('build',`Total tickets: ${T}.`,v());for(const x of [...new Set([1,T,Math.ceil(T/2)+1])].filter(x=>x<=T)){s('dart',`Dart on ticket ${x}.`,v());const i=pre.findIndex(p=>p>=x);s('find',`Index ${i} owns it.`,v([i]),{},w.length>1?['Which index?',[`${i}`,`${(i+1)%w.length}`],0]:null);}}},
+walks:[
+{title:'Walkthrough: reservoir sampling (easy)',intro:'LeetCode 382. Keep the i-th item with probability 1/i. The dice rolls are fixed here.',inputs:{},
+code:`def get_random(head):
+    i, pick = 0, None
+    for x in stream(head):
+        i += 1
+        if random.randrange(i) == 0:       #@roll
+            pick = x                       #@keep
+    return pick                            #@end`,
+trace(s){const a=[10,20,30,40],roll=[0,1,0,2];let pick=null;const v=i=>[A(a,{p:{x:i}}),S('kept',[pick??'none'])];a.forEach((x,i)=>{s('roll',`Item ${i+1}: roll 0..${i} gives ${roll[i]}.`,v(i));const k=roll[i]===0;if(k)pick=x;s('keep',k?`Keep ${x}.`:`Keep the old one.`,v(i),{},[`Roll is ${roll[i]}. Replace the kept item?`,['Yes','No'],k?0:1]);});s('end',`Result: ${pick}. Each item had chance 1/4.`,v(-1));}},
+{title:'Walkthrough: Fisher-Yates shuffle',intro:'LeetCode 384. Swap each position with a random one from itself to the end.',inputs:{nums:[1,2,3,4]},
+code:`def shuffle(a):
+    for i in range(len(a)):
+        j = random.randrange(i, len(a))    #@roll
+        a[i], a[j] = a[j], a[i]            #@swap
+    return a                               #@end`,
+trace(s,{nums}){const a=[...nums],n=a.length;const v=(i,j)=>[A(a,{p:{i,j},hit:[...Array(i).keys()]})];for(let i=0;i<n;i++){const j=i+((i*7+2)%(n-i));s('roll',`Random j from ${i}..${n-1}: ${j}.`,v(i,j),{},i?[`Which indices can j be?`,[`${i} to ${n-1}`,`0 to ${n-1}`],0]:null);[a[i],a[j]]=[a[j],a[i]];s('swap',`Swap positions ${i} and ${j}. Position ${i} is now final.`,v(i,j));}s('end',`Shuffled: [${a}].`,v(n,-1));}}]};
+mount(LESSON, [{"level": "Easy", "title": "Linked List Random Node", "statement": "<p>You are given the head of a singly linked list, and the length of the list is <strong>not known to you in advance<\/strong> (you should not simply walk the list once to compute its length and then treat this as a solved problem \u2014 the point of the exercise is to design an algorithm that works even for a list whose length is unknown or that is being read as a stream).<\/p><p>Design a class <code>Solution<\/code> that:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Is initialized with the head of a singly-linked list, <code>Solution(head)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Has a method <code>getRandom()<\/code> that returns the value of a <strong>random node<\/strong> from the list, such that <strong>every node has an equal probability of being chosen<\/strong>, no matter how many times <code>getRandom()<\/code> is called.<\/div><p>You must not load all node values into an array and then just call <code>random.choice<\/code> on that array as your final answer (that trivializes the \"unknown length / streaming\" constraint the pattern exists to solve) \u2014 instead use <strong>reservoir sampling<\/strong> so the algorithm only ever needs a single pass over the list per call and O(1) extra memory (excluding the list itself).<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: list = <code>[1, 2, 3]<\/code>, then call <code>getRandom()<\/code> several times.<\/p><p>Output: Each call returns <code>1<\/code>, <code>2<\/code>, or <code>3<\/code>, each with probability <code>1/3<\/code>.<\/p><p>Explanation: Over many calls, the empirical distribution of returned values converges to a uniform distribution over the 3 nodes.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: list = <code>[7]<\/code>, then call <code>getRandom()<\/code>.<\/p><p>Output: <code>7<\/code>.<\/p><p>Explanation: With only one node, it is always returned \u2014 probability 1.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The number of nodes in the linked list is in the range <code>[1, 10^4]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^4 &lt;= Node.val &lt;= 10^4<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 At most <code>10^4<\/code> calls will be made to <code>getRandom<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 You must implement <code>getRandom<\/code> using O(1) extra space per call (not counting the input list), and it must not assume the list length is known ahead of time.<\/div>", "intuition": "<p><strong>Naive approach<\/strong>: Walk the entire list once to collect all values into a Python list/array, then on every <code>getRandom()<\/code> call do <code>random.choice(array)<\/code>. This is correct and simple, but it requires O(n) extra memory to store a duplicate copy of every value, and \u2014 more importantly for the pattern this problem teaches \u2014 it assumes you *can* materialize the whole sequence at once. If the \"list\" were instead an unbounded stream you're reading element by element (which is the real-world scenario this problem is modeling), you cannot store the whole thing or even know in advance how long it is.<\/p><p><strong>The insight (reservoir sampling)<\/strong>: We want to pick 1 item uniformly at random from a stream of unknown length, seeing each element exactly once, using O(1) memory. The trick: keep a \"reservoir\" of 1 item (the current answer). When you encounter the i-th element (1-indexed) of the stream, replace the reservoir with that element with probability <code>1/i<\/code>. Otherwise keep the reservoir unchanged.<\/p><p><strong>Why this gives a uniform distribution<\/strong>: By induction, after processing i elements, each of the i elements seen so far is equally likely (probability <code>1/i<\/code>) to be the one sitting in the reservoir. When the (i+1)-th element arrives, it becomes the reservoir with probability <code>1/(i+1)<\/code>. Every element that was already in with probability <code>1/i<\/code> survives being overwritten with probability <code>1 - 1/(i+1) = i/(i+1)<\/code>, so its new probability is <code>(1/i) * (i/(i+1)) = 1/(i+1)<\/code>. So all i+1 elements end up with equal probability <code>1/(i+1)<\/code>. This is exactly what we want, and it uses O(1) extra memory and one pass, regardless of how long the stream/list turns out to be.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. In the constructor, just store the <code>head<\/code> pointer (do not copy values into an array).<\/div><div class=\"li\" style=\"margin-left:0px\">2. In <code>getRandom()<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Initialize <code>result = head.val<\/code> and <code>count = 1<\/code> (this represents seeing the 1st node).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Initialize a pointer <code>node = head.next<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. While <code>node<\/code> is not <code>None<\/code>:<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 Increment <code>count<\/code> (this is the index, 1-indexed, of the current node in the stream).<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 Generate a random integer <code>j<\/code> uniformly from <code>[0, count - 1]<\/code> (i.e., <code>count<\/code> possible values, 0-indexed).<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 If <code>j == 0<\/code> (this happens with probability <code>1/count<\/code>), set <code>result = node.val<\/code> (replace the reservoir).<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 Advance <code>node = node.next<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">d. Return <code>result<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Each call to <code>getRandom()<\/code> independently re-walks the list and independently re-runs this random-replacement process, so calls are statistically independent of each other.<\/div>", "solution": "<pre><span>import random<\/span><span><\/span><span><\/span><span>class ListNode:<\/span><span>    def __init__(self, val=0, next=None):<\/span><span>        self.val = val<\/span><span>        self.next = next<\/span><span><\/span><span><\/span><span>class Solution:<\/span><span>    def __init__(self, head: ListNode):<\/span><span>        self.head = head<\/span><span><\/span><span>    def getRandom(self) -&gt; int:<\/span><span>        result = self.head.val<\/span><span>        count = 1<\/span><span>        node = self.head.next<\/span><span>        while node is not None:<\/span><span>            count += 1<\/span><span>            # With probability 1/count, replace the current answer.<\/span><span>            j = random.randint(0, count - 1)<\/span><span>            if j == 0:<\/span><span>                result = node.val<\/span><span>            node = node.next<\/span><span>        return result<\/span><span><\/span><span><\/span><span>def build_linked_list(values):<\/span><span>    head = None<\/span><span>    tail = None<\/span><span>    for v in values:<\/span><span>        n = ListNode(v)<\/span><span>        if head is None:<\/span><span>            head = n<\/span><span>            tail = n<\/span><span>        else:<\/span><span>            tail.next = n<\/span><span>            tail = n<\/span><span>    return head<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    head = build_linked_list([1, 2, 3])<\/span><span>    sol = Solution(head)<\/span><span><\/span><span>    # Empirically verify the distribution is roughly uniform over {1, 2, 3}.<\/span><span>    counts = {1: 0, 2: 0, 3: 0}<\/span><span>    trials = 30000<\/span><span>    for _ in range(trials):<\/span><span>        counts[sol.getRandom()] += 1<\/span><span><\/span><span>    print(\"Empirical distribution over\", trials, \"trials:\", counts)<\/span><span>    for v in (1, 2, 3):<\/span><span>        print(f\"  P(value={v}) ~= {counts[v] / trials:.3f} (expected ~0.333)\")<\/span><span><\/span><span>    # Single-node list sanity check.<\/span><span>    single = Solution(build_linked_list([7]))<\/span><span>    print(\"Single node list always returns:\", single.getRandom())<\/span><\/pre><p>Expected output of the empirical test: each of <code>counts[1]<\/code>, <code>counts[2]<\/code>, <code>counts[3]<\/code> should be roughly <code>trials / 3 \u2248 10000<\/code>, confirming a near-uniform distribution. The single-node list always prints <code>7<\/code>.<\/p>", "dry": "<p>List: <code>1 -&gt; 2 -&gt; 3<\/code> (nodes with values 1, 2, 3). Trace one call to <code>getRandom()<\/code>, assuming (for illustration) the random draws happen to come out as: at count=2, <code>j=0<\/code>; at count=3, <code>j=1<\/code>.<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>Step<\/th><th>node.val<\/th><th>count<\/th><th>random j drawn from [0, count-1]<\/th><th>j==0?<\/th><th>result after this step<\/th><\/tr><tr><td>init<\/td><td>(head=1)<\/td><td>1<\/td><td>\u2014<\/td><td>\u2014<\/td><td>result = 1 (seed with head)<\/td><\/tr><tr><td>1<\/td><td>2<\/td><td>2<\/td><td>j = 0 (drawn from {0,1})<\/td><td>yes<\/td><td>result = 2<\/td><\/tr><tr><td>2<\/td><td>3<\/td><td>3<\/td><td>j = 1 (drawn from {0,1,2})<\/td><td>no<\/td><td>result stays 2<\/td><\/tr><\/table><\/div><p>Final returned value for this particular run: <code>2<\/code>.<\/p><p>If you imagine running this whole process thousands of times with fresh random draws each time, roughly 1/3 of the runs end with <code>result = 1<\/code>, 1/3 end with <code>result = 2<\/code>, and 1/3 end with <code>result = 3<\/code> \u2014 that is the uniform guarantee reservoir sampling provides.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) per call to <code>getRandom()<\/code>, where n is the number of nodes in the list (one full traversal per call, since the list's length is unknown up front and there is no auxiliary index).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(1) extra space per call (only <code>result<\/code>, <code>count<\/code>, and a traversal pointer \u2014 the list itself is not copied).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Reservoir sampling of size 1: on seeing the i-th stream element, replace your current pick with probability <code>1/i<\/code>. This generalizes to reservoirs of size k (Algorithm R) for \"pick k uniform random elements from a stream.\"<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: computing <code>random.randint(0, i-1) == 0<\/code> versus off-by-one errors on whether <code>count<\/code> is 0-indexed or 1-indexed \u2014 always double check with a 2-element example that both elements truly get probability 1/2.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: caching the array of values once in the constructor and shuffling/copying it \u2014 that defeats the point when the input is a genuine unbounded stream (though it happens to also produce a correct uniform answer for this specific problem, since we do have <code>head<\/code> and can re-walk it \u2014 the pattern still asks you to practice the O(1)-memory streaming technique).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Random Pick Index<\/strong> (LeetCode #398, reservoir sampling generalized to picking uniformly among matching indices \u2014 see the medium.md in this folder) and <strong>Random Pick with Weight<\/strong> (LeetCode #528, weighted rather than uniform sampling \u2014 see hard.md).<\/div>"}, {"level": "Medium", "title": "Random Pick Index", "statement": "<p>You are given an integer array <code>nums<\/code> that <strong>may contain duplicates<\/strong>. Design a class <code>Solution<\/code> that:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Is initialized with the array: <code>Solution(nums)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Has a method <code>pick(target)<\/code> that picks a <strong>random index<\/strong> <code>i<\/code> such that <code>nums[i] == target<\/code>, and returns it. If there are multiple valid indices (multiple occurrences of <code>target<\/code>), each valid index must have an <strong>equal probability<\/strong> of being returned.<\/div><p>This adds a twist over plain \"pick a uniform random node\" (easy.md in this folder): now you must pick uniformly <strong>only among the subset of positions that match a given target value<\/strong>, and you don't know in advance how many matches there are or where they are \u2014 you must discover that as you scan, while still guaranteeing every match is equally likely.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>nums = [1, 2, 3, 3, 3]<\/code>, then <code>pick(3)<\/code> called repeatedly.<\/p><p>Output: Each call returns index <code>2<\/code>, <code>3<\/code>, or <code>4<\/code> (the three positions holding value 3), each with probability <code>1/3<\/code>.<\/p><p>Explanation: Value 3 occurs at indices 2, 3, and 4; every call to <code>pick(3)<\/code> must return one of these three, uniformly at random.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>nums = [-1, 1, -1, 1]<\/code>, then <code>pick(-1)<\/code> called repeatedly.<\/p><p>Output: Each call returns index <code>0<\/code> or <code>2<\/code>, each with probability <code>1/2<\/code>.<\/p><p>Explanation: Value -1 occurs at indices 0 and 2.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 2 * 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-2^31 &lt;= nums[i] &lt;= 2^31 - 1<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>target<\/code> is an integer from <code>nums<\/code> that is guaranteed to occur at least once (i.e., <code>pick<\/code> is never called with a value absent from the array).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>pick<\/code> will be called at most <code>1000<\/code> times.<\/div>", "intuition": "<p><strong>Naive approach<\/strong>: On every call to <code>pick(target)<\/code>, scan the entire array, collect all indices <code>i<\/code> where <code>nums[i] == target<\/code> into a list, then return <code>random.choice(that_list)<\/code>. This is correct \u2014 every matching index does get equal probability \u2014 but it uses O(k) extra memory per call for the temporary list of matches (where k is the number of matches, up to O(n) in the worst case), and does an extra allocation every single call even though it's already doing an O(n) scan anyway.<\/p><p><strong>What's inefficient<\/strong>: The memory isn't the real issue here (k \u2264 n \u2264 2\u00d710^4 is small), so the naive approach is actually accepted on LeetCode. But the *pattern* worth learning is the same reservoir-sampling idea from the easy problem, generalized: instead of materializing the list of matches and then sampling from it, we can do <strong>both in one pass with O(1) extra memory<\/strong> \u2014 we don't need to know how many matches exist ahead of time, we just need to treat each new match as \"the i-th matching item seen so far\" and apply the reservoir-of-1 replacement rule *only when we hit a match*, ignoring non-matching elements entirely.<\/p><p><strong>The insight<\/strong>: Walk the array once, left to right. Keep a counter <code>count<\/code> of how many matches (<code>nums[j] == target<\/code>) have been seen so far, and a <code>result<\/code> holding the index of the currently-selected match. Every time a new match is found (this is the <code>count<\/code>-th match, 1-indexed), replace <code>result<\/code> with this index with probability <code>1/count<\/code>. By the exact same inductive argument as in reservoir sampling of 1 (see easy.md), after processing the whole array every matching index has ended up with equal probability <code>1/(total number of matches)<\/code>.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Store <code>nums<\/code> in the constructor (no preprocessing needed \u2014 though you *could* precompute a <code>value -&gt; list of indices<\/code> hashmap for O(1) expected time per <code>pick<\/code> call if you're optimizing for many repeated calls; see Key Takeaways).<\/div><div class=\"li\" style=\"margin-left:0px\">2. In <code>pick(target)<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Initialize <code>result = -1<\/code> and <code>count = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. For each index <code>i<\/code> from <code>0<\/code> to <code>len(nums) - 1<\/code>:<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 If <code>nums[i] != target<\/code>, skip.<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 Otherwise (<code>nums[i] == target<\/code>): increment <code>count<\/code>. Draw a random integer <code>j<\/code> uniformly from <code>[0, count - 1]<\/code>. If <code>j == 0<\/code>, set <code>result = i<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Return <code>result<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. This is guaranteed to end with <code>result<\/code> pointing at a matching index (since <code>target<\/code> is guaranteed to occur at least once, <code>count<\/code> reaches at least 1, and the very first match always sets <code>result<\/code> because at <code>count == 1<\/code>, <code>j<\/code> is drawn from <code>[0, 0]<\/code>, always <code>0<\/code>).<\/div>", "solution": "<pre><span>import random<\/span><span>from collections import defaultdict<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>class Solution:<\/span><span>    def __init__(self, nums: List[int]):<\/span><span>        self.nums = nums<\/span><span><\/span><span>    def pick(self, target: int) -&gt; int:<\/span><span>        result = -1<\/span><span>        count = 0<\/span><span>        for i, val in enumerate(self.nums):<\/span><span>            if val != target:<\/span><span>                continue<\/span><span>            count += 1<\/span><span>            j = random.randint(0, count - 1)<\/span><span>            if j == 0:<\/span><span>                result = i<\/span><span>        return result<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    sol = Solution([1, 2, 3, 3, 3])<\/span><span><\/span><span>    counts = defaultdict(int)<\/span><span>    trials = 30000<\/span><span>    for _ in range(trials):<\/span><span>        counts[sol.pick(3)] += 1<\/span><span><\/span><span>    print(\"Empirical distribution of pick(3) over\", trials, \"trials:\", dict(counts))<\/span><span>    for idx in (2, 3, 4):<\/span><span>        print(f\"  P(index={idx}) ~= {counts[idx] / trials:.3f} (expected ~0.333)\")<\/span><span><\/span><span>    sol2 = Solution([-1, 1, -1, 1])<\/span><span>    counts2 = defaultdict(int)<\/span><span>    for _ in range(trials):<\/span><span>        counts2[sol2.pick(-1)] += 1<\/span><span>    print(\"Empirical distribution of pick(-1) over\", trials, \"trials:\", dict(counts2))<\/span><span>    for idx in (0, 2):<\/span><span>        print(f\"  P(index={idx}) ~= {counts2[idx] / trials:.3f} (expected ~0.500)\")<\/span><\/pre><p>Expected output: <code>counts[2]<\/code>, <code>counts[3]<\/code>, <code>counts[4]<\/code> should each be roughly <code>trials / 3 \u2248 10000<\/code> for the first test, and <code>counts2[0]<\/code>, <code>counts2[2]<\/code> should each be roughly <code>trials / 2 \u2248 15000<\/code> for the second.<\/p>", "dry": "<p><code>nums = [1, 2, 3, 3, 3]<\/code>, call <code>pick(3)<\/code>. The matches are at indices 2, 3, 4. Suppose (for illustration) the random draws come out as: at the 2nd match, <code>j = 1<\/code>; at the 3rd match, <code>j = 0<\/code>.<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>i<\/th><th>nums[i]<\/th><th>match?<\/th><th>count (after)<\/th><th>random j from [0, count-1]<\/th><th>j==0?<\/th><th>result after this step<\/th><\/tr><tr><td>0<\/td><td>1<\/td><td>no<\/td><td>0<\/td><td>\u2014<\/td><td>\u2014<\/td><td>-1<\/td><\/tr><tr><td>1<\/td><td>2<\/td><td>no<\/td><td>0<\/td><td>\u2014<\/td><td>\u2014<\/td><td>-1<\/td><\/tr><tr><td>2<\/td><td>3<\/td><td>yes<\/td><td>1<\/td><td>j = 0 (only choice, from {0})<\/td><td>yes<\/td><td>result = 2<\/td><\/tr><tr><td>3<\/td><td>3<\/td><td>yes<\/td><td>2<\/td><td>j = 1 (drawn from {0,1})<\/td><td>no<\/td><td>result stays 2<\/td><\/tr><tr><td>4<\/td><td>3<\/td><td>yes<\/td><td>3<\/td><td>j = 0 (drawn from {0,1,2})<\/td><td>yes<\/td><td>result = 4<\/td><\/tr><\/table><\/div><p>Final returned index for this run: <code>4<\/code>. Across many repeated calls with fresh random draws, indices 2, 3, and 4 each come out roughly 1/3 of the time.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) per call to <code>pick<\/code>, where n = <code>len(nums)<\/code> (we must scan the whole array since matches are not indexed ahead of time in this O(1)-extra-space version).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(1) extra space per call (<code>result<\/code>, <code>count<\/code>), plus O(n) to store the input array itself (no copy made).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 (Alternative with preprocessing: O(n) one-time preprocessing to build a <code>value -&gt; [indices]<\/code> hashmap, then O(1) expected time per <code>pick<\/code> call using <code>random.choice<\/code> on the precomputed list \u2014 better if <code>pick<\/code> is called very many times, at the cost of O(n) permanent extra memory. See Key Takeaways.)<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This is reservoir sampling of 1, but applied conditionally \u2014 only \"count\" (and only consider for replacement) the elements that satisfy a predicate (<code>nums[i] == target<\/code>), skipping everything else. The core replace-with-probability-<code>1/count<\/code> logic is identical to the easy problem.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: resetting <code>count<\/code> incorrectly or drawing the random number from the wrong range (should be <code>[0, count-1]<\/code>, i.e. <code>count<\/code> possible outcomes, not <code>[0, count]<\/code>) \u2014 this skews the distribution away from uniform. Always sanity-check with a small example with exactly 2 matches (expect a 50/50 split).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 If you know <code>pick<\/code> will be called many times (thousands) and memory isn't a concern, precomputing a hashmap of <code>value -&gt; list of indices<\/code> in the constructor and using <code>random.choice<\/code> per call trades O(n) permanent space for O(1) expected time per call \u2014 a valid and often-preferred alternative in a real system, even though it isn't \"reservoir sampling\" anymore.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Linked List Random Node<\/strong> (LeetCode #382, see easy.md \u2014 the unconditional version of this same technique) and <strong>Random Pick with Weight<\/strong> (LeetCode #528, see hard.md \u2014 sampling with non-uniform, weighted probability).<\/div>"}, {"level": "Hard", "title": "Random Pick with Weight", "statement": "<p>You are given a 0-indexed array of positive integers <code>w<\/code>, where <code>w[i]<\/code> describes the <strong>weight<\/strong> of index <code>i<\/code>. You need to design a class <code>Solution<\/code> that:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Is initialized with the weights: <code>Solution(w)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Has a method <code>pickIndex()<\/code> that randomly picks an index in the range <code>[0, w.length - 1]<\/code> and returns it, such that the <strong>probability of picking index <code>i<\/code> is proportional to <code>w[i]<\/code><\/strong>. Formally, <code>P(picking index i) = w[i] / sum(w)<\/code>.<\/div><p>This is a genuine escalation from the earlier two problems in this folder: those picked <strong>uniformly<\/strong> among candidates (every valid index equally likely). Here, the probability of each index is <strong>weighted<\/strong> \u2014 an index with weight 100 must be about 10 times as likely to be picked as an index with weight 10. This can no longer be solved with the simple \"replace with probability 1/count\" reservoir trick alone; it requires combining randomness with a <strong>prefix-sum + binary-search<\/strong> technique, and \u2014 for the follow-up requirement of making repeated calls fast \u2014 with upfront preprocessing.<\/p><p><strong>Follow-up constraint that makes this \"hard\" rather than \"medium\"<\/strong>: <code>pickIndex()<\/code> will be called up to <code>10^4<\/code> times, so your solution must not redo O(n) work of any wasteful kind on *every* call if it can be avoided \u2014 the goal is O(n) preprocessing once, then O(log n) per call.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>w = [1, 3]<\/code>, then call <code>pickIndex()<\/code> many times.<\/p><p>Output: Index <code>0<\/code> is returned about 1/4 of the time, index <code>1<\/code> about 3/4 of the time.<\/p><p>Explanation: Total weight = 4. <code>P(0) = 1/4<\/code>, <code>P(1) = 3/4<\/code>, matching the weight ratio 1:3.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>w = [1, 1, 1, 1]<\/code>, then call <code>pickIndex()<\/code> many times.<\/p><p>Output: Each index <code>0,1,2,3<\/code> is returned roughly 1/4 of the time.<\/p><p>Explanation: All weights equal, so this degenerates to uniform random choice among 4 indices \u2014 total weight = 4, each weight = 1, so each probability = 1/4.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= w.length &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= w[i] &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>pickIndex<\/code> will be called at most <code>10^4<\/code> times.<\/div>", "intuition": "<p><strong>Naive approach #1 (rejection-style / repeated flips)<\/strong>: You could try to simulate weight <code>w[i]<\/code> by literally creating <code>w[i]<\/code> copies of index <code>i<\/code> in a big list and then picking uniformly from that giant list. This is correct in principle (it's just weighted sampling implemented via replication) but the list can be as large as <code>sum(w)<\/code> which can be up to <code>10^4 * 10^5 = 10^9<\/code> elements \u2014 completely infeasible in memory or time.<\/p><p><strong>Naive approach #2 (linear scan with cumulative probability)<\/strong>: On each call, draw a random float <code>r<\/code> in <code>[0, 1)<\/code>, then walk through the array accumulating <code>w[0]/total, w[1]/total, ...<\/code> until the cumulative sum exceeds <code>r<\/code>, and return that index. This is correct and uses only O(n) *time* (no huge replication), but it repeats this O(n) walk on <strong>every single call<\/strong> to <code>pickIndex()<\/code> \u2014 with up to <code>10^4<\/code> calls and <code>n<\/code> up to <code>10^4<\/code>, that's up to <code>10^8<\/code> operations, which is on the edge of too slow, and definitely wasteful since the weights never change between calls.<\/p><p><strong>The insight<\/strong>: Precompute the <strong>prefix sums<\/strong> of the weights once, in the constructor: <code>prefix[i] = w[0] + w[1] + ... + w[i]<\/code>. This gives you a sorted array of \"cumulative weight boundaries.\" Now, to pick a weighted-random index, draw one random integer <code>target<\/code> uniformly from <code>[1, total_weight]<\/code> (or a float in <code>[0, total_weight)<\/code> \u2014 either convention works if handled consistently), and find the <strong>smallest index <code>i<\/code> such that <code>prefix[i] &gt;= target<\/code><\/strong> \u2014 this is exactly a search for \"which weight-bucket does <code>target<\/code> fall into,\" and because <code>prefix<\/code> is sorted (non-decreasing, and strictly increasing since all weights are positive), this search can be done with <strong>binary search in O(log n)<\/strong> instead of a linear scan. This is the same \"sample a random point, then locate which bucket it lands in\" idea used across weighted-sampling algorithms, combined with the classic modified-binary-search pattern (\"find leftmost index satisfying a monotonic predicate\").<\/p><p>Why does landing in bucket <code>i<\/code> happen with probability <code>w[i]/total<\/code>? Because bucket <code>i<\/code> occupies the sub-range <code>(prefix[i-1], prefix[i]]<\/code> of the total <code>[1, total]<\/code> range, which has length exactly <code>prefix[i] - prefix[i-1] = w[i]<\/code>. Since <code>target<\/code> is drawn uniformly from <code>[1, total]<\/code>, the probability of landing in a sub-range of length <code>w[i]<\/code> out of a total range of length <code>total<\/code> is exactly <code>w[i] / total<\/code>, as required.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. <strong>Constructor<\/strong> (<code>__init__<\/code>, done once):<\/div><div class=\"li\" style=\"margin-left:18px\">a. Compute the prefix-sum array: <code>prefix[i] = w[0] + w[1] + ... + w[i]<\/code> for all <code>i<\/code>. (<code>prefix[-1]<\/code>, i.e. the last entry, equals <code>total = sum(w)<\/code>.)<\/div><div class=\"li\" style=\"margin-left:18px\">b. Store <code>prefix<\/code> and <code>total = prefix[-1]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. <strong>Each call to <code>pickIndex()<\/code><\/strong> (must be fast \u2014 O(log n)):<\/div><div class=\"li\" style=\"margin-left:18px\">a. Draw a random integer <code>target<\/code> uniformly from <code>[1, total]<\/code> (inclusive both ends).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Binary search <code>prefix<\/code> for the <strong>leftmost index <code>i<\/code><\/strong> such that <code>prefix[i] &gt;= target<\/code>. (Standard \"lower bound\" binary search: maintain <code>lo = 0, hi = len(prefix) - 1<\/code>; while <code>lo &lt; hi<\/code>: <code>mid = (lo + hi) // 2<\/code>; if <code>prefix[mid] &lt; target<\/code>: <code>lo = mid + 1<\/code> else <code>hi = mid<\/code>. At the end <code>lo == hi<\/code> is the answer.)<\/div><div class=\"li\" style=\"margin-left:18px\">c. Return <code>i = lo<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Because <code>prefix<\/code> is strictly increasing (all weights are positive, per constraints), every <code>target<\/code> in <code>[1, total]<\/code> maps to exactly one valid bucket index, so this never fails to find an answer.<\/div>", "solution": "<pre><span>import bisect<\/span><span>import random<\/span><span>from collections import defaultdict<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>class Solution:<\/span><span>    def __init__(self, w: List[int]):<\/span><span>        self.prefix = []<\/span><span>        running = 0<\/span><span>        for weight in w:<\/span><span>            running += weight<\/span><span>            self.prefix.append(running)<\/span><span>        self.total = running  # sum(w)<\/span><span><\/span><span>    def pickIndex(self) -&gt; int:<\/span><span>        target = random.randint(1, self.total)<\/span><span>        # Find leftmost index i such that prefix[i] &gt;= target.<\/span><span>        lo, hi = 0, len(self.prefix) - 1<\/span><span>        while lo &lt; hi:<\/span><span>            mid = (lo + hi) // 2<\/span><span>            if self.prefix[mid] &lt; target:<\/span><span>                lo = mid + 1<\/span><span>            else:<\/span><span>                hi = mid<\/span><span>        return lo<\/span><span><\/span><span>    # bisect.bisect_left(self.prefix, target) is equivalent to the manual<\/span><span>    # binary search above and is what a production implementation would use:<\/span><span>    def pickIndexFast(self) -&gt; int:<\/span><span>        target = random.randint(1, self.total)<\/span><span>        return bisect.bisect_left(self.prefix, target)<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    sol = Solution([1, 3])<\/span><span>    counts = defaultdict(int)<\/span><span>    trials = 40000<\/span><span>    for _ in range(trials):<\/span><span>        counts[sol.pickIndex()] += 1<\/span><span>    print(\"Empirical distribution for w=[1,3] over\", trials, \"trials:\", dict(counts))<\/span><span>    print(f\"  P(0) ~= {counts[0] / trials:.3f} (expected 0.250)\")<\/span><span>    print(f\"  P(1) ~= {counts[1] / trials:.3f} (expected 0.750)\")<\/span><span><\/span><span>    sol2 = Solution([1, 1, 1, 1])<\/span><span>    counts2 = defaultdict(int)<\/span><span>    for _ in range(trials):<\/span><span>        counts2[sol2.pickIndex()] += 1<\/span><span>    print(\"\\nEmpirical distribution for w=[1,1,1,1] over\", trials, \"trials:\", dict(counts2))<\/span><span>    for idx in range(4):<\/span><span>        print(f\"  P({idx}) ~= {counts2[idx] / trials:.3f} (expected 0.250)\")<\/span><span><\/span><span>    # Cross-check that pickIndexFast (bisect-based) agrees with pickIndex logically.<\/span><span>    sol3 = Solution([5, 10, 15])  # total=30, expected P = [1/6, 1/3, 1/2]<\/span><span>    counts3 = defaultdict(int)<\/span><span>    for _ in range(trials):<\/span><span>        counts3[sol3.pickIndexFast()] += 1<\/span><span>    print(\"\\nEmpirical distribution for w=[5,10,15] over\", trials, \"trials:\", dict(counts3))<\/span><span>    for idx, expected in zip(range(3), [1 / 6, 1 / 3, 1 / 2]):<\/span><span>        print(f\"  P({idx}) ~= {counts3[idx] / trials:.3f} (expected {expected:.3f})\")<\/span><\/pre><p>Expected output: for <code>w=[1,3]<\/code>, <code>P(0)<\/code> converges near <code>0.250<\/code> and <code>P(1)<\/code> near <code>0.750<\/code>. For <code>w=[1,1,1,1]<\/code>, all four probabilities converge near <code>0.250<\/code>. For <code>w=[5,10,15]<\/code> (total 30), probabilities converge near <code>1/6 \u2248 0.167<\/code>, <code>1/3 \u2248 0.333<\/code>, <code>1/2 = 0.500<\/code> respectively.<\/p>", "dry": "<p><code>w = [1, 3]<\/code>. Prefix sums: <code>prefix = [1, 4]<\/code> (since <code>prefix[0] = 1<\/code>, <code>prefix[1] = 1 + 3 = 4<\/code>). <code>total = 4<\/code>.<\/p><p>Suppose across 4 calls the random draws for <code>target<\/code> (uniform in <code>[1, 4]<\/code>) happen to be <code>1, 2, 3, 4<\/code> (illustrating all 4 possible outcomes):<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>target<\/th><th>Binary search on prefix=[1,4]<\/th><th>Result index<\/th><th>Explanation<\/th><\/tr><tr><td>1<\/td><td>lo=0,hi=1 -&gt; mid=0, prefix[0]=1&gt;=1, hi=0 -&gt; lo=hi=0<\/td><td>0<\/td><td>target=1 falls in bucket (\u2212\u221e,1], which is index 0<\/td><\/tr><tr><td>2<\/td><td>lo=0,hi=1 -&gt; mid=0, prefix[0]=1&lt;2, lo=1 -&gt; lo=hi=1<\/td><td>1<\/td><td>target=2 falls in bucket (1,4], which is index 1<\/td><\/tr><tr><td>3<\/td><td>lo=0,hi=1 -&gt; mid=0, prefix[0]=1&lt;3, lo=1 -&gt; lo=hi=1<\/td><td>1<\/td><td>target=3 falls in bucket (1,4], index 1<\/td><\/tr><tr><td>4<\/td><td>lo=0,hi=1 -&gt; mid=0, prefix[0]=1&lt;4, lo=1 -&gt; lo=hi=1<\/td><td>1<\/td><td>target=4 falls in bucket (1,4], index 1<\/td><\/tr><\/table><\/div><p>So out of the 4 equally-likely values of <code>target<\/code> (1,2,3,4), exactly 1 of them (<code>target=1<\/code>) maps to index 0, and 3 of them (<code>target=2,3,4<\/code>) map to index 1 \u2014 matching the expected probabilities <code>P(0)=1/4<\/code> and <code>P(1)=3/4<\/code> exactly, confirming the weight ratio <code>1:3<\/code>.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) once in the constructor to build the prefix-sum array; O(log n) per call to <code>pickIndex()<\/code> thanks to binary search over the sorted prefix array.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) to store the prefix-sum array (this is the necessary trade-off versus the O(1)-space reservoir-of-1 technique from easy.md/medium.md \u2014 weighted sampling with fast repeated queries requires this preprocessing).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This problem shows the limit of pure \"O(1)-space reservoir sampling\": once probabilities are non-uniform (weighted), you generally need O(n) preprocessing (prefix sums) to answer each query in better-than-O(n) time \u2014 you're trading memory for query speed, a very common pattern in system design and randomized algorithms alike.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: drawing <code>target<\/code> from <code>[0, total)<\/code> versus <code>[1, total]<\/code> and then getting the boundary condition of the binary search wrong (<code>prefix[mid] &lt; target<\/code> vs <code>prefix[mid] &lt;= target<\/code>) \u2014 always verify with a tiny 2-element weight array by hand, as done in the Dry Run above, checking that every possible <code>target<\/code> value maps to exactly one bucket and that bucket sizes match the weights.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting that <code>bisect.bisect_left<\/code> requires the array to be sorted in non-decreasing order \u2014 prefix sums of positive weights are always strictly increasing, so this holds automatically, but if weights could be zero, ties would need careful handling (though this problem's constraints guarantee <code>w[i] &gt;= 1<\/code>, ruling that out).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Random Pick Index<\/strong> (LeetCode #398, see medium.md \u2014 uniform sampling among matches, no weighting) and <strong>Shuffle an Array<\/strong> (LeetCode #384, Fisher-Yates shuffle \u2014 a different flavor of randomized algorithm that permutes an entire array uniformly at random rather than sampling one element).<\/div>"}], "39_randomized_algorithms-done", MORE);
+</script>
+</body>
+</html>

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Fenwick Tree (BIT) — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Fenwick Tree (BIT)</h1>
+<p>Pattern 31 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Fenwick Tree (BIT)',
+story:'Cashiers each keep a subtotal for a block of drawers. A change updates only a few subtotals, and a total is a few subtotals added.',
+idea:'Slot i covers the last <strong>i & -i</strong> items. Update climbs with i += i & -i. Query walks down with i -= i & -i.',
+clues:['prefix sums WITH updates','count smaller elements','inversions'],
+demo:'Build over <code>[3,2,5,1,4,6,2,7]</code>, then ask the sum of the first 7.',
+code:`def update(t, i, d):              # 1-indexed
+    while i < len(t):
+        t[i] += d                          #@upd
+        i += i & -i
+
+def query(t, i):
+    s = 0                                  #@q
+    while i > 0:
+        s += t[i]                          #@add
+        i -= i & -i
+    return s                               #@end`,
+trace(s){const a=[3,2,5,1,4,6,2,7],t=Array(9).fill(0);const lab=i=>`${i-(i&-i)+1}..${i}`;const v=(i,hit=[])=>[A(a,{hit}),G([t.slice(1)],{cols:[1,2,3,4,5,6,7,8].map(lab),cur:i?[0,i-1]:null})];
+a.slice(0,3).forEach((x,k)=>{for(let i=k+1;i<9;i+=i&-i){t[i]+=x;s('upd',`Insert ${x}: slot ${i} covers ${lab(i)}.`,v(i,[k]),{i},k===2&&i>3?[`Which slot is updated next?`,[`${i}`,`${i-1}`],0]:null);}});
+a.slice(3).forEach((x,k)=>{for(let i=k+4;i<9;i+=i&-i)t[i]+=x;});s('upd','Remaining values inserted the same way.',v(0));
+let i=7,sum=0;s('q','Now query the first 7 items.',v(7),{sum});
+while(i>0){sum+=t[i];const c=i;s('add',`Add slot ${c} (${lab(c)}) = ${t[c]}.`,v(c,Array.from({length:c&-c},(_,k)=>c-1-k)),{sum},c<7?['Which slot comes next?',[`${c}`,`${c+1}`],0]:null);i-=i&-i;}
+s('end',`Sum of first 7 = ${sum}, using only 3 slots.`,v(0),{sum});},
+cost:'O(log n) update and query, O(n) space.',
+traps:['It is 1-indexed. Index 0 loops forever.','update takes a DELTA, not the new value.','Range sum is query(r) − query(l−1).'],
+quiz:[['Point updates and range sums.',true,'Fenwick.'],['Range sums, no updates.',false,'Prefix sum.'],['Count smaller numbers after each.',true,'BIT over ranks.'],['Range minimum with arbitrary updates.',false,'Segment tree.']],
+recall:[['i & -i?','Lowest set bit: the block size.'],['Query direction?','Remove the lowest bit each time.']]};
+const MORE = {brute:['Re-add the prefix after each update',n=>n*n,'Fenwick (n queries)',n=>2*n*Math.log2(n)],
+drive:{intro:'Which slots make up the sum of the first 13 items?',hint:'Keep removing the lowest set bit.',
+init:()=>({i:13,used:[]}),view:t=>[S('current index',[t.i+' = '+t.i.toString(2).padStart(4,'0')]),S('slots used',t.used)],ask:t=>`After adding slot ${t.i}, where next?`,actions:t=>[t.i-1,t.i&(t.i-1),t.i>>1].filter((x,i,a)=>a.indexOf(x)===i).map(String),
+right(t){return this.actions(t).indexOf(String(t.i&(t.i-1)));},go:t=>{t.used.push(t.i);t.i&=t.i-1;return 'Lowest bit removed.';},done:t=>t.i===0?'Sum of 13 = slots '+t.used.join(' + '):''},
+walks:[
+{title:'Walkthrough: update then query (easy)',intro:'An update climbs; a query walks down.',inputs:{index:3,delta:5},check:v=>v.index<1||v.index>8?'index from 1 to 8.':'',
+code:`def update(t, i, d):
+    while i < len(t):
+        t[i] += d                          #@upd
+        i += i & -i
+
+def query(t, i):
+    s = 0                                  #@q
+    while i > 0:
+        s += t[i]                          #@add
+        i -= i & -i
+    return s                               #@end`,
+trace(s,{index,delta}){const a=[1,3,5,7,9,11,13,15],t=Array(9).fill(0);a.forEach((x,k)=>{for(let i=k+1;i<9;i+=i&-i)t[i]+=x;});const v=i=>[A(a),G([t.slice(1)],{cols:[1,2,3,4,5,6,7,8],cur:i?[0,i-1]:null})];s('upd',`The tree is built. Now add ${delta} to item ${index}.`,v(0));a[index-1]+=delta;for(let i=index;i<9;i+=i&-i){t[i]+=delta;const n=i+(i&-i);s('upd',`Slot ${i} covers item ${index}: add ${delta}.`,v(i),{},n<9?[`Which slot after ${i}?`,[`${i}`,`${i+1}`===`${i}`?'0':`${i-1}`],0]:null);}let i=7,sum=0;s('q','Query the first 7 items.',v(7),{sum});while(i>0){sum+=t[i];s('add',`Add slot ${i}: ${t[i]}.`,v(i),{sum});i-=i&-i;}s('end',`Sum = ${sum}.`,v(0),{sum});}},
+{title:'Walkthrough: count smaller after self (hard)',intro:'Scan from the right. The tree counts how many of each rank you have already seen.',inputs:{nums:[5,2,6,1]},
+code:`def count_smaller(a):
+    rank = {v: i+1 for i, v in enumerate(sorted(set(a)))}   #@rank
+    bit, res = BIT(len(rank)), []
+    for x in reversed(a):
+        res.append(bit.query(rank[x]-1))   #@ask
+        bit.add(rank[x], 1)                #@add
+    return res[::-1]                       #@end`,
+trace(s,{nums:a}){const vals=[...new Set(a)].sort((x,y)=>x-y),cnt=vals.map(()=>0),res=a.map(()=>'·');const v=i=>[A(a,{p:{x:i}}),G([cnt],{cols:vals}),A(res)];s('rank',`Ranks by value: ${vals.join(' < ')}.`,v(-1));for(let i=a.length-1;i>=0;i--){const r=vals.indexOf(a[i]),c=cnt.slice(0,r).reduce((x,y)=>x+y,0);res[i]=c;s('ask',`Seen values smaller than ${a[i]}: ${c}.`,v(i),{},[`How many smaller than ${a[i]} are to its right?`,[`${c}`,`${c+1}`],0]);cnt[r]++;s('add',`Record ${a[i]}.`,v(i));}s('end',`Result: [${res}].`,v(-1));}}]};
+mount(LESSON, [{"level": "Easy", "title": "Range Sum Query - Mutable", "statement": "<p>Given an integer array <code>nums<\/code>, handle multiple queries of the following two types:<\/p><div class=\"li\" style=\"margin-left:0px\">1. <strong>Update<\/strong> the value of an element in <code>nums<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Calculate the <strong>sum<\/strong> of the elements of <code>nums<\/code> between indices <code>left<\/code> and <code>right<\/code> <strong>inclusive<\/strong>, where <code>left &lt;= right<\/code>.<\/div><p>Implement the <code>NumArray<\/code> class:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>NumArray(int[] nums)<\/code> Initializes the object with the integer array <code>nums<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>void update(int index, int val)<\/code> Updates the value of <code>nums[index]<\/code> to be <code>val<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>int sumRange(int left, int right)<\/code> Returns the sum of the elements of <code>nums<\/code> between indices <code>left<\/code> and <code>right<\/code> inclusive (i.e. <code>nums[left] + nums[left+1] + ... + nums[right]<\/code>).<\/div>", "examples": "<h3>Examples<\/h3><pre><span>Input:<\/span><span>[\"NumArray\", \"sumRange\", \"update\", \"sumRange\"]<\/span><span>[[[1, 3, 5]], [0, 2], [1, 2], [0, 2]]<\/span><span><\/span><span>Output:<\/span><span>[null, 9, null, 8]<\/span><\/pre><p>Explanation: <code>nums = [1, 3, 5]<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>sumRange(0, 2)<\/code> = <code>1+3+5 = 9<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>update(1, 2)<\/code> changes <code>nums<\/code> to <code>[1, 2, 5]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>sumRange(0, 2)<\/code> = <code>1+2+5 = 8<\/code>.<\/div><pre><span>Input:<\/span><span>[\"NumArray\", \"update\", \"sumRange\", \"update\", \"sumRange\"]<\/span><span>[[[0, 9, -3, 2]], [2, 3], [1, 3], [0, -5], [0, 3]]<\/span><span><\/span><span>Output:<\/span><span>[null, null, 14, null, 9]<\/span><\/pre><p>Explanation: <code>nums = [0, 9, -3, 2]<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>update(2, 3)<\/code> changes <code>nums<\/code> to <code>[0, 9, 3, 2]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>sumRange(1, 3)<\/code> = <code>9+3+2 = 14<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>update(0, -5)<\/code> changes <code>nums<\/code> to <code>[-5, 9, 3, 2]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>sumRange(0, 3)<\/code> = <code>-5+9+3+2 = 9<\/code>.<\/div>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 3 * 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-100 &lt;= nums[i] &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= index &lt; nums.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-100 &lt;= val &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= left &lt;= right &lt; nums.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 At most <code>3 * 10^4<\/code> calls will be made to <code>update<\/code> and <code>sumRange<\/code>.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: For <code>sumRange<\/code>, loop from <code>left<\/code> to <code>right<\/code> summing directly \u2014 O(n) per query. For <code>update<\/code>, just overwrite <code>nums[index]<\/code> directly \u2014 O(1). This works, but repeated <code>sumRange<\/code> calls on a large array with many queries costs O(n) each, giving O(n \u00b7 q) overall \u2014 too slow for <code>n, q<\/code> up to <code>3*10^4<\/code> in the worst case (~9*10^8 operations).<\/p><p><strong>Why plain prefix sums (from the Immutable version) don't work here<\/strong>: The \"Range Sum Query - Immutable\" trick precomputes a prefix sum array once and answers each query in O(1). But that only works because the array never changes. Here, <code>update<\/code> can modify any element at any time. If we used a plain prefix sum array, a single <code>update(index, val)<\/code> would require recomputing every prefix sum from <code>index<\/code> onward \u2014 an O(n) update, which combined with O(1) queries just shifts the bottleneck from queries to updates without improving the overall trade-off.<\/p><p><strong>What's inefficient<\/strong>: We need a structure where <strong>both<\/strong> point updates and range-sum queries are fast \u2014 neither operation should cost O(n). A plain array gives O(1) update but O(n) query; a plain prefix-sum array gives O(1) query but O(n) update. We need something in between.<\/p><p><strong>Insight the pattern provides<\/strong>: A <strong>Fenwick Tree (Binary Indexed Tree)<\/strong> represents prefix sums implicitly using a clever indexing scheme based on the binary representation of indices, so that:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 A point update only needs to touch O(log n) \"ancestor\" positions (found by repeatedly adding the lowest set bit: <code>i += i &amp; (-i)<\/code>), instead of all n positions.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 A prefix-sum query only needs to combine O(log n) \"chunks\" (found by repeatedly removing the lowest set bit: <code>i -= i &amp; (-i)<\/code>), instead of summing from scratch.<\/div><p>Both operations become O(log n), a sweet spot between the two extremes. A range sum <code>sumRange(left, right)<\/code> is then computed as <code>prefixQuery(right+1) - prefixQuery(left)<\/code>, exactly mirroring the immutable prefix-sum trick but built on top of the O(log n) Fenwick query instead of an O(1) but static array lookup.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Use <strong>1-indexed<\/strong> internal BIT arrays (Fenwick trees are conventionally 1-indexed because the <code>i &amp; (-i)<\/code> bit trick requires index <code>0<\/code> to be excluded/handled specially).<\/div><div class=\"li\" style=\"margin-left:0px\">2. In the constructor:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Store a copy of <code>nums<\/code> (0-indexed, for reference when computing update deltas).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Initialize a BIT array <code>tree<\/code> of size <code>n+1<\/code>, all zeros.<\/div><div class=\"li\" style=\"margin-left:18px\">c. For each index <code>i<\/code> (0-indexed) in <code>nums<\/code>, call <code>update_bit(i+1, nums[i])<\/code> to insert its value into the tree (see step 3).<\/div><div class=\"li\" style=\"margin-left:0px\">3. <strong><code>update_bit(i, delta)<\/code><\/strong> (1-indexed <code>i<\/code>): while <code>i &lt;= n<\/code>: <code>tree[i] += delta<\/code>; <code>i += i &amp; (-i)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. <strong><code>query_bit(i)<\/code><\/strong> (1-indexed <code>i<\/code>, returns sum of the first <code>i<\/code> elements, i.e., <code>nums[0..i-1]<\/code>): <code>total = 0<\/code>; while <code>i &gt; 0<\/code>: <code>total += tree[i]<\/code>; <code>i -= i &amp; (-i)<\/code>; return <code>total<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. <strong>Public <code>update(index, val)<\/code><\/strong> (0-indexed <code>index<\/code>):<\/div><div class=\"li\" style=\"margin-left:18px\">a. Compute <code>delta = val - stored_nums[index]<\/code> (the change needed).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Call <code>update_bit(index + 1, delta)<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Update <code>stored_nums[index] = val<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. <strong>Public <code>sumRange(left, right)<\/code><\/strong> (0-indexed, inclusive): return <code>query_bit(right + 1) - query_bit(left)<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>class NumArray:<\/span><span>    def __init__(self, nums: List[int]):<\/span><span>        self.n = len(nums)<\/span><span>        self.nums = list(nums)          # 0-indexed snapshot of current values<\/span><span>        self.tree = [0] * (self.n + 1)  # 1-indexed BIT, tree[0] unused<\/span><span><\/span><span>        for i, val in enumerate(nums):<\/span><span>            self._update_bit(i + 1, val)<\/span><span><\/span><span>    def _update_bit(self, i: int, delta: int) -&gt; None:<\/span><span>        while i &lt;= self.n:<\/span><span>            self.tree[i] += delta<\/span><span>            i += i &amp; (-i)<\/span><span><\/span><span>    def _query_bit(self, i: int) -&gt; int:<\/span><span>        total = 0<\/span><span>        while i &gt; 0:<\/span><span>            total += self.tree[i]<\/span><span>            i -= i &amp; (-i)<\/span><span>        return total<\/span><span><\/span><span>    def update(self, index: int, val: int) -&gt; None:<\/span><span>        delta = val - self.nums[index]<\/span><span>        self._update_bit(index + 1, delta)<\/span><span>        self.nums[index] = val<\/span><span><\/span><span>    def sumRange(self, left: int, right: int) -&gt; int:<\/span><span>        return self._query_bit(right + 1) - self._query_bit(left)<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    num_array = NumArray([1, 3, 5])<\/span><span>    print(num_array.sumRange(0, 2))  # 9<\/span><span>    num_array.update(1, 2)<\/span><span>    print(num_array.sumRange(0, 2))  # 8<\/span><span><\/span><span>    num_array2 = NumArray([0, 9, -3, 2])<\/span><span>    num_array2.update(2, 3)<\/span><span>    print(num_array2.sumRange(1, 3))  # 14<\/span><span>    num_array2.update(0, -5)<\/span><span>    print(num_array2.sumRange(0, 3))  # 9<\/span><\/pre>", "dry": "<p>Trace with <code>nums = [1, 3, 5]<\/code> (n=3), then <code>sumRange(0,2)<\/code>, <code>update(1,2)<\/code>, <code>sumRange(0,2)<\/code>.<\/p><p><strong>Build BIT<\/strong>: <code>tree = [0,0,0,0]<\/code> (size n+1=4, index 0 unused).<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Insert <code>nums[0]=1<\/code> at position <code>1<\/code>: <code>update_bit(1, 1)<\/code>. <code>i=1<\/code>: <code>tree[1]+=1 \u2192 tree[1]=1<\/code>. <code>i += 1&amp;(-1) = 1 \u2192 i=2<\/code>. <code>i=2&lt;=3<\/code>: <code>tree[2]+=1 \u2192 tree[2]=1<\/code>. <code>i += 2&amp;(-2)=2 \u2192 i=4<\/code>. <code>i=4&gt;3<\/code>, stop. <code>tree=[0,1,1,0]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Insert <code>nums[1]=3<\/code> at position <code>2<\/code>: <code>update_bit(2, 3)<\/code>. <code>i=2<\/code>: <code>tree[2]+=3 \u2192 tree[2]=1+3=4<\/code>. <code>i += 2&amp;(-2)=2 \u2192 i=4<\/code>. <code>i=4&gt;3<\/code>, stop. <code>tree=[0,1,4,0]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Insert <code>nums[2]=5<\/code> at position <code>3<\/code>: <code>update_bit(3, 5)<\/code>. <code>i=3<\/code>: <code>tree[3]+=5 \u2192 tree[3]=5<\/code>. <code>i += 3&amp;(-3)=1 \u2192 i=4<\/code>. <code>i=4&gt;3<\/code>, stop. <code>tree=[0,1,4,5]<\/code>.<\/div><p>Final built tree: <code>tree = [_, 1, 4, 5]<\/code> (index 0 unused), <code>stored_nums=[1,3,5]<\/code>.<\/p><p><strong>Query <code>sumRange(0,2)<\/code><\/strong>: <code>query_bit(3) - query_bit(0)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>query_bit(3)<\/code>: <code>total=0<\/code>. <code>i=3<\/code>: <code>total+=tree[3]=5 \u2192 total=5<\/code>. <code>i -= 3&amp;(-3)=1 \u2192 i=2<\/code>. <code>i=2&gt;0<\/code>: <code>total+=tree[2]=4 \u2192 total=9<\/code>. <code>i -= 2&amp;(-2)=2 \u2192 i=0<\/code>. Stop. Return <code>9<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>query_bit(0)<\/code>: loop condition <code>i&gt;0<\/code> is false immediately. Return <code>0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>sumRange(0,2) = 9 - 0 = 9<\/code>. \u2713 (matches <code>1+3+5=9<\/code>)<\/div><p><strong><code>update(1, 2)<\/code><\/strong>: index=1 (0-indexed, i.e. <code>nums[1]<\/code>), val=2. <code>delta = 2 - stored_nums[1] = 2-3 = -1<\/code>. Call <code>update_bit(1+1=2, -1)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>i=2<\/code>: <code>tree[2] += -1 \u2192 tree[2] = 4-1 = 3<\/code>. <code>i += 2&amp;(-2)=2 \u2192 i=4<\/code>. <code>i=4&gt;3<\/code>, stop. <code>tree=[_,1,3,5]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>stored_nums[1] = 2<\/code>. <code>stored_nums = [1,2,5]<\/code>.<\/div><p><strong>Query <code>sumRange(0,2)<\/code><\/strong> again: <code>query_bit(3) - query_bit(0)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>query_bit(3)<\/code>: <code>total=0<\/code>. <code>i=3<\/code>: <code>total+=tree[3]=5 \u2192 total=5<\/code>. <code>i -= 3&amp;(-3)=1 \u2192 i=2<\/code>. <code>i=2&gt;0<\/code>: <code>total+=tree[2]=3 \u2192 total=8<\/code>. <code>i -= 2&amp;(-2)=2 \u2192 i=0<\/code>. Stop. Return <code>8<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>query_bit(0) = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>sumRange(0,2) = 8 - 0 = 8<\/code>. \u2713 (matches new array <code>[1,2,5]<\/code>, sum <code>1+2+5=8<\/code>)<\/div><p><strong>Final outputs<\/strong>: <code>[9, 8]<\/code> (for the two <code>sumRange<\/code> calls) \u2014 matches expected output. \u2713<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(log n) per <code>update<\/code> call and O(log n) per <code>sumRange<\/code> call (each is two O(log n) <code>_query_bit<\/code> calls). Building the tree in the constructor costs O(n log n) (n calls to <code>_update_bit<\/code>, each O(log n)).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the BIT array and the stored snapshot of <code>nums<\/code>.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The Fenwick Tree's core trick is the <code>i &amp; (-i)<\/code> operation, which isolates the lowest set bit of <code>i<\/code> \u2014 adding it moves you to the next position that \"owns\" a larger cumulative range (used in updates), while subtracting it moves you to the previous position whose stored partial sum should be included (used in queries).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: using 0-indexed BIT arrays directly \u2014 the bit trick <code>i &amp; (-i)<\/code> breaks down at <code>i=0<\/code> (since <code>0 &amp; 0 = 0<\/code>, causing an infinite loop), so Fenwick Trees are almost always implemented 1-indexed, with a <code>+1<\/code> conversion when mapping from the problem's 0-indexed array.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: in <code>update<\/code>, forgetting to compute the <strong>delta<\/strong> (<code>val - old_value<\/code>) and instead passing the new absolute value directly into <code>_update_bit<\/code> \u2014 the BIT stores incremental contributions, so you must add the *difference*, not overwrite with the new value.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Count of Smaller Numbers After Self<\/strong> (LeetCode #315, Fenwick Tree + coordinate compression \u2014 the medium example in this folder) and <strong>Range Sum Query - Immutable<\/strong> (LeetCode #303, the simpler static-array version needing only plain prefix sums, in the Prefix Sum pattern folder).<\/div>"}, {"level": "Medium", "title": "Count of Smaller Numbers After Self", "statement": "<p>Given an integer array <code>nums<\/code>, return an integer array <code>counts<\/code> where <code>counts[i]<\/code> is the number of elements <code>nums[j]<\/code> such that <code>j &gt; i<\/code> and <code>nums[j] &lt; nums[i]<\/code>.<\/p><p>In other words, for every element, count how many elements *to its right* in the array are *strictly smaller* than it.<\/p>", "examples": "<h3>Examples<\/h3><pre><span>Input: nums = [5,2,6,1]<\/span><span>Output: [2,1,1,0]<\/span><\/pre><p>Explanation: For <code>5<\/code> (index 0), the elements to its right are <code>[2,6,1]<\/code>; those smaller than 5 are <code>2<\/code> and <code>1<\/code>, so count = 2. For <code>2<\/code> (index 1), elements to its right are <code>[6,1]<\/code>; only <code>1<\/code> is smaller, count = 1. For <code>6<\/code> (index 2), elements to its right are <code>[1]<\/code>; <code>1<\/code> is smaller, count = 1. For <code>1<\/code> (index 3), there are no elements to its right, count = 0.<\/p><pre><span>Input: nums = [-1,-1]<\/span><span>Output: [0,0]<\/span><\/pre><p>Explanation: For the first <code>-1<\/code> (index 0), the only element to its right is <code>-1<\/code>, which is not *strictly* smaller (equal doesn't count), so count = 0. For the second <code>-1<\/code> (index 1), there's nothing to its right, count = 0.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^4 &lt;= nums[i] &lt;= 10^4<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: For each index <code>i<\/code>, scan every index <code>j &gt; i<\/code> and count how many satisfy <code>nums[j] &lt; nums[i]<\/code>. This is O(n) per index, giving O(n^2) overall \u2014 too slow for <code>n<\/code> up to <code>10^5<\/code> (up to ~10^10 operations).<\/p><p><strong>What's inefficient<\/strong>: Each brute-force scan for index <code>i<\/code> re-derives information about the elements to its right from scratch, even though those elements' relative order doesn't change as we move <code>i<\/code>. There's a well-known reformulation: process the array <strong>from right to left<\/strong>, and for each element, ask \"how many elements *already processed* (i.e., to my right, since we're going right-to-left) are strictly smaller than me?\" If we could answer that question quickly and incrementally as we insert each new element into some running structure, we'd avoid re-scanning.<\/p><p><strong>What structure answers \"how many inserted values are smaller than X\" quickly?<\/strong> This is a classic <strong>prefix-count<\/strong> query: if we maintain a frequency table <code>freq[v]<\/code> = number of times value <code>v<\/code> has been inserted so far, the answer \"how many inserted values are <code>&lt; X<\/code>\" is just <code>sum(freq[v] for v &lt; X)<\/code> \u2014 a prefix sum over the frequency table! And we also need to <strong>insert<\/strong> new values (point updates to the frequency table) as we scan. Point update + prefix-sum query is exactly what a <strong>Fenwick Tree<\/strong> provides in O(log n) each.<\/p><p><strong>The remaining wrinkle \u2014 coordinate compression<\/strong>: <code>nums[i]<\/code> can range from <code>-10^4<\/code> to <code>10^4<\/code> (about 20,001 distinct possible values), which is a manageable but non-trivial range, and could include negative numbers (Fenwick Trees need non-negative 1-indexed positions). Rather than allocate a giant array or handle negatives specially, we <strong>coordinate-compress<\/strong>: map every value in <code>nums<\/code> to its <strong>rank<\/strong> among all distinct sorted values (e.g., the smallest value in <code>nums<\/code> gets rank 1, the next distinct value gets rank 2, etc.). This bounds the BIT's size by the number of *distinct* values (at most <code>n<\/code>), and eliminates the negative-index problem entirely.<\/p><p><strong>Insight the pattern provides<\/strong>: Coordinate-compress <code>nums<\/code> into ranks, then scan <strong>right to left<\/strong>, maintaining a Fenwick Tree over ranks. For each element (by its rank <code>r<\/code>), query \"how many elements with rank <code>&lt; r<\/code>\" have been inserted so far (a prefix-sum query up to <code>r-1<\/code>), record that as the answer for this index, then insert (point-update) rank <code>r<\/code> into the tree. Both operations are O(log n), giving O(n log n) overall.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. <strong>Coordinate compression<\/strong>: create <code>sorted_unique = sorted(set(nums))<\/code>, and a mapping <code>rank[value] = 1 + index_of(value in sorted_unique)<\/code> (1-indexed ranks, smallest value gets rank 1).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize a Fenwick Tree <code>tree<\/code> of size <code>len(sorted_unique) + 1<\/code>, all zeros.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Initialize <code>counts = [0] * n<\/code> (the result, same length as <code>nums<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">4. Iterate <code>i<\/code> from <code>n-1<\/code> down to <code>0<\/code> (right to left):<\/div><div class=\"li\" style=\"margin-left:18px\">a. Let <code>r = rank[nums[i]]<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. <code>counts[i] = query_bit(r - 1)<\/code> (count of previously-inserted elements with rank strictly less than <code>r<\/code>, i.e., strictly smaller values \u2014 since we're going right to left, \"previously inserted\" means \"to the right of <code>i<\/code>\").<\/div><div class=\"li\" style=\"margin-left:18px\">c. <code>update_bit(r, 1)<\/code> (insert this element's rank into the tree, incrementing its frequency by 1).<\/div><div class=\"li\" style=\"margin-left:0px\">5. <strong><code>update_bit(i, delta)<\/code><\/strong>: while <code>i &lt;= size<\/code>: <code>tree[i] += delta<\/code>; <code>i += i &amp; (-i)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. <strong><code>query_bit(i)<\/code><\/strong>: <code>total = 0<\/code>; while <code>i &gt; 0<\/code>: <code>total += tree[i]<\/code>; <code>i -= i &amp; (-i)<\/code>; return <code>total<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">7. Return <code>counts<\/code>.<\/div>", "solution": "<pre><span>import bisect<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>class Solution:<\/span><span>    def countSmaller(self, nums: List[int]) -&gt; List[int]:<\/span><span>        n = len(nums)<\/span><span>        sorted_unique = sorted(set(nums))<\/span><span>        size = len(sorted_unique)<\/span><span><\/span><span>        tree = [0] * (size + 1)  # 1-indexed BIT over ranks<\/span><span><\/span><span>        def update_bit(i: int, delta: int) -&gt; None:<\/span><span>            while i &lt;= size:<\/span><span>                tree[i] += delta<\/span><span>                i += i &amp; (-i)<\/span><span><\/span><span>        def query_bit(i: int) -&gt; int:<\/span><span>            total = 0<\/span><span>            while i &gt; 0:<\/span><span>                total += tree[i]<\/span><span>                i -= i &amp; (-i)<\/span><span>            return total<\/span><span><\/span><span>        counts = [0] * n<\/span><span>        for i in range(n - 1, -1, -1):<\/span><span>            # rank is 1-indexed position in sorted_unique<\/span><span>            r = bisect.bisect_left(sorted_unique, nums[i]) + 1<\/span><span>            counts[i] = query_bit(r - 1)<\/span><span>            update_bit(r, 1)<\/span><span><\/span><span>        return counts<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    sol = Solution()<\/span><span>    print(sol.countSmaller([5, 2, 6, 1]))   # [2, 1, 1, 0]<\/span><span>    print(sol.countSmaller([-1, -1]))       # [0, 0]<\/span><\/pre>", "dry": "<p>Trace with <code>nums = [5,2,6,1]<\/code>.<\/p><p><strong>Coordinate compression<\/strong>: <code>sorted_unique = [1,2,5,6]<\/code>. Ranks: <code>rank[1]=1, rank[2]=2, rank[5]=3, rank[6]=4<\/code>.<\/p><p>Initialize <code>tree = [0,0,0,0,0]<\/code> (size 5, 1-indexed, index 0 unused). <code>counts = [0,0,0,0]<\/code>.<\/p><p><strong>i=3<\/strong> (rightmost), <code>nums[3]=1<\/code>, <code>r = rank[1] = 1<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>counts[3] = query_bit(r-1) = query_bit(0)<\/code>. Loop condition <code>i&gt;0<\/code> false immediately \u2192 return <code>0<\/code>. <code>counts[3] = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>update_bit(1, 1)<\/code>: <code>i=1<\/code>: <code>tree[1]+=1 \u2192 tree[1]=1<\/code>. <code>i += 1&amp;(-1)=1 \u2192 i=2<\/code>. <code>tree[2]+=1 \u2192 tree[2]=1<\/code>. <code>i += 2&amp;(-2)=2 \u2192 i=4<\/code>. <code>tree[4]+=1 \u2192 tree[4]=1<\/code>. <code>i += 4&amp;(-4)=4 \u2192 i=8<\/code>. <code>i=8&gt;4(size-1=4)<\/code>, stop. <code>tree=[0,1,1,0,1]<\/code>.<\/div><p><strong>i=2<\/strong>, <code>nums[2]=6<\/code>, <code>r = rank[6] = 4<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>counts[2] = query_bit(4-1) = query_bit(3)<\/code>. <code>total=0<\/code>. <code>i=3<\/code>: <code>total+=tree[3]=0 \u2192 total=0<\/code>. <code>i -= 3&amp;(-3)=1 \u2192 i=2<\/code>. <code>total+=tree[2]=1 \u2192 total=1<\/code>. <code>i -= 2&amp;(-2)=2 \u2192 i=0<\/code>. Stop. Return <code>1<\/code>. <code>counts[2] = 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>update_bit(4, 1)<\/code>: <code>i=4<\/code>: <code>tree[4]+=1 \u2192 tree[4]=2<\/code>. <code>i += 4&amp;(-4)=4 \u2192 i=8<\/code>. <code>i=8&gt;4<\/code>, stop. <code>tree=[0,1,1,0,2]<\/code>.<\/div><p><strong>i=1<\/strong>, <code>nums[1]=2<\/code>, <code>r = rank[2] = 2<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>counts[1] = query_bit(2-1) = query_bit(1)<\/code>. <code>total=0<\/code>. <code>i=1<\/code>: <code>total+=tree[1]=1 \u2192 total=1<\/code>. <code>i -= 1&amp;(-1)=1 \u2192 i=0<\/code>. Stop. Return <code>1<\/code>. <code>counts[1] = 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>update_bit(2, 1)<\/code>: <code>i=2<\/code>: <code>tree[2]+=1 \u2192 tree[2]=2<\/code>. <code>i += 2&amp;(-2)=2 \u2192 i=4<\/code>. <code>tree[4]+=1 \u2192 tree[4]=3<\/code>. <code>i += 4&amp;(-4)=4 \u2192 i=8<\/code>. <code>i=8&gt;4<\/code>, stop. <code>tree=[0,1,2,0,3]<\/code>.<\/div><p><strong>i=0<\/strong>, <code>nums[0]=5<\/code>, <code>r = rank[5] = 3<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>counts[0] = query_bit(3-1) = query_bit(2)<\/code>. <code>total=0<\/code>. <code>i=2<\/code>: <code>total+=tree[2]=2 \u2192 total=2<\/code>. <code>i -= 2&amp;(-2)=2 \u2192 i=0<\/code>. Stop. Return <code>2<\/code>. <code>counts[0] = 2<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>update_bit(3, 1)<\/code>: <code>i=3<\/code>: <code>tree[3]+=1 \u2192 tree[3]=1<\/code>. <code>i += 3&amp;(-3)=1 \u2192 i=4<\/code>. <code>tree[4]+=1 \u2192 tree[4]=4<\/code>. <code>i += 4&amp;(-4)=4 \u2192 i=8<\/code>. <code>i=8&gt;4<\/code>, stop. <code>tree=[0,1,2,1,4]<\/code>.<\/div><p>End of loop. <code>counts = [2,1,1,0]<\/code>.<\/p><p><strong>Final answer<\/strong>: <code>[2,1,1,0]<\/code> \u2014 matches expected output. \u2713<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n log n) \u2014 coordinate compression (sorting) costs O(n log n); the main loop runs n times, each doing an O(log n) rank lookup (binary search), an O(log n) BIT query, and an O(log n) BIT update.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the sorted unique values array and the Fenwick Tree.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Coordinate compression is a standard companion technique to Fenwick Trees (and Segment Trees) whenever the value range is large, sparse, or includes negatives \u2014 mapping raw values to dense 1-indexed ranks makes the BIT's size proportional to the number of *distinct* values rather than the raw value range.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: querying <code>query_bit(r)<\/code> instead of <code>query_bit(r - 1)<\/code> \u2014 we want strictly smaller values, so we must exclude the current rank itself from the prefix sum; querying up to <code>r<\/code> would incorrectly include equal values inserted earlier.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: processing left to right instead of right to left \u2014 the problem asks for counts of smaller elements *after* each index, so elements must be inserted into the BIT in right-to-left order so that querying at index <code>i<\/code> only reflects elements genuinely to its right.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Range Sum Query - Mutable<\/strong> (LeetCode #307, the foundational point-update/range-query BIT template \u2014 the easy example in this folder) and <strong>Count of Range Sum<\/strong> (LeetCode #327, combines prefix sums with a BIT over compressed values and tighter complexity requirements \u2014 the hard example in this folder).<\/div>"}, {"level": "Hard", "title": "Count of Range Sum", "statement": "<p>Given an integer array <code>nums<\/code> and two integers <code>lower<\/code> and <code>upper<\/code>, return the number of <strong>range sums<\/strong> that lie in <code>[lower, upper]<\/code> inclusive.<\/p><p>A range sum <code>S(i, j)<\/code> is defined as the sum of the elements in <code>nums<\/code> between indices <code>i<\/code> and <code>j<\/code> inclusive, where <code>i &lt;= j<\/code> (both <code>i<\/code> and <code>j<\/code> are 0-indexed positions, and every pair <code>(i, j)<\/code> with <code>i &lt;= j<\/code> counts as a distinct range, even if it produces a numerically equal sum to another range).<\/p>", "examples": "<h3>Examples<\/h3><pre><span>Input: nums = [-2,5,-1], lower = -2, upper = 2<\/span><span>Output: 3<\/span><\/pre><p>Explanation: The three qualifying ranges are: <code>S(0,0) = -2<\/code> (within <code>[-2,2]<\/code>), <code>S(2,2) = -1<\/code> (within <code>[-2,2]<\/code>), and <code>S(0,2) = -2+5-1 = 2<\/code> (within <code>[-2,2]<\/code>). Other ranges either fall outside the bound: <code>S(1,1)=5<\/code> (too large), <code>S(0,1)=-2+5=3<\/code> (too large), <code>S(1,2)=5-1=4<\/code> (too large).<\/p><pre><span>Input: nums = [0], lower = 0, upper = 0<\/span><span>Output: 1<\/span><\/pre><p>Explanation: The only range is <code>S(0,0) = 0<\/code>, which is within <code>[0,0]<\/code>, so the count is 1.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-2^31 &lt;= nums[i] &lt;= 2^31 - 1<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^5 &lt;= lower &lt;= upper &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The answer is guaranteed to fit in a 32-bit integer.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Enumerate every pair <code>(i, j)<\/code> with <code>i &lt;= j<\/code> (O(n^2) pairs), compute each range's sum (O(1) with precomputed prefix sums, or O(n) naively), and check if it falls within <code>[lower, upper]<\/code>. Even with O(1) sum lookups via prefix sums, checking all O(n^2) pairs is too slow for <code>n<\/code> up to <code>10^5<\/code> (~10^10 operations).<\/p><p><strong>Reformulate with prefix sums<\/strong>: Let <code>P[0..n]<\/code> be the prefix sum array (<code>P[0]=0<\/code>, <code>P[i] = nums[0]+...+nums[i-1]<\/code>). Then <code>S(i, j) = P[j+1] - P[i]<\/code>. The condition <code>lower &lt;= S(i,j) &lt;= upper<\/code> becomes <code>lower &lt;= P[j+1] - P[i] &lt;= upper<\/code>, i.e., <code>P[j+1] - upper &lt;= P[i] &lt;= P[j+1] - lower<\/code>. For a *fixed* <code>j+1<\/code> (call it <code>t<\/code>), we want to count how many earlier prefix indices <code>i &lt; t<\/code> have <code>P[i]<\/code> falling in the range <code>[P[t] - upper, P[t] - lower]<\/code>.<\/p><p><strong>What's inefficient about a naive per-<code>t<\/code> scan<\/strong>: Checking every earlier <code>i &lt; t<\/code> for each <code>t<\/code> is again O(n) per <code>t<\/code>, giving O(n^2) total \u2014 no better than before.<\/p><p><strong>Insight the pattern provides<\/strong>: This is a <strong>\"count of previously-inserted values within a numeric range\"<\/strong> query, repeated as we scan <code>t<\/code> from <code>0<\/code> to <code>n<\/code> and insert <code>P[t]<\/code> after processing it \u2014 structurally identical to \"Count of Smaller Numbers After Self,\" except now we need a <strong>range<\/strong> count <code>[lo, hi]<\/code> instead of just \"count of smaller,\" and prefix sums can be arbitrarily large (up to roughly <code>2*10^5 * 2^31<\/code>), so we must <strong>coordinate-compress<\/strong> all <code>n+1<\/code> prefix-sum values first. A Fenwick Tree over the compressed ranks answers \"how many inserted values are <code>&lt;= X<\/code>\" in O(log n); subtracting two such prefix-count queries (<code>query(rank of hi) - query(rank just below lo)<\/code>) gives the count within <code>[lo, hi]<\/code> in O(log n) as well. Processing <code>t<\/code> from <code>0<\/code> to <code>n<\/code>, querying before inserting <code>P[t]<\/code> (so we only count genuinely earlier prefixes), gives an O(n log n) solution overall.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Compute the prefix sum array <code>P[0..n]<\/code> where <code>P[0] = 0<\/code> and <code>P[t] = P[t-1] + nums[t-1]<\/code> for <code>t &gt;= 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. <strong>Coordinate-compress<\/strong> all <code>n+1<\/code> values of <code>P<\/code> by building <code>sorted_prefixes = sorted(P)<\/code> (as a plain sorted list, duplicates retained).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Initialize a Fenwick Tree <code>tree<\/code> of size <code>n+1<\/code> (there are <code>n+1<\/code> distinct rank \"slots,\" even though some may collapse due to duplicate values \u2014 using <code>len(sorted_prefixes)<\/code> slots is always sufficient).<\/div><div class=\"li\" style=\"margin-left:0px\">4. Initialize <code>count = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. For <code>t<\/code> from <code>0<\/code> to <code>n<\/code> (processing prefix sums in their natural left-to-right order):<\/div><div class=\"li\" style=\"margin-left:18px\">a. Compute <code>lo = P[t] - upper<\/code> and <code>hi = P[t] - lower<\/code> (the range of earlier prefix values that would make some valid <code>S(i, t-1)<\/code> fall within <code>[lower, upper]<\/code>).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Compute <code>hi_rank = bisect_right(sorted_prefixes, hi)<\/code> (count of all prefix values, globally, that are <code>&lt;= hi<\/code>) and <code>lo_rank = bisect_left(sorted_prefixes, lo)<\/code> (count of all prefix values, globally, that are <code>&lt; lo<\/code>).<\/div><div class=\"li\" style=\"margin-left:18px\">c. <code>count += query_bit(hi_rank) - query_bit(lo_rank)<\/code> \u2014 this counts, among the prefixes <strong>already inserted<\/strong> into the BIT (i.e., <code>P[0..t-1]<\/code>, all earlier than <code>P[t]<\/code>), how many fall in <code>[lo, hi]<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">d. <strong>Insert<\/strong> <code>P[t]<\/code> into the BIT: compute its own rank <code>r = bisect_left(sorted_prefixes, P[t]) + 1<\/code> (1-indexed), and call <code>update_bit(r, 1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. Return <code>count<\/code>.<\/div><p>(The order of steps 5c and 5d matters: always query *before* inserting the current <code>P[t]<\/code>, so that the query only reflects strictly earlier prefixes, matching the requirement <code>i &lt; t<\/code> in the reformulated condition.)<\/p>", "solution": "<pre><span>import bisect<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>class Solution:<\/span><span>    def countRangeSum(self, nums: List[int], lower: int, upper: int) -&gt; int:<\/span><span>        n = len(nums)<\/span><span>        prefix = [0] * (n + 1)<\/span><span>        for t in range(n):<\/span><span>            prefix[t + 1] = prefix[t] + nums[t]<\/span><span><\/span><span>        sorted_prefixes = sorted(prefix)<\/span><span>        size = len(sorted_prefixes)<\/span><span>        tree = [0] * (size + 1)  # 1-indexed BIT over compressed ranks<\/span><span><\/span><span>        def update_bit(i: int, delta: int) -&gt; None:<\/span><span>            while i &lt;= size:<\/span><span>                tree[i] += delta<\/span><span>                i += i &amp; (-i)<\/span><span><\/span><span>        def query_bit(i: int) -&gt; int:<\/span><span>            total = 0<\/span><span>            while i &gt; 0:<\/span><span>                total += tree[i]<\/span><span>                i -= i &amp; (-i)<\/span><span>            return total<\/span><span><\/span><span>        count = 0<\/span><span>        for t in range(n + 1):<\/span><span>            lo = prefix[t] - upper<\/span><span>            hi = prefix[t] - lower<\/span><span><\/span><span>            hi_rank = bisect.bisect_right(sorted_prefixes, hi)<\/span><span>            lo_rank = bisect.bisect_left(sorted_prefixes, lo)<\/span><span><\/span><span>            count += query_bit(hi_rank) - query_bit(lo_rank)<\/span><span><\/span><span>            r = bisect.bisect_left(sorted_prefixes, prefix[t]) + 1<\/span><span>            update_bit(r, 1)<\/span><span><\/span><span>        return count<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    sol = Solution()<\/span><span>    print(sol.countRangeSum([-2, 5, -1], -2, 2))  # 3<\/span><span>    print(sol.countRangeSum([0], 0, 0))            # 1<\/span><\/pre>", "dry": "<p>Trace with <code>nums = [-2, 5, -1]<\/code>, <code>lower = -2<\/code>, <code>upper = 2<\/code>.<\/p><p><strong>Prefix sums<\/strong>: <code>P[0]=0, P[1]=-2, P[2]=3, P[3]=2<\/code>.<\/p><p><strong>Coordinate compression<\/strong>: <code>sorted_prefixes = sorted([0,-2,3,2]) = [-2, 0, 2, 3]<\/code>.<\/p><p><code>tree = [0,0,0,0,0]<\/code> (size 5, 1-indexed), <code>count = 0<\/code>.<\/p><p><strong>t=0<\/strong>, <code>P[0]=0<\/code>. <code>lo = 0-2 = -2<\/code>, <code>hi = 0-(-2) = 2<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>hi_rank = bisect_right([-2,0,2,3], 2) = 3<\/code> (elements <code>-2,0,2<\/code> are <code>&lt;=2<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>lo_rank = bisect_left([-2,0,2,3], -2) = 0<\/code> (no elements <code>&lt; -2<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>count += query_bit(3) - query_bit(0)<\/code>. BIT is empty so far \u2192 both queries return <code>0<\/code>. <code>count += 0<\/code>. <code>count = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Insert <code>P[0]=0<\/code>: rank <code>= bisect_left([-2,0,2,3], 0) + 1 = 1 + 1 = 2<\/code>. <code>update_bit(2, 1)<\/code>. Tree now has weight <code>1<\/code> distributed such that <code>query_bit(2)=1<\/code>.<\/div><p><strong>t=1<\/strong>, <code>P[1]=-2<\/code>. <code>lo = -2-2 = -4<\/code>, <code>hi = -2-(-2) = 0<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>hi_rank = bisect_right([-2,0,2,3], 0) = 2<\/code> (elements <code>-2,0<\/code> are <code>&lt;=0<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>lo_rank = bisect_left([-2,0,2,3], -4) = 0<\/code> (no elements <code>&lt; -4<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>count += query_bit(2) - query_bit(0)<\/code>. <code>query_bit(2)<\/code>: sums frequencies at ranks <code>&lt;=2<\/code>; the one inserted item (rank 2) is included \u2192 returns <code>1<\/code>. <code>query_bit(0) = 0<\/code>. <code>count += 1-0 = 1<\/code>. <code>count = 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Insert <code>P[1]=-2<\/code>: rank <code>= bisect_left([-2,0,2,3], -2) + 1 = 0+1 = 1<\/code>. <code>update_bit(1, 1)<\/code>.<\/div><p><strong>t=2<\/strong>, <code>P[2]=3<\/code>. <code>lo = 3-2 = 1<\/code>, <code>hi = 3-(-2) = 5<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>hi_rank = bisect_right([-2,0,2,3], 5) = 4<\/code> (all 4 elements are <code>&lt;=5<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>lo_rank = bisect_left([-2,0,2,3], 1) = 2<\/code> (elements <code>-2,0<\/code> are <code>&lt;1<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>count += query_bit(4) - query_bit(2)<\/code>. Inserted so far: rank 2 (<code>P[0]<\/code>), rank 1 (<code>P[1]<\/code>). <code>query_bit(4)<\/code> sums ranks <code>&lt;=4<\/code>: both entries included \u2192 <code>2<\/code>. <code>query_bit(2)<\/code> sums ranks <code>&lt;=2<\/code>: both entries also included (ranks 1 and 2 are both <code>&lt;=2<\/code>) \u2192 <code>2<\/code>. <code>count += 2-2 = 0<\/code>. <code>count<\/code> stays <code>1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Insert <code>P[2]=3<\/code>: rank <code>= bisect_left([-2,0,2,3], 3) + 1 = 3+1 = 4<\/code>. <code>update_bit(4, 1)<\/code>.<\/div><p><strong>t=3<\/strong>, <code>P[3]=2<\/code>. <code>lo = 2-2 = 0<\/code>, <code>hi = 2-(-2) = 4<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>hi_rank = bisect_right([-2,0,2,3], 4) = 4<\/code> (all 4 elements are <code>&lt;=4<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>lo_rank = bisect_left([-2,0,2,3], 0) = 1<\/code> (only element <code>-2<\/code> is <code>&lt;0<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>count += query_bit(4) - query_bit(1)<\/code>. Inserted so far: rank 2 (<code>P[0]<\/code>), rank 1 (<code>P[1]<\/code>), rank 4 (<code>P[2]<\/code>). <code>query_bit(4)<\/code> sums ranks <code>&lt;=4<\/code>: all three entries \u2192 <code>3<\/code>. <code>query_bit(1)<\/code> sums ranks <code>&lt;=1<\/code>: just rank 1 (<code>P[1]<\/code>) \u2192 <code>1<\/code>. <code>count += 3-1 = 2<\/code>. <code>count = 1+2 = 3<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Insert <code>P[3]=2<\/code>: rank <code>= bisect_left([-2,0,2,3], 2) + 1 = 2+1 = 3<\/code>. <code>update_bit(3, 1)<\/code>.<\/div><p>End of loop. <code>count = 3<\/code>.<\/p><p><strong>Final answer<\/strong>: <code>3<\/code> \u2014 matches expected output. \u2713 (Corresponding to the three valid ranges identified in the Examples section: <code>S(0,0), S(2,2), S(0,2)<\/code>.)<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n log n) \u2014 computing prefix sums is O(n); sorting for coordinate compression is O(n log n); the main loop runs <code>n+1<\/code> times, each doing two binary searches (O(log n) each) and two BIT operations (O(log n) each).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the prefix sum array, the sorted-values array, and the Fenwick Tree.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This problem combines three ideas layered together: reformulating range sums as a difference of two prefix sums, turning the \"count pairs satisfying an inequality\" question into a \"count previously-inserted values within a numeric range\" streaming query, and using coordinate compression + a Fenwick Tree to answer that streaming query in O(log n) per step.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: querying with the wrong bisect function for each bound \u2014 the upper bound <code>hi<\/code> needs <code>bisect_right<\/code> (to include values exactly equal to <code>hi<\/code>), while the lower bound <code>lo<\/code> needs <code>bisect_left<\/code> (to exclude values exactly equal to <code>lo<\/code> from being subtracted away, since values <code>== lo<\/code> should be *included* in the count, not excluded \u2014 subtracting <code>query_bit(bisect_left(sorted_prefixes, lo))<\/code> correctly removes only values strictly less than <code>lo<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: inserting <code>P[t]<\/code> into the BIT *before* querying for that same <code>t<\/code> \u2014 this would incorrectly count <code>P[t]<\/code> against itself (a range with <code>i == t<\/code>, which isn't a valid <code>i &lt; t<\/code> earlier prefix), inflating the result. Always query first, then insert.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Count of Smaller Numbers After Self<\/strong> (LeetCode #315, the simpler single-bound version of this same BIT + coordinate-compression idea \u2014 the medium example in this folder) and <strong>Reverse Pairs<\/strong> (LeetCode #493, count pairs <code>nums[i] &gt; 2*nums[j]<\/code> for <code>i&lt;j<\/code>, solvable with the same BIT/merge-sort-counting family of techniques).<\/div>"}], "31_fenwick_tree-done", MORE);
+</script>
+</body>
+</html>

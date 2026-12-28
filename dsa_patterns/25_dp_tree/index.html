@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Dynamic Programming: Tree — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Dynamic Programming: Tree</h1>
+<p>Pattern 25 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Dynamic Programming: Tree',
+story:'A manager asks each team lead for two numbers: the best if the lead comes to the party, and the best if they stay home.',
+idea:'Do <strong>post-order DFS</strong>. Each node returns a small tuple of best answers; the parent combines its children.',
+clues:['optimise over a tree','no two adjacent nodes','cover or monitor all nodes'],
+demo:'House Robber III: no parent and child together.',
+code:`def rob(node):                    # returns (take, skip)
+    if not node: return 0, 0
+    l, r = rob(node.left), rob(node.right)
+    take = node.val + l[1] + r[1]          #@calc
+    skip = max(l) + max(r)
+    return take, skip                      #@ret
+
+answer = max(rob(root))                    #@end`,
+trace(s){const val={a:3,b:4,c:5,d:1,e:3,f:1},nodes={a:[210,30,3],b:[110,110,4],c:[310,110,5],d:[60,195,1],e:[160,195,3],f:[360,195,1]},edges=[['a','b'],['a','c'],['b','d'],['b','e'],['c','f']],kids={a:['b','c'],b:['d','e'],c:['f']};const sub={},done=[];
+const v=(c)=>[N(nodes,edges,{cur:c?[c]:[],done,sub})];
+function go(k){let t=val[k],sk=0;for(const c of kids[k]||[]){const [x,y]=go(c);t+=y;sk+=Math.max(x,y);}s('calc',`Node ${val[k]}: take = ${t}, skip = ${sk}.`,v(k),{take:t,skip:sk},kids[k]?['Is taking this node better than skipping it?',['Take is bigger','Skip is bigger'],t>sk?0:1]:null);sub[k]=`${t}/${sk}`;done.push(k);s('ret','Send both numbers up to the parent.',v(k),{returns:[t,sk]});return [t,sk];}
+const r=go('a');s('end',`Best at the root: ${Math.max(...r)}.`,v());},
+cost:'O(n) time, O(height) stack.',
+traps:['Return both states; one number loses information.','Skipping a node does not force taking its children.'],
+quiz:[['Cameras needed to watch every tree node.',true,'States per node.'],['Level order printing.',false,'BFS.'],['Diameter of a tree.',true,'Return height, combine at node.'],['Search a value in a BST.',false,'Walk down.']],
+recall:[['Traversal order?','Post-order: children first.'],['What does skip add?','max of each child\'s two states.']]};
+const MORE = {brute:['Recompute subtrees at every level (n nodes)',n=>n*n,'One post-order pass',n=>n],
+drive:{intro:'Compute subtree heights from the bottom up.',hint:'Height = 1 + the taller child. Empty child is 0.',
+init:()=>({v:[1,2,3,4,5,null,null],order:[3,4,1,2,0],k:0,h:{}}),view:t=>[TREE(t.v,{cur:[String(t.order[t.k])],sub:{...t.h}})],ask:t=>`Height of node ${t.v[t.order[t.k]]}?`,actions:()=>['1','2','3','4'],
+right:t=>{const i=t.order[t.k];return Math.max(t.h[2*i+1]||0,t.h[2*i+2]||0);},go:t=>{const i=t.order[t.k++];t.h[i]=1+Math.max(t.h[2*i+1]||0,t.h[2*i+2]||0);return 'Children first, then parent.';},done:t=>t.k>=5?'Height of the tree is '+t.h[0]+'.':''},
+first:{title:'Walkthrough: house robber III',inputs:{tree:'3,4,5,1,3,null,1'},check:v=>parseTree(v.tree)?'':'Level order with null for gaps, up to 15 slots.',
+trace(s,{tree}){const t=parseTree(tree),sub={},done=[];const v=c=>[TREE(t,{cur:[String(c)],done:done.map(String),sub:{...sub}})];const r=(function go(i){if(t[i]==null)return [0,0];const a=go(2*i+1),b=go(2*i+2),tk=t[i]+a[1]+b[1],sk=Math.max(...a)+Math.max(...b),kid=t[2*i+1]!=null||t[2*i+2]!=null;s('calc',`Node ${t[i]}: take ${tk}, skip ${sk}.`,v(i),{take:tk,skip:sk},kid&&tk!==sk?['Which is bigger here?',['Take','Skip'],tk>sk?0:1]:null);sub[i]=tk+'/'+sk;done.push(i);s('ret','Send both numbers up.',v(i));return [tk,sk];})(0);s('end',`Best: ${Math.max(...r)}.`,v(0));}},
+walks:[
+{title:'Walkthrough: diameter (easy)',intro:'Longest path in edges. At each node record left height + right height, return the height.',inputs:{tree:'1,2,3,4,5'},check:v=>parseTree(v.tree)?'':'Level order with null for gaps, up to 15 slots.',
+code:`def diameter(root):
+    best = 0
+    def height(node):
+        nonlocal best
+        if not node: return 0
+        l, r = height(node.left), height(node.right)   #@kids
+        best = max(best, l + r)            #@best
+        return 1 + max(l, r)               #@ret
+    height(root)
+    return best                            #@end`,
+trace(s,{tree}){const t=parseTree(tree),sub={};let best=0;const v=c=>[TREE(t,{cur:[String(c)],sub:{...sub}})];(function h(i){if(t[i]==null)return 0;const l=h(2*i+1),r=h(2*i+2);s('kids',`Node ${t[i]}: left ${l}, right ${r}.`,v(i),{best});const was=best;best=Math.max(best,l+r);s('best',`Path through here: ${l+r}. Best ${best}.`,v(i),{best},l+r?[`Does ${l+r} beat ${was}?`,['Yes','No'],l+r>was?0:1]:null);sub[i]=1+Math.max(l,r);s('ret',`Return height ${sub[i]}.`,v(i),{best});return sub[i];})(0);s('end',`Diameter: ${best}.`,v(0));}},
+{title:'Walkthrough: binary tree cameras (hard)',intro:'Greedy states from the leaves up: 0 = not covered, 1 = has camera, 2 = covered.',inputs:{tree:'0,0,null,0,0'},check:v=>parseTree(v.tree)?'':'Level order with null for gaps, up to 15 slots.',
+code:`def cameras(root):
+    count = 0
+    def state(node):
+        nonlocal count
+        if not node: return 2
+        l, r = state(node.left), state(node.right)
+        if l == 0 or r == 0:
+            count += 1; return 1           #@place
+        if l == 1 or r == 1: return 2      #@covered
+        return 0                           #@need
+    return count + (state(root) == 0)      #@end`,
+trace(s,{tree}){const t=parseTree(tree),sub={};let n=0;const names=['needs cover','camera','covered'];const v=c=>[TREE(t,{cur:[String(c)],sub:{...sub},hit:Object.keys(sub).filter(k=>sub[k]==='cam')})];const root=(function go(i){if(t[i]==null)return 2;const l=go(2*i+1),r=go(2*i+2),st=l===0||r===0?1:l===1||r===1?2:0;if(st===1)n++;sub[i]=['?','cam','ok'][st];s(st===1?'place':st===2?'covered':'need',`This node: ${names[st]}.`,v(i),{cameras:n},['What happens to this node?',['Needs cover','Gets a camera','Already covered'],st]);return st;})(0);if(root===0)n++;s('end',`Cameras needed: ${n}${root===0?' (one extra for the root)':''}.`,v(0),{cameras:n});}}]};
+mount(LESSON, [{"level": "Easy", "title": "Diameter of Binary Tree", "statement": "<p>Given the root of a binary tree, return the length of the <strong>diameter<\/strong> of the tree.<\/p><p>The diameter of a binary tree is the length of the longest path between any two nodes in the tree. This path may or may not pass through the root. The length of a path between two nodes is represented by the number of <strong>edges<\/strong> between them.<\/p>", "examples": "<h3>Examples<\/h3><div class=\"li\" style=\"margin-left:0px\">1. Input: <code>root = [1, 2, 3, 4, 5]<\/code> (tree: 1 has children 2,3; 2 has children 4,5) -&gt; Output: <code>3<\/code><\/div><p>Explanation: The longest path is <code>[4, 2, 1, 3]<\/code> (or <code>[5, 2, 1, 3]<\/code>), which has 3 edges.<\/p><div class=\"li\" style=\"margin-left:0px\">2. Input: <code>root = [1, 2]<\/code> -&gt; Output: <code>1<\/code><\/div><p>Explanation: The only path is between node 1 and node 2, which has 1 edge.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The number of nodes in the tree is in the range <code>[1, 10^4]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-100 &lt;= Node.val &lt;= 100<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: For every node in the tree, compute the height of its left subtree and right subtree, and consider <code>left_height + right_height<\/code> as a candidate diameter (the longest path *through* that node). Doing this naively \u2014 recomputing height from scratch at every node via a fresh traversal \u2014 costs <code>O(n)<\/code> per node, giving <code>O(n^2)<\/code> overall.<\/p><p><strong>What's inefficient<\/strong>: The height of a subtree rooted at node <code>X<\/code> is needed both to compute <code>X<\/code>'s own diameter candidate AND to compute the diameter candidate of <code>X<\/code>'s parent (since the parent needs <code>1 + max(child heights)<\/code>). Brute force recomputes each subtree's height independently for every ancestor that needs it, redoing the same work many times over.<\/p><p><strong>Insight \u2014 the state<\/strong>: This is Tree DP: define a recursive function that, for each node, returns the information its <strong>parent<\/strong> needs, while along the way also using that same information to update a global/shared answer. Specifically:<\/p><p><code>dfs(node)<\/code> returns the <strong>height<\/strong> of the subtree rooted at <code>node<\/code> (height = number of edges on the longest downward path from <code>node<\/code> to a leaf; a <code>None<\/code> node has height <code>-1<\/code>, so a leaf has height <code>0<\/code>).<\/p><p>While computing <code>dfs(node)<\/code>, we combine the heights returned by its two children to get the diameter of the *longest path passing through <code>node<\/code>*: <code>left_height + right_height + 2<\/code> (in terms of edge count: <code>(left_height + 1) + (right_height + 1)<\/code>), and update a running best-diameter-so-far. This \"compute children's DP values first, then combine them into a value for the current node, while also updating a global answer\" is the archetypal Tree DP structure.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Initialize a variable <code>best_diameter = 0<\/code> (tracks the diameter found so far, in terms of number of edges).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Define a recursive helper <code>height(node)<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Base case: if <code>node is None<\/code>, return <code>-1<\/code> (so that a leaf, whose children are both <code>None<\/code>, computes height <code>0<\/code>).<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Recursively compute <code>left_height = height(node.left)<\/code> and <code>right_height = height(node.right)<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Update <code>best_diameter = max(best_diameter, left_height + right_height + 2)<\/code> \u2014 this is the number of edges on the path that goes from the deepest node in the left subtree, up through <code>node<\/code>, down to the deepest node in the right subtree: <code>(left_height + 1)<\/code> edges on the left side plus <code>(right_height + 1)<\/code> edges on the right side.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Return <code>1 + max(left_height, right_height)<\/code> \u2014 the height of the subtree rooted at <code>node<\/code>, for the parent's use.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Call <code>height(root)<\/code> to trigger the full traversal (its return value is discarded \u2014 we only care about the side effect on <code>best_diameter<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">4. Return <code>best_diameter<\/code>.<\/div>", "solution": "<pre><span>class TreeNode:<\/span><span>    def __init__(self, val=0, left=None, right=None):<\/span><span>        self.val = val<\/span><span>        self.left = left<\/span><span>        self.right = right<\/span><span><\/span><span><\/span><span>def diameter_of_binary_tree(root: \"TreeNode\") -&gt; int:<\/span><span>    best_diameter = 0<\/span><span><\/span><span>    def height(node: \"TreeNode\") -&gt; int:<\/span><span>        nonlocal best_diameter<\/span><span>        if node is None:<\/span><span>            return -1<\/span><span><\/span><span>        left_height = height(node.left)<\/span><span>        right_height = height(node.right)<\/span><span><\/span><span>        # path through `node` connecting its deepest left and right descendants<\/span><span>        best_diameter = max(best_diameter, left_height + right_height + 2)<\/span><span><\/span><span>        return 1 + max(left_height, right_height)<\/span><span><\/span><span>    height(root)<\/span><span>    return best_diameter<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    # Tree: 1 -&gt; (2 -&gt; (4, 5)), (3)<\/span><span>    n4, n5 = TreeNode(4), TreeNode(5)<\/span><span>    n2 = TreeNode(2, n4, n5)<\/span><span>    n3 = TreeNode(3)<\/span><span>    root1 = TreeNode(1, n2, n3)<\/span><span>    print(diameter_of_binary_tree(root1))  # Expected: 3<\/span><span><\/span><span>    # Tree: 1 -&gt; 2<\/span><span>    n2b = TreeNode(2)<\/span><span>    root2 = TreeNode(1, n2b, None)<\/span><span>    print(diameter_of_binary_tree(root2))  # Expected: 1<\/span><\/pre>", "dry": "<p>Example: tree <code>1<\/code> with children <code>2, 3<\/code>; <code>2<\/code> has children <code>4, 5<\/code>. Structure:<\/p><pre><span>        1<\/span><span>       / \\<\/span><span>      2   3<\/span><span>     / \\<\/span><span>    4   5<\/span><\/pre><p><code>best_diameter<\/code> starts at <code>0<\/code>.<\/p><p>Call <code>height(1)<\/code>, which recursively needs <code>height(2)<\/code> and <code>height(3)<\/code>.<\/p><p>Call <code>height(2)<\/code>, which needs <code>height(4)<\/code> and <code>height(5)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>height(4)<\/code>: node 4 is a leaf. <code>height(4.left)=height(None)=-1<\/code>, <code>height(4.right)=height(None)=-1<\/code>. Update <code>best_diameter = max(0, -1+-1+2) = max(0,0) = 0<\/code>. Return <code>1 + max(-1,-1) = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>height(5)<\/code>: same as node 4 (leaf). Update <code>best_diameter = max(0, 0) = 0<\/code>. Return <code>0<\/code>.<\/div><p>Back in <code>height(2)<\/code>: <code>left_height = height(4) = 0<\/code>, <code>right_height = height(5) = 0<\/code>. Update <code>best_diameter = max(0, 0+0+2) = max(0, 2) = 2<\/code>. Return <code>1 + max(0,0) = 1<\/code>.<\/p><p>Call <code>height(3)<\/code>: node 3 is a leaf. <code>height(3.left)=-1<\/code>, <code>height(3.right)=-1<\/code>. Update <code>best_diameter = max(2, -1+-1+2) = max(2, 0) = 2<\/code>. Return <code>0<\/code>.<\/p><p>Back in <code>height(1)<\/code>: <code>left_height = height(2) = 1<\/code>, <code>right_height = height(3) = 0<\/code>. Update <code>best_diameter = max(2, 1+0+2) = max(2, 3) = 3<\/code>. Return <code>1 + max(1,0) = 2<\/code>.<\/p><p>Final <code>best_diameter = 3<\/code>. Matches expected output \u2014 path <code>4 -&gt; 2 -&gt; 1 -&gt; 3<\/code> has 3 edges.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 each node's height is computed exactly once via a single post-order traversal.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(h) for the recursion call stack, where <code>h<\/code> is the tree's height (O(n) worst case for a degenerate/skewed tree, O(log n) for a balanced tree).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The core Tree DP pattern: a recursive function returns to its parent exactly the information the parent needs (here, subtree height), while simultaneously updating a separate \"best answer so far\" using information combined from both children.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: returning <code>0<\/code> instead of <code>-1<\/code> for a <code>None<\/code> node's height, which would make every leaf compute height <code>1<\/code> instead of <code>0<\/code> and inflate the diameter calculation by 2 for every path.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Recognizing \"the answer might not pass through the root\" is what necessitates tracking a *global* best rather than just returning the value computed at the root \u2014 many tree DP problems share this shape (compute-at-every-node-track-global-max).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>House Robber III<\/strong> (LeetCode #337, tree DP where each node returns a *pair* of values \u2014 \"best if robbed\" / \"best if not robbed\" \u2014 to its parent) and <strong>Binary Tree Maximum Path Sum<\/strong> (LeetCode #124, same diameter-style \"path through this node\" combination but with weighted node values instead of counting edges).<\/div>"}, {"level": "Medium", "title": "House Robber III", "statement": "<p>The thief has found himself a new place for his thievery again. There is only one entrance to this area, called <code>root<\/code>.<\/p><p>Besides the <code>root<\/code>, each house has one and only one parent house. After a tour, the smart thief realized that all houses in this place form a binary tree. It will automatically contact the police if <strong>two directly-linked houses were broken into on the same night<\/strong> (i.e., a node and its direct parent or direct child cannot both be robbed).<\/p><p>Given the <code>root<\/code> of the binary tree, return the maximum amount of money the thief can rob <strong>without alerting the police<\/strong> (i.e., without robbing any two directly-connected nodes).<\/p>", "examples": "<h3>Examples<\/h3><div class=\"li\" style=\"margin-left:0px\">1. Input: <code>root = [3, 2, 3, null, 3, null, 1]<\/code> (tree: root value 3 has left child 2 and right child 3; node 2 has a right child valued 3; the right child 3 has a right child valued 1) -&gt; Output: <code>7<\/code><\/div><p>Explanation: The optimal selection robs the root (3), the grandchild under the left subtree (the leaf valued 3), and the grandchild under the right subtree (the leaf valued 1). None of these three nodes are directly connected (root-to-grandchild always skips a generation), so it's legal, and <code>3 + 3 + 1 = 7<\/code> is the maximum possible.<\/p><div class=\"li\" style=\"margin-left:0px\">2. Input: <code>root = [3, 4, 5, 1, 3, null, 1]<\/code> -&gt; Output: <code>9<\/code><\/div><p>Explanation: The optimal selection is the root's two children, values <code>4<\/code> and <code>5<\/code>, totaling <code>9<\/code>, which beats robbing the root plus grandchildren.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The number of nodes in the tree is in the range <code>[1, 10^4]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= Node.val &lt;= 10^4<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: For each node, recursively try both \"rob this node\" (which forbids robbing its direct children, but allows robbing grandchildren) and \"don't rob this node\" (which allows robbing children), and take the max. A naive implementation calls a single <code>rob(node)<\/code> function that, when it decides to *skip* a node, recurses into both children *and* grandchildren separately to figure out the best sub-answer \u2014 recomputing \"best amount robbable in this subtree\" multiple times for the same subtree from different callers. This redundant recomputation gives exponential blowup on unbalanced trees.<\/p><p><strong>What's inefficient (the twist vs. easy Tree DP)<\/strong>: Unlike the Diameter problem where each node returns a *single* value (its height) to its parent, here the correct decision at a node depends on <strong>whether the node itself was robbed<\/strong>, and that in turn constrains what its parent can do with it. A single scalar return value isn't enough \u2014 the parent needs to know two separate numbers: the best result *if this subtree's root is included* and the best result *if it's excluded*. This is the key escalation from Easy to Medium Tree DP: the state returned by each recursive call becomes a <strong>pair<\/strong> instead of a single value.<\/p><p><strong>State<\/strong>: <code>dfs(node)<\/code> returns a pair <code>(rob_this, skip_this)<\/code> where:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>rob_this<\/code> = maximum money obtainable from the subtree rooted at <code>node<\/code>, <strong>given that <code>node<\/code> itself is robbed<\/strong>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>skip_this<\/code> = maximum money obtainable from the subtree rooted at <code>node<\/code>, <strong>given that <code>node<\/code> itself is NOT robbed<\/strong>.<\/div><p>Recurrence:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>rob_this = node.val + left.skip_this + right.skip_this<\/code> (if we rob <code>node<\/code>, we cannot rob its direct children, so we must take their \"skipped\" values).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>skip_this = max(left.rob_this, left.skip_this) + max(right.rob_this, right.skip_this)<\/code> (if we don't rob <code>node<\/code>, each child is independently free to be robbed or not \u2014 take whichever is better for each child).<\/div>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Define a recursive helper <code>dfs(node)<\/code> that returns a tuple <code>(rob_this, skip_this)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Base case: if <code>node is None<\/code>, return <code>(0, 0)<\/code> \u2014 no money either way.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Recursively compute <code>left_rob, left_skip = dfs(node.left)<\/code> and <code>right_rob, right_skip = dfs(node.right)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Compute:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <code>rob_this = node.val + left_skip + right_skip<\/code><\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <code>skip_this = max(left_rob, left_skip) + max(right_rob, right_skip)<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">5. Return <code>(rob_this, skip_this)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. At the top level, call <code>dfs(root)<\/code> and return <code>max(rob_this, skip_this)<\/code> \u2014 the thief is free to choose whether to rob the root or not, whichever yields more money overall.<\/div>", "solution": "<pre><span>class TreeNode:<\/span><span>    def __init__(self, val=0, left=None, right=None):<\/span><span>        self.val = val<\/span><span>        self.left = left<\/span><span>        self.right = right<\/span><span><\/span><span><\/span><span>def rob(root: \"TreeNode\") -&gt; int:<\/span><span>    def dfs(node: \"TreeNode\"):<\/span><span>        if node is None:<\/span><span>            return (0, 0)  # (rob_this, skip_this)<\/span><span><\/span><span>        left_rob, left_skip = dfs(node.left)<\/span><span>        right_rob, right_skip = dfs(node.right)<\/span><span><\/span><span>        rob_this = node.val + left_skip + right_skip<\/span><span>        skip_this = max(left_rob, left_skip) + max(right_rob, right_skip)<\/span><span><\/span><span>        return (rob_this, skip_this)<\/span><span><\/span><span>    rob_root, skip_root = dfs(root)<\/span><span>    return max(rob_root, skip_root)<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    # Tree: 3 -&gt; (4 -&gt; (1, 3)), (5 -&gt; (null, 1))<\/span><span>    n1 = TreeNode(1)<\/span><span>    n3a = TreeNode(3)<\/span><span>    n4 = TreeNode(4, n1, n3a)<\/span><span>    n1b = TreeNode(1)<\/span><span>    n5 = TreeNode(5, None, n1b)<\/span><span>    root2 = TreeNode(3, n4, n5)<\/span><span>    print(rob(root2))  # Expected: 9<\/span><span><\/span><span>    # Tree: 3 -&gt; (2 -&gt; (null, 3)), (3 -&gt; (null, 1))<\/span><span>    n3c = TreeNode(3)<\/span><span>    n2 = TreeNode(2, None, n3c)<\/span><span>    n1c = TreeNode(1)<\/span><span>    n3d = TreeNode(3, None, n1c)<\/span><span>    root1 = TreeNode(3, n2, n3d)<\/span><span>    print(rob(root1))  # Expected: 7<\/span><\/pre>", "dry": "<p>Example 2: <code>root = [3, 4, 5, 1, 3, null, 1]<\/code>. Tree structure:<\/p><pre><span>          3<\/span><span>         / \\<\/span><span>        4   5<\/span><span>       / \\    \\<\/span><span>      1   3    1<\/span><\/pre><p>Expected output: <code>9<\/code>.<\/p><p>Process leaves first (post-order):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>dfs(node=1, the left child of 4)<\/code>: leaf. <code>left=right=(0,0)<\/code>. <code>rob_this = 1+0+0=1<\/code>. <code>skip_this = max(0,0)+max(0,0)=0<\/code>. Returns <code>(1, 0)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>dfs(node=3, the right child of 4)<\/code>: leaf. <code>rob_this = 3+0+0=3<\/code>. <code>skip_this=0<\/code>. Returns <code>(3, 0)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>dfs(node=1, the right child of 5)<\/code>: leaf. <code>rob_this=1+0+0=1<\/code>. <code>skip_this=0<\/code>. Returns <code>(1,0)<\/code>.<\/div><p>Now <code>dfs(node=4)<\/code>: <code>left = dfs(1) = (1,0)<\/code>, <code>right = dfs(3) = (3,0)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>rob_this = 4 + left_skip(0) + right_skip(0) = 4<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>skip_this = max(left_rob=1, left_skip=0) + max(right_rob=3, right_skip=0) = 1 + 3 = 4<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Returns <code>(4, 4)<\/code>.<\/div><p>Now <code>dfs(node=5)<\/code>: <code>left = dfs(None) = (0,0)<\/code> (5 has no left child), <code>right = dfs(1) = (1,0)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>rob_this = 5 + 0 + 0 = 5<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>skip_this = max(0,0) + max(right_rob=1, right_skip=0) = 0 + 1 = 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Returns <code>(5, 1)<\/code>.<\/div><p>Now <code>dfs(node=3, the root)<\/code>: <code>left = dfs(4) = (4,4)<\/code>, <code>right = dfs(5) = (5,1)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>rob_this = 3 + left_skip(4) + right_skip(1) = 3 + 4 + 1 = 8<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>skip_this = max(left_rob=4, left_skip=4) + max(right_rob=5, right_skip=1) = 4 + 5 = 9<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Returns <code>(8, 9)<\/code>.<\/div><p>Final answer: <code>max(rob_this=8, skip_this=9) = 9<\/code>. Matches expected output \u2014 achieved by NOT robbing the root, and instead robbing node 4 and node 5 (its two children): <code>4 + 5 = 9<\/code>.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 each node is visited exactly once, doing O(1) work per node.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(h) for the recursion stack, where <code>h<\/code> is the tree height (O(n) worst case, O(log n) if balanced).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The critical generalization from single-value tree DP (like Diameter) to pair-of-states tree DP: whenever a node's optimal local decision (include/exclude, paint red/blue, etc.) constrains what the parent can validly do, return <strong>both<\/strong> possibilities from each recursive call and let the parent choose per its own constraint.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: computing <code>skip_this<\/code> as <code>left_skip + right_skip<\/code> instead of <code>max(left_rob, left_skip) + max(right_rob, right_skip)<\/code> \u2014 not robbing the current node does NOT force children to also be un-robbed; each child is independently free to be robbed or not.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 This pair-return technique (\"DP state per node, describing multiple mutually exclusive scenarios\") generalizes directly to graph coloring on trees, and to problems like Binary Tree Cameras where three states are needed instead of two.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Binary Tree Cameras<\/strong> (LeetCode #968, three-state tree DP \u2014 a natural next step up in complexity) and <strong>House Robber<\/strong> / <strong>House Robber II<\/strong> (LeetCode #198 / #213, the 1D-array and circular-array ancestors of this tree version).<\/div>"}, {"level": "Hard", "title": "Binary Tree Cameras", "statement": "<p>You are given the <code>root<\/code> of a binary tree. We install cameras on the tree nodes where each camera at a node can monitor its parent, itself, and its immediate children.<\/p><p>Calculate the minimum number of cameras needed so that every node in the tree is monitored (i.e., every node either has a camera itself, or is the parent or a direct child of some node that has a camera).<\/p>", "examples": "<h3>Examples<\/h3><div class=\"li\" style=\"margin-left:0px\">1. Input: <code>root = [0, 0, null, 0, 0]<\/code> (root has one left child; that left child has two children of its own) -&gt; Output: <code>1<\/code><\/div><p>Explanation: Placing exactly one camera at the middle node (the root's left child) covers the root (its parent), itself, and its two children \u2014 all 4 nodes are monitored with a single camera.<\/p><div class=\"li\" style=\"margin-left:0px\">2. Input: <code>root = [0, 0, null, 0, null, 0, null, null, 0]<\/code> (a chain-like tree of depth 4) -&gt; Output: <code>2<\/code><\/div><p>Explanation: Two cameras, placed appropriately (e.g., at the second-from-bottom node and at a node two levels above it), are enough to cover this 5-node structure; one camera cannot reach far enough to cover every node in a chain of this length.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The number of nodes in the tree is in the range <code>[1, 1000]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>Node.val == 0<\/code> for every node (values are not used; only tree structure matters).<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Try every subset of nodes as candidate camera placements, check whether the subset covers every node (root, self, or a direct neighbor has a camera), and find the minimum valid subset size. With up to 1000 nodes, checking <code>2^1000<\/code> subsets is obviously infeasible.<\/p><p><strong>A natural greedy idea and why it's subtly wrong<\/strong>: One might think \"place cameras only at every other level\" or \"greedily place a camera at every leaf's parent\" \u2014 but leaves themselves never need cameras (a leaf is covered by a camera at its parent), while some internal nodes might need cameras purely to cover their parent, even if the internal node itself is already covered by a child. Getting this right requires tracking, for every node, not just \"is it covered\" but a finer distinction of \"why/how is it covered\" \u2014 because that determines what the *parent* is still responsible for. This subtlety is what makes the problem Hard, and it demonstrates a further generalization of Tree DP beyond the two-state case of House Robber III.<\/p><p><strong>The twist vs. Medium Tree DP (House Robber III)<\/strong>: House Robber III needed 2 states per node (<code>rob_this<\/code> / <code>skip_this<\/code>). Cameras needs <strong>3 mutually exclusive states<\/strong>, because \"not having a camera\" splits into two meaningfully different situations for the parent's sake:<\/p><p><code>dfs(node)<\/code> returns one of three states:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <strong>State 0 (<code>NOT_COVERED<\/code>)<\/strong>: <code>node<\/code> has no camera and is not covered by any neighbor yet \u2014 it urgently needs its parent to place a camera.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <strong>State 1 (<code>COVERED_NO_CAMERA<\/code>)<\/strong>: <code>node<\/code> has no camera itself, but is already covered (by one of its own children having a camera). Its parent does *not* need to rush to cover it, but the parent must independently decide for its own reasons.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <strong>State 2 (<code>HAS_CAMERA<\/code>)<\/strong>: <code>node<\/code> itself has a camera installed.<\/div><p>A global counter <code>camera_count<\/code> is incremented every time we decide to place a camera. The recurrence combines the states of the two children to decide the current node's state, exactly like House Robber III combined two states \u2014 but now with three, so there are more case combinations to enumerate carefully.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Define constants: <code>NOT_COVERED = 0<\/code>, <code>COVERED_NO_CAMERA = 1<\/code>, <code>HAS_CAMERA = 2<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize <code>camera_count = 0<\/code> (global, e.g., via <code>nonlocal<\/code> or a mutable container).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Define <code>dfs(node)<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Base case: if <code>node is None<\/code>, return <code>COVERED_NO_CAMERA<\/code> (an absent/null child should never force its real parent to place an unnecessary camera \u2014 treat it as harmlessly \"already fine\").<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Recursively compute <code>left_state = dfs(node.left)<\/code> and <code>right_state = dfs(node.right)<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>If either child is <code>NOT_COVERED<\/code><\/strong>: the current node MUST place a camera right now (to cover that uncovered child). Increment <code>camera_count<\/code>. Return <code>HAS_CAMERA<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Else if either child <code>HAS_CAMERA<\/code><\/strong>: the current node is automatically covered by that child's camera (a camera covers its parent too). Return <code>COVERED_NO_CAMERA<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Else<\/strong> (both children are <code>COVERED_NO_CAMERA<\/code>, meaning neither child has or needs a camera and neither is a camera itself): the current node is <strong>not<\/strong> covered by anything yet \u2014 return <code>NOT_COVERED<\/code>, deferring the camera decision to *this* node's own parent.<\/div><div class=\"li\" style=\"margin-left:0px\">4. After the full traversal via <code>dfs(root)<\/code>, there's one more check: if <code>dfs(root)<\/code> returns <code>NOT_COVERED<\/code> (the root itself ended up uncovered, since it has no parent to rely on), we must place one more camera at the root: increment <code>camera_count<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Return <code>camera_count<\/code>.<\/div>", "solution": "<pre><span>class TreeNode:<\/span><span>    def __init__(self, val=0, left=None, right=None):<\/span><span>        self.val = val<\/span><span>        self.left = left<\/span><span>        self.right = right<\/span><span><\/span><span><\/span><span>def min_camera_cover(root: \"TreeNode\") -&gt; int:<\/span><span>    NOT_COVERED, COVERED_NO_CAMERA, HAS_CAMERA = 0, 1, 2<\/span><span>    camera_count = 0<\/span><span><\/span><span>    def dfs(node: \"TreeNode\") -&gt; int:<\/span><span>        nonlocal camera_count<\/span><span>        if node is None:<\/span><span>            return COVERED_NO_CAMERA<\/span><span><\/span><span>        left_state = dfs(node.left)<\/span><span>        right_state = dfs(node.right)<\/span><span><\/span><span>        if left_state == NOT_COVERED or right_state == NOT_COVERED:<\/span><span>            camera_count += 1<\/span><span>            return HAS_CAMERA<\/span><span><\/span><span>        if left_state == HAS_CAMERA or right_state == HAS_CAMERA:<\/span><span>            return COVERED_NO_CAMERA<\/span><span><\/span><span>        return NOT_COVERED<\/span><span><\/span><span>    if dfs(root) == NOT_COVERED:<\/span><span>        camera_count += 1  # root ended up uncovered; it has no parent, so cover it directly<\/span><span><\/span><span>    return camera_count<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    # Example 1: root -&gt; A -&gt; (B, C)<\/span><span>    B, C = TreeNode(0), TreeNode(0)<\/span><span>    A = TreeNode(0, B, C)<\/span><span>    root1 = TreeNode(0, A, None)<\/span><span>    print(min_camera_cover(root1))  # Expected: 1<\/span><span><\/span><span>    # Example 2: a depth-4 chain-like tree<\/span><span>    # root -&gt; left(L1) -&gt; left(L2) -&gt; ... with one extra leaf branching at the bottom<\/span><span>    leaf = TreeNode(0)<\/span><span>    L3 = TreeNode(0, None, leaf)<\/span><span>    L2 = TreeNode(0, L3, None)<\/span><span>    L1 = TreeNode(0, L2, None)<\/span><span>    root2 = TreeNode(0, L1, None)<\/span><span>    print(min_camera_cover(root2))  # Expected: 2<\/span><\/pre>", "dry": "<p>Example 1: <code>root = [0, 0, null, 0, 0]<\/code> \u2014 root has a single left child <code>A<\/code>, and <code>A<\/code> has two children <code>B<\/code> and <code>C<\/code> (both leaves). Structure:<\/p><pre><span>        root<\/span><span>       /<\/span><span>      A<\/span><span>     / \\<\/span><span>    B   C<\/span><\/pre><p>Expected output: <code>1<\/code>.<\/p><p><code>camera_count = 0<\/code>.<\/p><p><code>dfs(B)<\/code>: leaf, both children are <code>None<\/code> -&gt; <code>dfs(None) = COVERED_NO_CAMERA<\/code> for both. Neither child is <code>NOT_COVERED<\/code>, neither is <code>HAS_CAMERA<\/code> -&gt; both children are <code>COVERED_NO_CAMERA<\/code> -&gt; B itself returns <code>NOT_COVERED<\/code> (B is an uncovered leaf, deferring to its parent A).<\/p><p><code>dfs(C)<\/code>: same reasoning as B (leaf, both children None) -&gt; returns <code>NOT_COVERED<\/code>.<\/p><p><code>dfs(A)<\/code>: <code>left_state = dfs(B) = NOT_COVERED<\/code>, <code>right_state = dfs(C) = NOT_COVERED<\/code>. Since a child is <code>NOT_COVERED<\/code>, A must place a camera. <code>camera_count<\/code> becomes <code>1<\/code>. A returns <code>HAS_CAMERA<\/code>.<\/p><p><code>dfs(root)<\/code>: <code>left_state = dfs(A) = HAS_CAMERA<\/code>, <code>right_state = dfs(None) = COVERED_NO_CAMERA<\/code> (root has no right child). Since a child (<code>A<\/code>) <code>HAS_CAMERA<\/code>, root is automatically covered. Root returns <code>COVERED_NO_CAMERA<\/code>.<\/p><p>Final check: <code>dfs(root)<\/code> returned <code>COVERED_NO_CAMERA<\/code>, not <code>NOT_COVERED<\/code>, so no extra camera needed at the root.<\/p><p>Final <code>camera_count = 1<\/code>. Matches expected output \u2014 one camera at node A covers root (parent), A (itself), B and C (children).<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 each node is visited exactly once with O(1) work per node.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(h) for the recursion stack, where <code>h<\/code> is the tree height (O(n) worst case for a skewed tree).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This problem generalizes Tree DP from a 2-state return value (House Robber III) to a <strong>3-state<\/strong> return value, where the extra state (<code>NOT_COVERED<\/code> vs. <code>COVERED_NO_CAMERA<\/code>) exists specifically to communicate an *urgency* signal upward to the parent \u2014 a pattern applicable to many \"greedy from the leaves up, decided by parent obligations\" tree problems.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: treating <code>None<\/code> children as <code>NOT_COVERED<\/code> instead of <code>COVERED_NO_CAMERA<\/code> \u2014 this would force every leaf's parent to always place a camera, drastically over-counting.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake #2: forgetting the final root check \u2014 since the root has no parent to rely on, if it ends up <code>NOT_COVERED<\/code> after processing all descendants, one more camera must be manually added at the very end.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Greedy-by-construction proof intuition: always placing a camera at the *first opportunity going bottom-up* (i.e., at a node whose child is uncovered) is provably optimal, because delaying the camera placement to a higher ancestor can never cover strictly more nodes and risks leaving the child permanently uncovered.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>House Robber III<\/strong> (LeetCode #337, the 2-state predecessor of this technique) and <strong>Smallest Sufficient Team<\/strong> / general <strong>Minimum Dominating Set on Trees<\/strong> style problems, which extend the same \"bottom-up greedy with tri-state coverage\" reasoning to more general covering constraints.<\/div>"}], "25_dp_tree-done", MORE);
+</script>
+</body>
+</html>

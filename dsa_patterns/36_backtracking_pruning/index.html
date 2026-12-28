@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Backtracking with Pruning — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Backtracking with Pruning</h1>
+<p>Pattern 36 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Backtracking with Pruning',
+story:'Placing queens on a board: the moment two attack each other, you do not fill the rest of the board. You step back at once.',
+idea:'Backtracking plus an early <strong>validity check</strong>. Keep sets of used columns and diagonals so the check is O(1).',
+clues:['place items under rules','sudoku, n-queens','find one or all valid layouts'],
+demo:'Place 4 queens, one per row.',
+code:`def place(r):
+    if r == n: return True                 #@done
+    for c in range(n):
+        if c in cols or r-c in d1 or r+c in d2:
+            continue                       #@prune
+        add(r, c)                          #@put
+        if place(r+1): return True
+        remove(r, c)                       #@undo
+    return False`,
+trace(s){const b=Array.from({length:4},()=>Array(4).fill('')),q=[];const v=(cur)=>[G(b,{cur})];
+function go(r){if(r===4){s('done','All four queens are safe.',v());return true;}
+for(let c=0;c<4;c++){const bad=q.some((x,i)=>x===c||Math.abs(x-c)===r-i),ask=['Is this square safe?',['Safe','Attacked'],bad?1:0];if(bad){s('prune',`Row ${r}, column ${c} is attacked. Skip.`,v([r,c]),{},ask);continue;}
+b[r][c]='♛';q.push(c);s('put',`Row ${r}: queen at column ${c}.`,v([r,c]),{},ask);if(go(r+1))return true;b[r][c]='';q.pop();s('undo',`Dead end below. Remove the queen at row ${r}, column ${c}.`,v([r,c]));}
+return false;}
+go(0);},
+cost:'Exponential in the worst case; pruning removes most branches.',
+traps:['Undo every set you added to.','Diagonals: r−c and r+c.','Sudoku: try the cell with fewest options first.'],
+quiz:[['Solve a sudoku.',true,'Rules let us prune.'],['Shortest path in a maze.',false,'BFS.'],['All valid parentheses strings.',true,'Prune when closes exceed opens.'],['Maximum subarray.',false,'Kadane.']],
+recall:[['Where to check validity?','Before recursing.'],['Same diagonal?','Equal r−c, or equal r+c.']]};
+const MORE = {brute:['All boards, one queen per row (n/100 size)',n=>(n/100)**(n/100),'With pruning, roughly n!',n=>{let f=1;for(let i=2;i<=Math.min(n/100,100);i++)f*=i;return f;}],
+drive:{intro:'Place 4 queens, one per row. You choose the column.',hint:'That square is attacked, or it leads to a dead end.',
+init:()=>({q:[],sol:[1,3,0,2]}),view:t=>[G(Array.from({length:4},(_,r)=>Array.from({length:4},(_,c)=>t.q[r]===c?'♛':'')))],ask:t=>`Column for row ${t.q.length}? (a choice that can still be finished)`,actions:()=>['0','1','2','3'],
+right:t=>t.sol[t.q.length],go:t=>{t.q.push(t.sol[t.q.length]);return 'Safe and solvable.';},done:t=>t.q.length===4?'Solved: all four are safe.':''},
+first:{title:'Walkthrough: N-Queens',inputs:{n:4},check:v=>v.n<4||v.n>5?'n can be 4 or 5.':'',
+trace(s,{n}){const b=Array.from({length:n},()=>Array(n).fill('')),q=[];const v=c=>[G(b,{cur:c})];(function go(r){if(r===n){s('done','All queens are safe.',v());return true;}for(let c=0;c<n;c++){const bad=q.some((x,i)=>x===c||Math.abs(x-c)===r-i),ask=['Is this square safe?',['Safe','Attacked'],bad?1:0];if(bad){s('prune',`(${r},${c}) is attacked.`,v([r,c]),{},ask);continue;}b[r][c]='♛';q.push(c);s('put',`Queen at (${r},${c}).`,v([r,c]),{},ask);if(go(r+1))return true;b[r][c]='';q.pop();s('undo',`Dead end. Remove (${r},${c}).`,v([r,c]));}return false;})(0);}},
+walks:[
+{title:'Walkthrough: count all solutions (N-Queens II)',intro:'Do not stop at the first solution. Count and keep backtracking.',inputs:{},
+code:`def total(n):
+    count = 0
+    def place(r):
+        nonlocal count
+        if r == n: count += 1; return      #@found
+        for c in range(n):
+            if safe(r, c):
+                add(r, c)                  #@put
+                place(r + 1)
+                remove(r, c)               #@undo
+    place(0)
+    return count                           #@end`,
+trace(s){const n=4,b=Array.from({length:n},()=>Array(n).fill('')),q=[];let count=0;const v=c=>[G(b,{cur:c})];(function go(r){if(r===n){count++;s('found',`Solution number ${count}.`,v(),{count},['After a solution, what do we do?',['Keep searching','Stop'],0]);return;}for(let c=0;c<n;c++)if(!q.some((x,i)=>x===c||Math.abs(x-c)===r-i)){b[r][c]='♛';q.push(c);s('put',`Queen at (${r},${c}).`,v([r,c]),{count});go(r+1);b[r][c]='';q.pop();s('undo',`Take it back from (${r},${c}).`,v([r,c]),{count});}})(0);s('end',`${count} solutions for n = 4.`,v(),{count});}},
+{title:'Walkthrough: sudoku solver (hard)',intro:'A 4×4 sudoku: each row, column and 2×2 box needs 1 to 4.',inputs:{},
+code:`def solve(board):
+    cell = next_empty(board)
+    if not cell: return True               #@done
+    r, c = cell
+    for d in digits:
+        if not valid(r, c, d): continue    #@prune
+        board[r][c] = d                    #@put
+        if solve(board): return True
+        board[r][c] = "."                  #@undo
+    return False`,
+trace(s){const b=[[1,0,0,4],[0,4,1,0],[2,0,0,3],[0,3,2,0]],v=c=>[G(b.map(r=>r.map(x=>x||'')),{cur:c})];(function go(){let r=b.findIndex(x=>x.includes(0));if(r<0){s('done','Solved.',v());return true;}const c=b[r].indexOf(0);for(let d=1;d<5;d++){const bad=b[r].includes(d)||b.some(x=>x[c]===d)||[0,1].some(i=>[0,1].some(j=>b[(r&2)+i][(c&2)+j]===d)),q=[`Can ${d} go at (${r},${c})?`,['Yes','No'],bad?1:0];if(bad){s('prune',`${d} clashes.`,v([r,c]),{},q);continue;}b[r][c]=d;s('put',`Put ${d}.`,v([r,c]),{},q);if(go())return true;b[r][c]=0;s('undo',`Remove ${d}.`,v([r,c]));}return false;})();}}]};
+mount(LESSON, [{"level": "Easy", "title": "N-Queens II", "statement": "<p>The n-queens puzzle asks how to place <code>n<\/code> queens on an <code>n x n<\/code> chessboard so that no two queens attack each other \u2014 meaning no two queens share the same row, the same column, or the same diagonal (in either direction).<\/p><p>Given an integer <code>n<\/code>, return the total <strong>number<\/strong> of distinct solutions to the n-queens puzzle. (You do not need to construct or return the actual board layouts \u2014 just count how many valid arrangements exist.)<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>n = 4<\/code><\/p><p>Output: <code>2<\/code><\/p><p>Explanation: There are exactly two distinct ways to place 4 non-attacking queens on a 4x4 board (one is the mirror image of the other).<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>n = 1<\/code><\/p><p>Output: <code>1<\/code><\/p><p>Explanation: A single queen on a 1x1 board trivially doesn't attack anything.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= n &lt;= 9<\/code><\/div>", "intuition": "<p>The brute-force approach would try placing queens in every possible combination of <code>n<\/code> cells out of <code>n^2<\/code>, then check each combination for row/column/diagonal conflicts \u2014 an astronomically large search space (<code>C(n^2, n)<\/code> candidates) that is infeasible even for small <code>n<\/code>.<\/p><p>The first real improvement: since no two queens can share a row, and there are exactly <code>n<\/code> queens for <code>n<\/code> rows, you know <strong>immediately<\/strong> that each row must contain exactly one queen. This collapses the problem from \"choose <code>n<\/code> cells out of <code>n^2<\/code>\" to \"choose one column for each row\" \u2014 a sequence of <code>n<\/code> decisions, one per row, each with (in principle) <code>n<\/code> choices, giving <code>n^n<\/code> combinations. Still too slow to check naively for larger <code>n<\/code>, and still involves generating a huge number of clearly-invalid boards before checking them.<\/p><p>The backtracking-with-pruning insight: build the solution <strong>incrementally, one row at a time<\/strong>, and the moment you're about to place a queen in a column that conflicts with any *already-placed* queen (same column, or same diagonal), <strong>abandon that branch immediately<\/strong> \u2014 don't even bother placing the queen and recursing further, because every completion of that partial placement is guaranteed invalid. This pruning (checking constraints *before* recursing, not after building a full candidate) is what turns an intractable <code>n^n<\/code> search into something that finishes in well under a second for <code>n<\/code> up to 9, because entire subtrees of the search space are eliminated the instant a conflict is detected, rather than being explored to completion first.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Maintain three \"used\" trackers as you place queens row by row: a set of columns already occupied (<code>cols<\/code>), a set of \"positive diagonals\" already occupied (cells where <code>row + col<\/code> is constant \u2014 one diagonal direction), and a set of \"negative diagonals\" already occupied (<code>row - col<\/code> constant \u2014 the other diagonal direction).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Define <code>backtrack(row)<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Base case<\/strong>: if <code>row == n<\/code>, a complete valid placement of <code>n<\/code> queens has been found \u2014 increment a solution counter and return.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Otherwise, for each candidate <code>col<\/code> from <code>0<\/code> to <code>n-1<\/code>:<\/div><div class=\"li\" style=\"margin-left:30px\">a. <strong>Pruning check<\/strong>: if <code>col<\/code> is in <code>cols<\/code>, or <code>row+col<\/code> is in the positive-diagonal set, or <code>row-col<\/code> is in the negative-diagonal set \u2014 skip this <code>col<\/code> entirely (placing a queen here would immediately conflict with an existing queen).<\/div><div class=\"li\" style=\"margin-left:30px\">b. Otherwise, <strong>place<\/strong> the queen: add <code>col<\/code> to <code>cols<\/code>, <code>row+col<\/code> to positive diagonals, <code>row-col<\/code> to negative diagonals.<\/div><div class=\"li\" style=\"margin-left:30px\">c. <strong>Recurse<\/strong>: call <code>backtrack(row + 1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:30px\">d. <strong>Un-place (backtrack)<\/strong>: remove <code>col<\/code>, <code>row+col<\/code>, <code>row-col<\/code> from their respective sets, so the next candidate <code>col<\/code> at this row can be tried cleanly.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Call <code>backtrack(0)<\/code> and return the final solution counter.<\/div>", "solution": "<pre><span>def total_n_queens(n: int) -&gt; int:<\/span><span>    solutions = 0<\/span><span>    cols = set()<\/span><span>    pos_diag = set()  # row + col<\/span><span>    neg_diag = set()  # row - col<\/span><span><\/span><span>    def backtrack(row: int) -&gt; None:<\/span><span>        nonlocal solutions<\/span><span>        if row == n:<\/span><span>            solutions += 1<\/span><span>            return<\/span><span><\/span><span>        for col in range(n):<\/span><span>            if col in cols or (row + col) in pos_diag or (row - col) in neg_diag:<\/span><span>                continue  # pruned: this column conflicts with an already-placed queen<\/span><span><\/span><span>            cols.add(col)<\/span><span>            pos_diag.add(row + col)<\/span><span>            neg_diag.add(row - col)<\/span><span><\/span><span>            backtrack(row + 1)<\/span><span><\/span><span>            cols.remove(col)<\/span><span>            pos_diag.remove(row + col)<\/span><span>            neg_diag.remove(row - col)<\/span><span><\/span><span>    backtrack(0)<\/span><span>    return solutions<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(total_n_queens(4))  # Expected: 2<\/span><span>    print(total_n_queens(1))  # Expected: 1<\/span><span>    print(total_n_queens(8))  # Expected: 92 (classic 8-queens solution count)<\/span><\/pre>", "dry": "<p>Input: <code>n = 4<\/code><\/p><p>Notation: <code>(row, col)<\/code> for placements. Sets <code>cols<\/code>, <code>pos_diag<\/code> (<code>row+col<\/code>), <code>neg_diag<\/code> (<code>row-col<\/code>) start empty. Only showing the branch that leads to the first full solution (the search also explores and prunes many other branches, ending at 2 total solutions).<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>backtrack(0)<\/code>: try <code>col=0<\/code> \u2192 no conflicts \u2192 place <code>(0,0)<\/code>. <code>cols={0}<\/code>, <code>pos={0}<\/code>, <code>neg={0}<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>backtrack(1)<\/code>: try <code>col=0<\/code> \u2192 conflict (<code>col 0<\/code> used) \u2192 skip. Try <code>col=1<\/code> \u2192 conflict (<code>pos_diag = 1+1=2<\/code>? not used; <code>neg=1-1=0<\/code> used!) \u2192 skip. Try <code>col=2<\/code> \u2192 <code>col 2<\/code> free, <code>pos=1+2=3<\/code> free, <code>neg=1-2=-1<\/code> free \u2192 place <code>(1,2)<\/code>. <code>cols={0,2}<\/code>, <code>pos={0,3}<\/code>, <code>neg={0,-1}<\/code>.<\/div><div class=\"li\" style=\"margin-left:24px\">\u2022 <code>backtrack(2)<\/code>: try <code>col=0<\/code> \u2192 conflict (used) \u2192 skip. <code>col=1<\/code> \u2192 <code>pos=2+1=3<\/code> conflict! \u2192 skip. <code>col=2<\/code> \u2192 conflict (used) \u2192 skip. <code>col=3<\/code> \u2192 <code>pos=2+3=5<\/code> free, <code>neg=2-3=-1<\/code> conflict! \u2192 skip. <strong>No valid column at row 2<\/strong> \u2192 backtrack (this whole branch under <code>(0,0),(1,2)<\/code> fails, pruned).<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Undo <code>(1,2)<\/code>. Try <code>col=3<\/code> at row1 \u2192 <code>pos=1+3=4<\/code> free, <code>neg=1-3=-2<\/code> free \u2192 place <code>(1,3)<\/code>. <code>cols={0,3}<\/code>, <code>pos={0,4}<\/code>, <code>neg={0,-2}<\/code>.<\/div><div class=\"li\" style=\"margin-left:24px\">\u2022 <code>backtrack(2)<\/code>: try <code>col=0<\/code>\u2192used, skip. <code>col=1<\/code>\u2192<code>pos=2+1=3<\/code> free,<code>neg=2-1=1<\/code> free\u2192 place <code>(2,1)<\/code>. <code>cols={0,3,1}<\/code>,<code>pos={0,4,3}<\/code>,<code>neg={0,-2,1}<\/code>.<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 <code>backtrack(3)<\/code>: try <code>col=0<\/code>\u2192used. <code>col=1<\/code>\u2192used. <code>col=2<\/code>\u2192<code>pos=3+2=5<\/code> free,<code>neg=3-2=1<\/code> conflict!\u2192skip. <code>col=3<\/code>\u2192used. <strong>No valid column<\/strong> \u2192 prune.<\/div><div class=\"li\" style=\"margin-left:24px\">\u2022 Undo <code>(2,1)<\/code>. Try <code>col=2<\/code>\u2192<code>pos=2+2=4<\/code> conflict!\u2192skip. <code>col=3<\/code>\u2192used. <strong>No valid column at row2 remains<\/strong> \u2192 prune this branch too.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Undo <code>(1,3)<\/code>. No more columns at row1 \u2192 backtrack fully out of <code>(0,0)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Undo <code>(0,0)<\/code>. Try <code>col=1<\/code> at row0 \u2192 place <code>(0,1)<\/code>. *(continuing the search along this and <code>col=2<\/code>, <code>col=3<\/code> eventually yields the two full solutions: <code>[(0,1),(1,3),(2,0),(3,2)]<\/code> and <code>[(0,2),(1,0),(2,3),(3,1)]<\/code> \u2014 found by the same prune-and-backtrack process.)*<\/div><p>Final count after exploring the entire pruned search tree: <strong>2<\/strong>. \u2705 matches Example 1.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(n!)<\/code> in the worst case (bounding the search tree without pruning), but pruning eliminates the vast majority of branches in practice \u2014 empirically this runs comfortably fast for <code>n<\/code> up to 9. Formally it's still exponential, but with a much smaller effective base than <code>n^n<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(n)<\/code> for the three tracking sets and the recursion stack depth (one frame per row).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The three-set trick (<code>cols<\/code>, <code>row+col<\/code> diagonals, <code>row-col<\/code> diagonals) is the standard <code>O(1)<\/code> conflict-check for n-queens \u2014 memorize it, since every n-queens variant reuses it.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The defining feature of \"backtracking with pruning\" versus plain backtracking is *when* the validity check happens: check <strong>before<\/strong> recursing into a choice (skip invalid branches immediately) rather than generating a complete candidate and validating it afterward \u2014 this is what makes the search tractable.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting to fully undo all three set memberships when backtracking out of a placement \u2014 a leftover entry silently corrupts every sibling branch explored afterward.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>N-Queens<\/strong> (LC 51, same search but must also reconstruct and return the actual board layouts), <strong>Sudoku Solver<\/strong> (LC 37, a grid-based CSP with more constraint types).<\/div>"}, {"level": "Medium", "title": "N-Queens", "statement": "<p>The n-queens puzzle asks how to place <code>n<\/code> queens on an <code>n x n<\/code> chessboard so that no two queens attack each other \u2014 no two queens may share the same row, the same column, or the same diagonal (in either direction).<\/p><p>Given an integer <code>n<\/code>, return <strong>all distinct solutions<\/strong> to the n-queens puzzle. Each solution should be represented as a list of strings of length <code>n<\/code>, where each string represents one row of the board: a queen is shown as <code>'Q'<\/code> and an empty cell as <code>'.'<\/code>. You may return the solutions in any order.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>n = 4<\/code><\/p><p>Output:<\/p><pre><span>[[\".Q..\",\"...Q\",\"Q...\",\"..Q.\"],<\/span><span> [\"..Q.\",\"Q...\",\"...Q\",\".Q..\"]]<\/span><\/pre><p>Explanation: There are exactly two distinct arrangements of 4 non-attacking queens on a 4x4 board, and each must be rendered as a full board of <code>'.'<\/code>/<code>'Q'<\/code> strings (one is the mirror image of the other).<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>n = 1<\/code><\/p><p>Output: <code>[[\"Q\"]]<\/code><\/p><p>Explanation: A single queen on a 1x1 board is trivially valid, and must be returned as a fully rendered 1x1 board.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= n &lt;= 9<\/code><\/div>", "intuition": "<p>This is the natural one-step-harder twist on N-Queens II: the search procedure for *finding* valid placements is identical (row-by-row placement with column/diagonal pruning), but now the problem demands the actual <strong>board layouts<\/strong>, not just a count. This changes what you must track and do at the moment a full solution is found:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 You need to remember, for the current partial placement, <strong>which column each already-placed row's queen sits in<\/strong> (not just *that* a column/diagonal is occupied) \u2014 because reconstructing a board requires knowing the exact <code>(row, col)<\/code> of every queen, not merely whether conflicts exist.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 When a complete valid placement is found (<code>row == n<\/code>), instead of incrementing a counter, you must <strong>render<\/strong> it into the required string format and <strong>append a copy<\/strong> of that rendering to the results list \u2014 and critically, you must append a *copy*, not a reference to any mutable structure you keep reusing across the search, since that structure keeps changing as backtracking continues.<\/div><p>This turns the \"just count\" problem into a \"collect and format all valid states\" problem, which is a common and important variant of backtracking: the pruning and traversal logic barely changes, but the bookkeeping needed at the leaves (and the requirement to not alias mutable state into your results) is where subtle bugs creep in.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Maintain the same three pruning sets as N-Queens II: <code>cols<\/code> (occupied columns), <code>pos_diag<\/code> (occupied <code>row+col<\/code> diagonals), <code>neg_diag<\/code> (occupied <code>row-col<\/code> diagonals).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Additionally maintain a list <code>queen_col_per_row<\/code> of length <code>n<\/code> (or built incrementally), recording which column the queen in each already-placed row occupies \u2014 needed to render the final board.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Define <code>backtrack(row)<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 <strong>Base case<\/strong>: if <code>row == n<\/code>, a complete valid placement exists. Build the board representation: for each row <code>r<\/code> from <code>0<\/code> to <code>n-1<\/code>, construct a string of <code>n<\/code> characters that is <code>'.'<\/code> everywhere except a <code>'Q'<\/code> at column <code>queen_col_per_row[r]<\/code>. Append this list of strings (a full board) to the results list. Return.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Otherwise, for each candidate <code>col<\/code> from <code>0<\/code> to <code>n-1<\/code>:<\/div><div class=\"li\" style=\"margin-left:30px\">a. <strong>Pruning check<\/strong>: if <code>col in cols<\/code> or <code>(row+col) in pos_diag<\/code> or <code>(row-col) in neg_diag<\/code>, skip.<\/div><div class=\"li\" style=\"margin-left:30px\">b. <strong>Place<\/strong>: add <code>col<\/code>, <code>row+col<\/code>, <code>row-col<\/code> to their sets; record <code>queen_col_per_row[row] = col<\/code>.<\/div><div class=\"li\" style=\"margin-left:30px\">c. <strong>Recurse<\/strong>: <code>backtrack(row + 1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:30px\">d. <strong>Un-place<\/strong>: remove <code>col<\/code>, <code>row+col<\/code>, <code>row-col<\/code> from their sets (the recorded <code>queen_col_per_row[row]<\/code> will simply be overwritten by the next candidate column, so no explicit \"unset\" is needed there).<\/div><div class=\"li\" style=\"margin-left:0px\">4. Call <code>backtrack(0)<\/code>; return the accumulated results list.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def solve_n_queens(n: int) -&gt; List[List[str]]:<\/span><span>    results = []<\/span><span>    cols = set()<\/span><span>    pos_diag = set()<\/span><span>    neg_diag = set()<\/span><span>    queen_col_per_row = [-1] * n<\/span><span><\/span><span>    def render_board() -&gt; List[str]:<\/span><span>        board = []<\/span><span>        for r in range(n):<\/span><span>            row_chars = ['.'] * n<\/span><span>            row_chars[queen_col_per_row[r]] = 'Q'<\/span><span>            board.append(''.join(row_chars))<\/span><span>        return board<\/span><span><\/span><span>    def backtrack(row: int) -&gt; None:<\/span><span>        if row == n:<\/span><span>            results.append(render_board())<\/span><span>            return<\/span><span><\/span><span>        for col in range(n):<\/span><span>            if col in cols or (row + col) in pos_diag or (row - col) in neg_diag:<\/span><span>                continue<\/span><span><\/span><span>            cols.add(col)<\/span><span>            pos_diag.add(row + col)<\/span><span>            neg_diag.add(row - col)<\/span><span>            queen_col_per_row[row] = col<\/span><span><\/span><span>            backtrack(row + 1)<\/span><span><\/span><span>            cols.remove(col)<\/span><span>            pos_diag.remove(row + col)<\/span><span>            neg_diag.remove(row - col)<\/span><span><\/span><span>    backtrack(0)<\/span><span>    return results<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    for solution in solve_n_queens(4):<\/span><span>        print(solution)<\/span><span>    # Expected: [\".Q..\",\"...Q\",\"Q...\",\"..Q.\"] and [\"..Q.\",\"Q...\",\"...Q\",\".Q..\"]<\/span><span><\/span><span>    print(solve_n_queens(1))  # Expected: [[\"Q\"]]<\/span><\/pre>", "dry": "<p>Input: <code>n = 4<\/code> (focusing on the first full solution discovered, following the same successful branch as N-Queens II's dry run: <code>(0,1),(1,3),(2,0),(3,2)<\/code>)<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>backtrack(0)<\/code>: (after col=0 branch fails entirely, as traced in the N-Queens II dry run) try <code>col=1<\/code> \u2192 no conflicts \u2192 place. <code>cols={1}<\/code>, <code>pos={1}<\/code>, <code>neg={-1}<\/code>, <code>queen_col_per_row=[1,_,_,_]<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>backtrack(1)<\/code>: try <code>col=0<\/code>\u2192<code>pos=1+0=1<\/code> conflict\u2192skip. <code>col=1<\/code>\u2192used\u2192skip. <code>col=2<\/code>\u2192<code>pos=1+2=3<\/code> free,<code>neg=1-2=-1<\/code> conflict!\u2192skip. <code>col=3<\/code>\u2192<code>pos=1+3=4<\/code> free,<code>neg=1-3=-2<\/code> free\u2192place. <code>cols={1,3}<\/code>,<code>pos={1,4}<\/code>,<code>neg={-1,-2}<\/code>, <code>queen_col_per_row=[1,3,_,_]<\/code>.<\/div><div class=\"li\" style=\"margin-left:24px\">\u2022 <code>backtrack(2)<\/code>: try <code>col=0<\/code>\u2192<code>pos=2+0=2<\/code> free,<code>neg=2-0=2<\/code> free\u2192place! <code>cols={1,3,0}<\/code>,<code>pos={1,4,2}<\/code>,<code>neg={-1,-2,2}<\/code>, <code>queen_col_per_row=[1,3,0,_]<\/code>.<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 <code>backtrack(3)<\/code>: try <code>col=0<\/code>\u2192used\u2192skip. <code>col=1<\/code>\u2192used\u2192skip. <code>col=2<\/code>\u2192<code>pos=3+2=5<\/code> free,<code>neg=3-2=1<\/code> free\u2192place! <code>queen_col_per_row=[1,3,0,2]<\/code>.<\/div><div class=\"li\" style=\"margin-left:48px\">\u2022 <code>backtrack(4)<\/code>: <code>row==n(4)<\/code> \u2192 <strong>base case reached!<\/strong> Render board:<\/div><div class=\"li\" style=\"margin-left:60px\">\u2022 row0: col1 \u2192 <code>\".Q..\"<\/code><\/div><div class=\"li\" style=\"margin-left:60px\">\u2022 row1: col3 \u2192 <code>\"...Q\"<\/code><\/div><div class=\"li\" style=\"margin-left:60px\">\u2022 row2: col0 \u2192 <code>\"Q...\"<\/code><\/div><div class=\"li\" style=\"margin-left:60px\">\u2022 row3: col2 \u2192 <code>\"..Q.\"<\/code><\/div><div class=\"li\" style=\"margin-left:60px\">\u2022 Append <code>[\".Q..\",\"...Q\",\"Q...\",\"..Q.\"]<\/code> to results.<\/div><p>This matches the first board in Example 1's expected output exactly. The search then backtracks fully back to row 0, tries <code>col=2<\/code> next, and (after further pruning and recursion not shown in detail here) discovers the second solution <code>[\"..Q.\",\"Q...\",\"...Q\",\".Q..\"]<\/code>.<\/p><p>Final <code>results = [[\".Q..\",\"...Q\",\"Q...\",\"..Q.\"], [\"..Q.\",\"Q...\",\"...Q\",\".Q..\"]]<\/code>. \u2705 matches Example 1.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(n!)<\/code> worst-case bound on the pruned search tree (same shape as N-Queens II), plus <code>O(n^2)<\/code> per solution found to render its board \u2014 with the number of solutions itself growing sub-exponentially in practice for the constraint <code>n &lt;= 9<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(n)<\/code> for the tracking sets, <code>queen_col_per_row<\/code>, and recursion depth, plus <code>O(S * n^2)<\/code> to store all <code>S<\/code> found solutions as rendered boards (unavoidable, since that's the required output).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 \"Count solutions\" and \"collect all solutions\" backtracking problems share nearly identical traversal/pruning logic \u2014 the only real difference is what happens at the base case (increment a counter vs. build and store a full result).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: appending a reference to a shared mutable board/list structure into the results, then continuing to mutate it during further backtracking \u2014 always build a <strong>fresh, independent<\/strong> rendering (or an explicit copy) at each successful leaf.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The pruning sets (<code>cols<\/code>, <code>pos_diag<\/code>, <code>neg_diag<\/code>) don't need to be reset between the \"N-Queens II count\" version and this version \u2014 they're pure bookkeeping for validity; only the base-case action changes.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>N-Queens II<\/strong> (LC 52, the counting-only version), <strong>Sudoku Solver<\/strong> (LC 37, a grid CSP with three overlapping constraint groups per cell).<\/div>"}, {"level": "Hard", "title": "Sudoku Solver", "statement": "<p>Write a program to solve a Sudoku puzzle by filling in every empty cell.<\/p><p>A Sudoku solution must satisfy all of these rules:<\/p><div class=\"li\" style=\"margin-left:0px\">1. Each of the digits <code>1-9<\/code> must appear exactly once in each of the 9 rows.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Each of the digits <code>1-9<\/code> must appear exactly once in each of the 9 columns.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Each of the digits <code>1-9<\/code> must appear exactly once in each of the 9 <code>3x3<\/code> sub-boxes (the board is divided into nine non-overlapping 3x3 boxes).<\/div><p>The board is given as a <code>9x9<\/code> grid, where each cell contains a character <code>'1'<\/code>-<code>'9'<\/code> (a given clue) or <code>'.'<\/code> (an empty cell that must be filled in). You are guaranteed the given puzzle has exactly one solution. Modify the board in place to hold that solution.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input:<\/p><pre><span>board = [[\"5\",\"3\",\".\",\".\",\"7\",\".\",\".\",\".\",\".\"],<\/span><span>         [\"6\",\".\",\".\",\"1\",\"9\",\"5\",\".\",\".\",\".\"],<\/span><span>         [\".\",\"9\",\"8\",\".\",\".\",\".\",\".\",\"6\",\".\"],<\/span><span>         [\"8\",\".\",\".\",\".\",\"6\",\".\",\".\",\".\",\"3\"],<\/span><span>         [\"4\",\".\",\".\",\"8\",\".\",\"3\",\".\",\".\",\"1\"],<\/span><span>         [\"7\",\".\",\".\",\".\",\"2\",\".\",\".\",\".\",\"6\"],<\/span><span>         [\".\",\"6\",\".\",\".\",\".\",\".\",\"2\",\"8\",\".\"],<\/span><span>         [\".\",\".\",\".\",\"4\",\"1\",\"9\",\".\",\".\",\"5\"],<\/span><span>         [\".\",\".\",\".\",\".\",\"8\",\".\",\".\",\"7\",\"9\"]]<\/span><\/pre><p>Output:<\/p><pre><span>[[\"5\",\"3\",\"4\",\"6\",\"7\",\"8\",\"9\",\"1\",\"2\"],<\/span><span> [\"6\",\"7\",\"2\",\"1\",\"9\",\"5\",\"3\",\"4\",\"8\"],<\/span><span> [\"1\",\"9\",\"8\",\"3\",\"4\",\"2\",\"5\",\"6\",\"7\"],<\/span><span> [\"8\",\"5\",\"9\",\"7\",\"6\",\"1\",\"4\",\"2\",\"3\"],<\/span><span> [\"4\",\"2\",\"6\",\"8\",\"5\",\"3\",\"7\",\"9\",\"1\"],<\/span><span> [\"7\",\"1\",\"3\",\"9\",\"2\",\"4\",\"8\",\"5\",\"6\"],<\/span><span> [\"9\",\"6\",\"1\",\"5\",\"3\",\"7\",\"2\",\"8\",\"4\"],<\/span><span> [\"2\",\"8\",\"7\",\"4\",\"1\",\"9\",\"6\",\"3\",\"5\"],<\/span><span> [\"3\",\"4\",\"5\",\"2\",\"8\",\"6\",\"1\",\"7\",\"9\"]]<\/span><\/pre><p>Explanation: This is the unique completion of the given clues satisfying all row, column, and 3x3-box constraints simultaneously.<\/p><p><strong>Example 2<\/strong> (a minimal illustrative case, used again in the Dry Run below)<\/p><p>Input: the fully-solved grid from Example 1, but with only two cells blanked out: <code>board[0][2] = \".\"<\/code> and <code>board[1][2] = \".\"<\/code> (all 79 other cells keep their solved values).<\/p><p>Output: the same two cells filled back in as <code>\"4\"<\/code> and <code>\"2\"<\/code> respectively, reconstructing the exact solved grid from Example 1.<\/p><p>Explanation: With almost the entire board already filled in, the row/column/box constraints leave exactly one legal digit for each of the two blanks \u2014 a \"forced\" placement, useful for tracing the algorithm's mechanics without a large search tree.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>board.length == 9<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>board[i].length == 9<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>board[i][j]<\/code> is a digit <code>'1'<\/code>-<code>'9'<\/code> or <code>'.'<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 It is guaranteed that the input board has exactly one solution.<\/div>", "intuition": "<p>The brute-force approach would try every possible digit <code>1<\/code>-<code>9<\/code> in every empty cell, generating all <code>9^(number of blanks)<\/code> combinations, and only *afterward* check whether each fully-filled candidate board satisfies every row/column/box constraint. For a puzzle with even 40-50 blank cells (typical), that's an astronomically large number of candidate boards \u2014 completely infeasible.<\/p><p>The pruning insight, same spirit as N-Queens but with three overlapping constraint types instead of one: <strong>check row, column, and 3x3-box validity the instant you're about to place a digit \u2014 before recursing any further<\/strong> \u2014 rather than filling in the whole board and checking at the end. If digit <code>5<\/code> conflicts with an already-placed <code>5<\/code> in the same row, column, or box, there is no point exploring any of the (potentially huge number of) ways to fill in the *rest* of the board with that <code>5<\/code> sitting there \u2014 the entire subtree is guaranteed invalid, so pruning it immediately (rather than generating and rejecting it later) is what keeps the search tractable.<\/p><p>What pushes this into \"hard\" territory beyond a single-constraint problem like N-Queens: each cell is governed by <strong>three simultaneous constraint groups<\/strong> (its row, its column, *and* its 3x3 box), and figuring out which box a cell belongs to requires a small index computation (<code>(row // 3, col // 3)<\/code>) that's easy to get wrong. Additionally, because the puzzle is guaranteed to have a *unique* solution but the search still may need to backtrack through many wrong guesses on harder puzzles (this problem provides no guarantee that every cell is a \"forced single\" the way simple puzzles are), a full implementation must correctly <strong>undo<\/strong> a placement (reset the cell back to <code>'.'<\/code>) when a recursive call reports failure, so that the next candidate digit at that cell can be tried cleanly \u2014 the \"un-place\" step is just as essential as the \"place\" step.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Define <code>is_valid(board, row, col, digit)<\/code>: return <code>False<\/code> if <code>digit<\/code> already appears anywhere in <code>board[row]<\/code> (the row), in <code>board[i][col]<\/code> for any <code>i<\/code> (the column), or anywhere within the 3x3 box containing <code>(row, col)<\/code> \u2014 computed as rows <code>3*(row//3)<\/code> to <code>3*(row//3)+2<\/code> and columns <code>3*(col//3)<\/code> to <code>3*(col//3)+2<\/code>. Otherwise return <code>True<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Define <code>backtrack()<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 Scan the board in row-major order to find the first cell <code>(r, c)<\/code> with <code>board[r][c] == '.'<\/code>. If no such cell exists, the board is completely and validly filled \u2014 return <code>True<\/code> (success, propagates all the way back up the call stack).<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 For each candidate <code>digit<\/code> from <code>'1'<\/code> to <code>'9'<\/code>:<\/div><div class=\"li\" style=\"margin-left:30px\">a. <strong>Pruning check<\/strong>: if <code>not is_valid(board, r, c, digit)<\/code>, skip this digit (placing it would immediately violate a constraint).<\/div><div class=\"li\" style=\"margin-left:30px\">b. <strong>Place<\/strong>: set <code>board[r][c] = digit<\/code>.<\/div><div class=\"li\" style=\"margin-left:30px\">c. <strong>Recurse<\/strong>: call <code>backtrack()<\/code>. If it returns <code>True<\/code>, propagate <code>True<\/code> upward immediately (a full solution was found downstream; no need to try further digits at this cell).<\/div><div class=\"li\" style=\"margin-left:30px\">d. <strong>Un-place (backtrack)<\/strong>: if the recursive call returned <code>False<\/code>, reset <code>board[r][c] = '.'<\/code> and continue to the next candidate digit \u2014 this specific digit didn't lead to a solvable completion, so undo it before trying another.<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 If no digit from <code>1<\/code> to <code>9<\/code> leads to a successful completion, return <code>False<\/code> (this whole partial board, as filled so far, is a dead end \u2014 the caller who placed the *previous* cell needs to try a different digit there).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Call <code>backtrack()<\/code> once from the top level; because the problem guarantees a unique solution exists, it will return <code>True<\/code> and the board will hold the correct answer in place.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def solve_sudoku(board: List[List[str]]) -&gt; None:<\/span><span>    \"\"\"Modifies board in-place to hold the unique valid solution.\"\"\"<\/span><span><\/span><span>    def is_valid(row: int, col: int, digit: str) -&gt; bool:<\/span><span>        for i in range(9):<\/span><span>            if board[row][i] == digit or board[i][col] == digit:<\/span><span>                return False<\/span><span><\/span><span>        box_row, box_col = 3 * (row // 3), 3 * (col // 3)<\/span><span>        for r in range(box_row, box_row + 3):<\/span><span>            for c in range(box_col, box_col + 3):<\/span><span>                if board[r][c] == digit:<\/span><span>                    return False<\/span><span><\/span><span>        return True<\/span><span><\/span><span>    def backtrack() -&gt; bool:<\/span><span>        for r in range(9):<\/span><span>            for c in range(9):<\/span><span>                if board[r][c] == '.':<\/span><span>                    for digit in \"123456789\":<\/span><span>                        if is_valid(r, c, digit):<\/span><span>                            board[r][c] = digit<\/span><span>                            if backtrack():<\/span><span>                                return True<\/span><span>                            board[r][c] = '.'  # undo: this digit didn't work out<\/span><span>                    return False  # no digit worked for this cell -&gt; dead end<\/span><span>        return True  # no '.' cells left -&gt; board is completely and validly filled<\/span><span><\/span><span>    backtrack()<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    board = [<\/span><span>        [\"5\", \"3\", \".\", \".\", \"7\", \".\", \".\", \".\", \".\"],<\/span><span>        [\"6\", \".\", \".\", \"1\", \"9\", \"5\", \".\", \".\", \".\"],<\/span><span>        [\".\", \"9\", \"8\", \".\", \".\", \".\", \".\", \"6\", \".\"],<\/span><span>        [\"8\", \".\", \".\", \".\", \"6\", \".\", \".\", \".\", \"3\"],<\/span><span>        [\"4\", \".\", \".\", \"8\", \".\", \"3\", \".\", \".\", \"1\"],<\/span><span>        [\"7\", \".\", \".\", \".\", \"2\", \".\", \".\", \".\", \"6\"],<\/span><span>        [\".\", \"6\", \".\", \".\", \".\", \".\", \"2\", \"8\", \".\"],<\/span><span>        [\".\", \".\", \".\", \"4\", \"1\", \"9\", \".\", \".\", \"5\"],<\/span><span>        [\".\", \".\", \".\", \".\", \"8\", \".\", \".\", \"7\", \"9\"],<\/span><span>    ]<\/span><span>    solve_sudoku(board)<\/span><span>    for row in board:<\/span><span>        print(row)<\/span><span>    # Expected:<\/span><span>    # ['5','3','4','6','7','8','9','1','2']<\/span><span>    # ['6','7','2','1','9','5','3','4','8']<\/span><span>    # ['1','9','8','3','4','2','5','6','7']<\/span><span>    # ['8','5','9','7','6','1','4','2','3']<\/span><span>    # ['4','2','6','8','5','3','7','9','1']<\/span><span>    # ['7','1','3','9','2','4','8','5','6']<\/span><span>    # ['9','6','1','5','3','7','2','8','4']<\/span><span>    # ['2','8','7','4','1','9','6','3','5']<\/span><span>    # ['3','4','5','2','8','6','1','7','9']<\/span><span><\/span><span>    small_board = [<\/span><span>        [\"5\", \"3\", \".\", \"6\", \"7\", \"8\", \"9\", \"1\", \"2\"],<\/span><span>        [\"6\", \"7\", \".\", \"1\", \"9\", \"5\", \"3\", \"4\", \"8\"],<\/span><span>        [\"1\", \"9\", \"8\", \"3\", \"4\", \"2\", \"5\", \"6\", \"7\"],<\/span><span>        [\"8\", \"5\", \"9\", \"7\", \"6\", \"1\", \"4\", \"2\", \"3\"],<\/span><span>        [\"4\", \"2\", \"6\", \"8\", \"5\", \"3\", \"7\", \"9\", \"1\"],<\/span><span>        [\"7\", \"1\", \"3\", \"9\", \"2\", \"4\", \"8\", \"5\", \"6\"],<\/span><span>        [\"9\", \"6\", \"1\", \"5\", \"3\", \"7\", \"2\", \"8\", \"4\"],<\/span><span>        [\"2\", \"8\", \"7\", \"4\", \"1\", \"9\", \"6\", \"3\", \"5\"],<\/span><span>        [\"3\", \"4\", \"5\", \"2\", \"8\", \"6\", \"1\", \"7\", \"9\"],<\/span><span>    ]<\/span><span>    solve_sudoku(small_board)<\/span><span>    print(small_board[0][2], small_board[1][2])  # Expected: 4 2<\/span><\/pre>", "dry": "<p>Using <strong>Example 2<\/strong>'s minimal board (the fully-solved grid with only <code>(0,2)<\/code> and <code>(1,2)<\/code> blanked) to keep the trace short while still exercising the real mechanism (candidate generation, constraint pruning, placement, recursion, completion).<\/p><p>Board at the start (<code>.<\/code> = blank):<\/p><pre><span>row0: 5 3 . 6 7 8 9 1 2<\/span><span>row1: 6 7 . 1 9 5 3 4 8<\/span><span>row2: 1 9 8 3 4 2 5 6 7<\/span><span>... (rows 2-8 fully filled, unchanged throughout)<\/span><\/pre><p><strong><code>backtrack()<\/code> call 1<\/strong> \u2014 scan finds the first blank at <code>(0, 2)<\/code>. Try each digit:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>digit='1'<\/code>: row0 already contains <code>'1'<\/code> (at column 7) \u2192 <code>is_valid<\/code> returns <code>False<\/code> \u2192 <strong>pruned<\/strong>, skip.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>digit='2'<\/code>: row0 already contains <code>'2'<\/code> (at column 8) \u2192 <strong>pruned<\/strong>, skip.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>digit='3'<\/code>: row0 already contains <code>'3'<\/code> (at column 1) \u2192 <strong>pruned<\/strong>, skip.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>digit='4'<\/code>: row0 has no <code>'4'<\/code>; column 2 (values <code>8,9,6,3,1,7,5<\/code> from rows 2-8) has no <code>'4'<\/code>; box0 (rows0-2, cols0-2: <code>5,3,.,6,7,.,1,9,8<\/code>) has no <code>'4'<\/code> \u2192 <strong>valid!<\/strong> Place <code>board[0][2] = '4'<\/code>. Recurse.<\/div><p><strong><code>backtrack()<\/code> call 2<\/strong> \u2014 scan finds the next blank at <code>(1, 2)<\/code> (since <code>(0,2)<\/code> is now filled). Try each digit:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>digit='1'<\/code>: row1 already contains <code>'1'<\/code> (at column 3) \u2192 <strong>pruned<\/strong>, skip.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>digit='2'<\/code>: row1 has no <code>'2'<\/code>; column 2 (now <code>4<\/code> at row0, plus <code>8,9,6,3,1,7,5<\/code> at rows 2-8) has no <code>'2'<\/code>; box0 (now <code>5,3,4,6,7,.,1,9,8<\/code>) has no <code>'2'<\/code> \u2192 <strong>valid!<\/strong> Place <code>board[1][2] = '2'<\/code>. Recurse.<\/div><p><strong><code>backtrack()<\/code> call 3<\/strong> \u2014 scan the board for any remaining <code>'.'<\/code> cell: none found (both blanks are now filled) \u2192 <strong>base case reached<\/strong>, return <code>True<\/code>.<\/p><p>This <code>True<\/code> propagates back to call 2 (which had just placed <code>'2'<\/code> and immediately returns <code>True<\/code> without trying digits <code>3<\/code>-<code>9<\/code>), then back to call 1 (which had just placed <code>'4'<\/code> and also immediately returns <code>True<\/code>), and finally to the top-level caller.<\/p><p>Final board:<\/p><pre><span>row0: 5 3 4 6 7 8 9 1 2<\/span><span>row1: 6 7 2 1 9 5 3 4 8<\/span><span>row2: 1 9 8 3 4 2 5 6 7<\/span><span>... (rest unchanged)<\/span><\/pre><p>\u2705 matches Example 2's expected output \u2014 and note that in this small case, no candidate ever needed an actual undo-and-retry, because both blanks happened to have only one valid digit (a \"forced single\"); on a harder puzzle with more ambiguity, step (d) of the Approach \u2014 resetting a cell back to <code>'.'<\/code> after a failed recursive call \u2014 is what drives the search back up to try the next candidate at an earlier cell.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: exponential in the worst case (<code>O(9^k)<\/code> where <code>k<\/code> is the number of blank cells, bounding the unpruned search tree), but in practice pruning via <code>is_valid<\/code> checks before recursing eliminates the overwhelming majority of the search space, making this run in well under a second for standard 9x9 puzzles.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(1)<\/code> extra space beyond the input board itself for <code>is_valid<\/code>'s fixed 9+9+9 scans, plus <code>O(k)<\/code> recursion stack depth in the worst case (one frame per blank cell along the deepest path of guesses).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Whenever a cell (or choice point) is governed by <strong>multiple overlapping constraint groups<\/strong> (here: row, column, and box), write one <code>is_valid<\/code> check that verifies all groups together before placing anything \u2014 this is the natural generalization of N-Queens' single \"column + two diagonals\" check.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: getting the box-index arithmetic wrong \u2014 <code>3 * (row // 3)<\/code> and <code>3 * (col // 3)<\/code> compute the box's top-left corner; forgetting the outer multiplication by 3 (e.g., writing just <code>row // 3<\/code>) silently checks the wrong 3x3 region.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The \"place, recurse, undo-if-failed\" triad is the complete backtracking skeleton \u2014 omitting the undo step (<code>board[r][c] = '.'<\/code>) after a failed recursive call is the single most common bug, since it leaves stale digits in the board that corrupt every subsequent candidate's constraint checks.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>N-Queens<\/strong> (single-constraint-group backtracking, a good warm-up before tackling Sudoku's three groups), <strong>Word Squares<\/strong> (LC 425, backtracking with a trie-based prefix-pruning check instead of a fixed 9x9 grid), <strong>Expression Add Operators<\/strong> (LC 282, backtracking over operator choices with a numeric-feasibility prune).<\/div>"}], "36_backtracking_pruning-done", MORE);
+</script>
+</body>
+</html>

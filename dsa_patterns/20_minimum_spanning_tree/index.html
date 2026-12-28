@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Minimum Spanning Tree — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Minimum Spanning Tree</h1>
+<p>Pattern 20 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Minimum Spanning Tree',
+story:'Lay cable so every village is connected, using the least cable. A second route between two connected villages is wasted money.',
+idea:'<strong>Kruskal:</strong> sort edges by cost, take each one unless it joins two nodes already connected (union find). Stop after V−1 edges.',
+clues:['connect all points','minimum total cost','network design'],
+demo:'Connect all five towns as cheaply as possible.',
+code:`def kruskal(n, edges):
+    edges.sort(key=lambda e: e[2])         #@sort
+    total = used = 0
+    for a, b, w in edges:
+        if find(a) != find(b):
+            union(a, b)                    #@take
+            total += w; used += 1
+        else:
+            pass                           # cycle  #@skip
+    return total if used == n - 1 else -1  #@end`,
+trace(s){const nodes={A:[50,40],B:[210,30],C:[370,50],D:[110,170],E:[300,165]},edges=[['A','B',4],['A','D',2],['B','D',3],['B','C',6],['B','E',5],['C','E',1],['D','E',7]];const E=[...edges].sort((a,b)=>a[2]-b[2]),p={},eh=[];const find=x=>p[x]?find(p[x]):x;let total=0;
+const v=cur=>[N(nodes,edges,{eh,cur})];
+s('sort','Order: '+E.map(e=>e[0]+e[1]+'='+e[2]).join(', '),v(),{total});
+for(const [a,b,w] of E){if(eh.length===4)break;const ra=find(a),rb=find(b);if(ra!==rb){p[ra]=rb;eh.push(a+'-'+b);total+=w;s('take',`Take ${a}-${b} (cost ${w}).`,v([a,b]),{total},[`Edge ${a}-${b}: take it?`,['Take','Skip'],0]);}else s('skip',`${a} and ${b} are already connected. Skip.`,v([a,b]),{total},[`Edge ${a}-${b}: take it?`,['Take','Skip'],1]);}
+s('end',`4 edges connect 5 towns. Total cost ${total}.`,v(),{total});},
+cost:'O(E log E).',
+traps:['An MST has exactly V−1 edges.','If fewer are taken, the graph is disconnected.','Dense graphs (all point pairs): Prim is often better.'],
+quiz:[['Cheapest way to wire all buildings.',true,'MST.'],['Cheapest route from A to B.',false,'Shortest path.'],['Supply water with wells or pipes.',true,'Add a virtual source node.'],['Course ordering.',false,'Topological sort.']],
+recall:[['Kruskal vs Prim?','Kruskal sorts all edges; Prim grows one tree with a heap.'],['How to detect a cycle?','Both ends have the same union-find root.']]};
+const MORE = {brute:['Try every spanning tree (n/100 points)',n=>Math.max(1,(n/100)**(n/100-2)),'Sort edges and union',n=>(n/100)**2*Math.log2(n/10+2)],
+drive:{intro:'Edges arrive from cheapest to most expensive. Take or skip?',hint:'Skip only if both ends are already connected.',
+init:()=>({e:[['A','B',1],['C','D',2],['B','C',3],['A','C',4],['D','E',5],['A','E',6]],i:0,g:[['A'],['B'],['C'],['D'],['E']],cost:0}),view:t=>[S('connected groups',t.g.map(x=>x.join(''))),S('total cost',[t.cost])],ask:t=>`Edge ${t.e[t.i][0]}-${t.e[t.i][1]} costs ${t.e[t.i][2]}.`,actions:()=>['Take','Skip'],
+right:t=>{const [a,b]=t.e[t.i];return t.g.find(x=>x.includes(a)).includes(b)?1:0;},go:t=>{const [a,b,w]=t.e[t.i++],x=t.g.find(y=>y.includes(a));if(x.includes(b))return 'Would make a cycle.';const z=t.g.find(y=>y.includes(b));x.push(...z);t.g.splice(t.g.indexOf(z),1);t.cost+=w;return 'Added.';},done:t=>t.g.length===1||t.i>=t.e.length?'Connected with total cost '+t.cost+'.':''},
+walks:[
+{title:"Walkthrough: Prim on points (easy)",intro:'Grow one tree. Always attach the outside point that is cheapest to reach (Manhattan distance).',inputs:{},
+code:`def min_cost(points):
+    best = [inf]*n; best[0] = 0; used = set(); total = 0   #@start
+    while len(used) < n:
+        u = min((i for i in range(n) if i not in used), key=best.__getitem__)
+        used.add(u); total += best[u]      #@take
+        for v in range(n):
+            if v not in used:
+                best[v] = min(best[v], dist(u, v))   #@update
+    return total                           #@end`,
+trace(s){const P=[[0,0],[2,2],[3,10],[5,2],[7,0]],nodes=Object.fromEntries(P.map((p,i)=>[i,[30+p[0]*52,200-p[1]*17]])),d=(a,b)=>Math.abs(P[a][0]-P[b][0])+Math.abs(P[a][1]-P[b][1]),best=[0,99,99,99,99],from=[],used=[],edges=[];let total=0;const v=c=>[N(nodes,edges,{cur:c!=null?[String(c)]:[],done:used.map(String),sub:Object.fromEntries(best.map((b,i)=>[i,used.includes(i)?'':b===99?'∞':b]))})];
+s('start','Numbers under a point = cheapest way to attach it.',v());while(used.length<5){const rest=[0,1,2,3,4].filter(i=>!used.includes(i)),u=rest.reduce((a,b)=>best[b]<best[a]?b:a),o=rest.find(i=>best[i]!==best[u]);used.push(u);total+=best[u];if(from[u]!=null)edges.push([String(from[u]),String(u)]);s('take',`Attach point ${u} for ${best[u]}.`,v(u),{total},o!==undefined?['Which point joins next?',[`${u}`,`${o}`],0]:null);for(const x of rest)if(x!==u&&d(u,x)<best[x]){best[x]=d(u,x);from[x]=u;}s('update',`Update prices using point ${u}.`,v(u),{total});}s('end',`Total: ${total}.`,v(),{total});}},
+{title:'Walkthrough: wells and pipes (medium)',intro:'Trick: a well is a pipe from an imaginary node <strong>W</strong>. Then it is an ordinary MST.',inputs:{},
+code:`def min_water(n, wells, pipes):
+    edges = pipes + [(0, i, c) for i, c in enumerate(wells, 1)]   #@build
+    edges.sort(key=lambda e: e[2])
+    total = 0
+    for a, b, w in edges:
+        if find(a) != find(b):
+            union(a, b); total += w        #@take
+    return total                           #@end`,
+trace(s){const nodes={W:[210,30],1:[60,160],2:[210,160],3:[360,160]},E=[['1','2',1],['2','3',1],['W','1',1],['W','2',2],['W','3',2]],p={},eh=[];let total=0;const find=x=>p[x]?find(p[x]):x;const v=c=>[N(nodes,E,{eh,cur:c})];
+s('build','Well costs [1,2,2] became edges from W. Pipes cost 1 and 1.',v(),{total});for(const [a,b,w] of E){const ra=find(a),rb=find(b),t=ra!==rb;if(t){p[ra]=rb;eh.push(a+'-'+b);total+=w;}s('take',t?`Take ${a}-${b} (${w}).`:`${a} and ${b} already have water. Skip.`,v([a,b]),{total},[`Edge ${a}-${b} costs ${w}. Take it?`,['Take','Skip'],t?0:1]);}s('end',`One well plus two pipes: ${total}.`,v(),{total});}}]};
+mount(LESSON, [{"level": "Easy", "title": "Min Cost to Connect All Points", "statement": "<p>You are given an array <code>points<\/code> representing integer coordinates of some points on a 2D plane, where <code>points[i] = [xi, yi]<\/code>.<\/p><p>The cost of connecting two points <code>[xi, yi]<\/code> and <code>[xj, yj]<\/code> is the <strong>Manhattan distance<\/strong> between them: <code>|xi - xj| + |yi - yj|<\/code>.<\/p><p>Return the minimum cost to make all points connected. All points are connected if there is exactly one simple path between any two points (i.e., the connections form a spanning tree \u2014 every point reachable from every other, using the minimum total edge weight).<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: points = [[0,0],[2,2],[3,10],[5,2],[7,0]]<\/span><span>Output: 20<\/span><\/pre><p>Explanation: Labeling the points P0=(0,0), P1=(2,2), P2=(3,10), P3=(5,2), P4=(7,0), the minimum spanning tree uses edges P1-P3 (cost 3), P0-P1 (cost 4), P3-P4 (cost 4), and P1-P2 (cost 9), for a total of 3+4+4+9=20. No other combination of 4 edges connecting all 5 points costs less.<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: points = [[3,12],[-2,5],[-4,1]]<\/span><span>Output: 18<\/span><\/pre><p>Explanation: Manhattan distances: (3,12)-(-2,5) = |3-(-2)|+|12-5| = 5+7 = 12. (3,12)-(-4,1) = 7+11 = 18. (-2,5)-(-4,1) = 2+4 = 6. The cheapest way to connect all 3 points is edges (3,12)-(-2,5) [cost 12] and (-2,5)-(-4,1) [cost 6], totaling 18.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= points.length &lt;= 1000<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^6 &lt;= xi, yi &lt;= 10^6<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 All pairs <code>(xi, yi)<\/code> are distinct.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: With <code>n<\/code> points there are <code>n*(n-1)/2<\/code> possible edges (every pair, since it's a complete graph under Manhattan distance). Trying every possible subset of <code>n-1<\/code> edges to find a spanning tree of minimum total weight is combinatorially infeasible \u2014 the number of spanning trees of a complete graph grows extremely fast (n^(n-2) by Cayley's formula).<\/p><p><strong>What's inefficient<\/strong>: We don't need to consider arbitrary subsets \u2014 a classical greedy result (the \"cut property\" of MSTs) guarantees that always picking the globally cheapest edge that doesn't create a cycle (Kruskal's) or always growing a single tree by its cheapest available outgoing edge (Prim's) produces a *minimum* spanning tree, without ever needing to backtrack or reconsider a choice.<\/p><p><strong>The insight<\/strong>: Since every pair of points is connected by an edge (it's a dense/complete graph, as any two points can be directly linked), Prim's algorithm is a great fit: start from any point, and repeatedly grow a \"visited\" set by adding the cheapest edge connecting a visited point to an unvisited one, using a min-heap to always pick the next cheapest available edge. This is O(n^2 log n) (or O(n^2) with an array-based Prim's, avoiding the heap's log factor since the graph is complete), far better than considering exponentially many spanning trees. (Kruskal's would require generating and sorting all O(n^2) edges first, which is also viable but slightly more memory-heavy for a complete graph; Prim's naturally avoids materializing all edges upfront.)<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Let <code>n = len(points)<\/code>. If <code>n &lt;= 1<\/code>, the cost is 0 (nothing to connect).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize <code>in_mst = [False] * n<\/code>, <code>min_edge = [infinity] * n<\/code> (the cheapest known edge cost from the growing tree to each not-yet-included point), and set <code>min_edge[0] = 0<\/code> (start the tree at point 0).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Initialize <code>total_cost = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Repeat <code>n<\/code> times:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Find the unvisited point <code>u<\/code> with the smallest <code>min_edge[u]<\/code> (linear scan over all points, since the graph is complete and we're using array-based Prim's).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Mark <code>in_mst[u] = True<\/code>, add <code>min_edge[u]<\/code> to <code>total_cost<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. For every other unvisited point <code>v<\/code>, compute the Manhattan distance <code>d(u, v)<\/code>; if <code>d(u, v) &lt; min_edge[v]<\/code>, update <code>min_edge[v] = d(u, v)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Return <code>total_cost<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def min_cost_connect_points(points: List[List[int]]) -&gt; int:<\/span><span>    n = len(points)<\/span><span>    if n &lt;= 1:<\/span><span>        return 0<\/span><span><\/span><span>    def manhattan(i: int, j: int) -&gt; int:<\/span><span>        return abs(points[i][0] - points[j][0]) + abs(points[i][1] - points[j][1])<\/span><span><\/span><span>    in_mst = [False] * n<\/span><span>    min_edge = [float('inf')] * n<\/span><span>    min_edge[0] = 0<\/span><span>    total_cost = 0<\/span><span><\/span><span>    for _ in range(n):<\/span><span>        u = -1<\/span><span>        best = float('inf')<\/span><span>        for i in range(n):<\/span><span>            if not in_mst[i] and min_edge[i] &lt; best:<\/span><span>                best = min_edge[i]<\/span><span>                u = i<\/span><span><\/span><span>        in_mst[u] = True<\/span><span>        total_cost += best<\/span><span><\/span><span>        for v in range(n):<\/span><span>            if not in_mst[v]:<\/span><span>                d = manhattan(u, v)<\/span><span>                if d &lt; min_edge[v]:<\/span><span>                    min_edge[v] = d<\/span><span><\/span><span>    return total_cost<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(min_cost_connect_points([[0, 0], [2, 2], [3, 10], [5, 2], [7, 0]]))  # Expected: 20<\/span><span>    print(min_cost_connect_points([[3, 12], [-2, 5], [-4, 1]]))               # Expected: 18<\/span><\/pre>", "dry": "<p>Example 2: <code>points = [[3,12],[-2,5],[-4,1]]<\/code>, label them P0=(3,12), P1=(-2,5), P2=(-4,1).<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Distances: d(P0,P1)=12, d(P0,P2)=18, d(P1,P2)=6.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Init: <code>in_mst=[F,F,F]<\/code>, <code>min_edge=[0, inf, inf]<\/code>, <code>total_cost=0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Iteration 1: smallest <code>min_edge<\/code> among unvisited is <code>min_edge[0]=0<\/code> \u2192 pick <code>u=0<\/code>. Mark <code>in_mst[0]=True<\/code>. <code>total_cost += 0 \u2192 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Update neighbors: P1 unvisited, d(0,1)=12 &lt; min_edge[1]=inf \u2192 <code>min_edge[1]=12<\/code>. P2 unvisited, d(0,2)=18 &lt; min_edge[2]=inf \u2192 <code>min_edge[2]=18<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 State: <code>min_edge=[0,12,18]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Iteration 2: smallest <code>min_edge<\/code> among unvisited {1,2} is <code>min_edge[1]=12<\/code> \u2192 pick <code>u=1<\/code>. Mark <code>in_mst[1]=True<\/code>. <code>total_cost += 12 \u2192 12<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Update neighbors: P2 unvisited, d(1,2)=6 &lt; min_edge[2]=18 \u2192 <code>min_edge[2]=6<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 State: <code>min_edge=[0,12,6]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Iteration 3: smallest <code>min_edge<\/code> among unvisited {2} is <code>min_edge[2]=6<\/code> \u2192 pick <code>u=2<\/code>. Mark <code>in_mst[2]=True<\/code>. <code>total_cost += 6 \u2192 18<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 No more unvisited points to update.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 All 3 points visited. Return <code>total_cost = 18<\/code>. Matches expected output.<\/div>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n^2) \u2014 array-based Prim's does n iterations, each scanning all n points twice (once to find the minimum, once to update neighbors), giving O(n^2), which is optimal here since the graph is complete (O(n^2) edges exist implicitly).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the <code>in_mst<\/code> and <code>min_edge<\/code> arrays.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 For <strong>dense/complete graphs<\/strong> (like this one, where every pair of points has an implicit edge), array-based Prim's O(n^2) beats heap-based Prim's or Kruskal's O(E log E) = O(n^2 log n), because materializing and sorting all O(n^2) edges is wasteful when you can grow the tree greedily with simple array scans.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Recognize the \"connect all points/cities with minimum total cost\" phrasing as the MST signal \u2014 the cost function (Manhattan distance here) doesn't matter to the algorithm; it's just edge weight.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: trying to use Kruskal's naively by generating all n*(n-1)/2 edges as explicit tuples for large n \u2014 this can be memory-heavy (though still technically works for n &lt;= 1000 in this problem); Prim's avoids ever materializing the full edge list.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: Optimize Water Distribution in a Village (adds a \"virtual source\" trick), Connecting Cities With Minimum Cost, Find Critical and Pseudo-Critical Edges in Minimum Spanning Tree.<\/div>"}, {"level": "Medium", "title": "Optimize Water Distribution in a Village", "statement": "<p>There are <code>n<\/code> houses in a village, labeled from <code>1<\/code> to <code>n<\/code>. For each house <code>i<\/code>, you may choose to build a well directly in that house, at a cost of <code>wells[i-1]<\/code> (0-indexed array of size <code>n<\/code>, so <code>wells[i-1]<\/code> is the cost of building a well at house <code>i<\/code>).<\/p><p>Alternatively, some houses can be connected by pipes to share water from a well built elsewhere. The cost of connecting house <code>a<\/code> and house <code>b<\/code> with a pipe is given by <code>pipes[j] = [house1, house2, cost]<\/code>.<\/p><p>Return the <strong>minimum total cost<\/strong> to supply water to all houses \u2014 every house must either have its own well, or be connected (directly or transitively through other houses) via pipes to some house that has a well.<\/p><p>The twist here versus a plain MST problem (like connecting all points) is that \"building a well\" is itself a cost that competes with \"laying a pipe\" \u2014 this is modeled by introducing a <strong>virtual node 0<\/strong> representing \"the water source\", where connecting house <code>i<\/code> to node 0 with cost <code>wells[i-1]<\/code> represents \"house i gets its own well\". The problem then reduces exactly to: find the MST of the graph on nodes <code>{0, 1, ..., n}<\/code>, using both the well-edges (node 0 to each house) and the given pipe-edges.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: n = 3, wells = [1, 2, 2], pipes = [[1,2,1],[2,3,1]]<\/span><span>Output: 3<\/span><\/pre><p>Explanation: Build a well at house 1 (cost 1). Connect house 1 to house 2 via a pipe (cost 1). Connect house 2 to house 3 via a pipe (cost 1). Total cost = 1+1+1 = 3. This is cheaper than building wells at all three houses (1+2+2=5) or other combinations.<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: n = 2, wells = [1, 1], pipes = [[1,2,100]]<\/span><span>Output: 2<\/span><\/pre><p>Explanation: The pipe between house 1 and house 2 costs 100, far more expensive than just building a well at each house (1+1=2). So the optimal solution is two independent wells, costing 2 total, and the pipe is never used.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= n &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>wells.length == n<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= wells[i] &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= pipes.length &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>pipes[j].length == 3<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= house1j, house2j &lt;= n<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= costj &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>house1j != house2j<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: Try every possible subset of \"which houses get their own well\" (2^n possibilities), and for each subset, compute the minimum cost to connect the remaining houses via pipes to at least one well (itself another MST-like sub-problem). This is exponential and completely infeasible for <code>n<\/code> up to 10^4.<\/p><p><strong>What's inefficient<\/strong>: We're treating \"build a well\" as a fundamentally different kind of decision from \"lay a pipe\", when actually both are just ways of connecting a house to a shared water source at some cost \u2014 the only difference is that a well connects a house directly to an abstract, cost-free \"infinite water\" resource, while a pipe connects two houses to each other.<\/p><p><strong>The insight<\/strong>: Introduce a virtual node <code>0<\/code> representing an infinite, always-available water source. Add an edge from node <code>0<\/code> to every house <code>i<\/code> with weight <code>wells[i-1]<\/code> (this \"edge\" represents building a well at house <code>i<\/code>, competing directly with pipe edges on equal footing). Add the given pipe edges <code>(house1, house2, cost)<\/code> as-is. Now the entire problem becomes: <strong>find a minimum spanning tree over all <code>n+1<\/code> nodes<\/strong> (the virtual source plus all houses). Any spanning tree of this augmented graph, restricted to real houses, guarantees every house is connected \u2014 either directly to the source (meaning it gets its own well) or transitively through pipes to some house that connects to the source. Kruskal's algorithm (sort all edges \u2014 both well-edges and pipe-edges \u2014 by cost, then greedily add any edge that doesn't create a cycle, using Union-Find) solves this in O(E log E) where E = n (well edges) + len(pipes) (pipe edges), a massive improvement over exponential subset enumeration.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Create a unified edge list: for each house <code>i<\/code> (1-indexed from 1 to n), add edge <code>(0, i, wells[i-1])<\/code> (virtual source to house i, weight = well cost). For each pipe <code>[house1, house2, cost]<\/code>, add edge <code>(house1, house2, cost)<\/code> as-is.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Sort all edges by weight in ascending order.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Initialize Union-Find over nodes <code>0<\/code> to <code>n<\/code> (n+1 total nodes, including the virtual source).<\/div><div class=\"li\" style=\"margin-left:0px\">4. Initialize <code>total_cost = 0<\/code> and <code>edges_used = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. For each edge <code>(u, v, cost)<\/code> in sorted order:<\/div><div class=\"li\" style=\"margin-left:18px\">a. If <code>find(u) != find(v)<\/code> (adding this edge would not create a cycle): <code>union(u, v)<\/code>, add <code>cost<\/code> to <code>total_cost<\/code>, increment <code>edges_used<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>edges_used == n<\/code> (we've connected all n+1 nodes with n edges, forming a spanning tree), stop early.<\/div><div class=\"li\" style=\"margin-left:0px\">6. Return <code>total_cost<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>class UnionFind:<\/span><span>    def __init__(self, n: int):<\/span><span>        self.parent = list(range(n))<\/span><span>        self.rank = [0] * n<\/span><span><\/span><span>    def find(self, x: int) -&gt; int:<\/span><span>        while self.parent[x] != x:<\/span><span>            self.parent[x] = self.parent[self.parent[x]]<\/span><span>            x = self.parent[x]<\/span><span>        return x<\/span><span><\/span><span>    def union(self, x: int, y: int) -&gt; bool:<\/span><span>        rx, ry = self.find(x), self.find(y)<\/span><span>        if rx == ry:<\/span><span>            return False<\/span><span>        if self.rank[rx] &lt; self.rank[ry]:<\/span><span>            rx, ry = ry, rx<\/span><span>        self.parent[ry] = rx<\/span><span>        if self.rank[rx] == self.rank[ry]:<\/span><span>            self.rank[rx] += 1<\/span><span>        return True<\/span><span><\/span><span><\/span><span>def min_cost_to_supply_water(n: int, wells: List[int], pipes: List[List[int]]) -&gt; int:<\/span><span>    edges = []<\/span><span>    for i in range(1, n + 1):<\/span><span>        edges.append((wells[i - 1], 0, i))<\/span><span>    for house1, house2, cost in pipes:<\/span><span>        edges.append((cost, house1, house2))<\/span><span><\/span><span>    edges.sort()  # sort by cost ascending<\/span><span><\/span><span>    uf = UnionFind(n + 1)  # nodes 0..n<\/span><span>    total_cost = 0<\/span><span>    edges_used = 0<\/span><span><\/span><span>    for cost, u, v in edges:<\/span><span>        if uf.union(u, v):<\/span><span>            total_cost += cost<\/span><span>            edges_used += 1<\/span><span>            if edges_used == n:<\/span><span>                break<\/span><span><\/span><span>    return total_cost<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(min_cost_to_supply_water(3, [1, 2, 2], [[1, 2, 1], [2, 3, 1]]))  # Expected: 3<\/span><span>    print(min_cost_to_supply_water(2, [1, 1], [[1, 2, 100]]))              # Expected: 2<\/span><\/pre>", "dry": "<p>Example 1: <code>n = 3<\/code>, <code>wells = [1, 2, 2]<\/code>, <code>pipes = [[1,2,1],[2,3,1]]<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Build edges: well-edges <code>(0,1,1)<\/code>, <code>(0,2,2)<\/code>, <code>(0,3,2)<\/code>; pipe-edges <code>(1,2,1)<\/code>, <code>(2,3,1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 All edges: <code>[(0,1,1), (0,2,2), (0,3,2), (1,2,1), (2,3,1)]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Sort by cost: <code>[(0,1,1), (1,2,1), (2,3,1), (0,2,2), (0,3,2)]<\/code> (ties among cost-1 edges broken arbitrarily; ties among cost-2 edges likewise).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Init: <code>parent = [0,1,2,3]<\/code> (nodes 0,1,2,3). <code>total_cost=0<\/code>, <code>edges_used=0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Edge <code>(0,1,1)<\/code>: <code>find(0)=0<\/code>, <code>find(1)=1<\/code>. Different \u2192 union: <code>parent[0]=1<\/code> (say). <code>total_cost=1<\/code>, <code>edges_used=1<\/code>. <code>parent=[1,1,2,3]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Edge <code>(1,2,1)<\/code>: <code>find(1)=1<\/code>, <code>find(2)=2<\/code>. Different \u2192 union: <code>parent[1]=2<\/code> (say). <code>total_cost=2<\/code>, <code>edges_used=2<\/code>. <code>parent=[1,2,2,3]<\/code>. (Note: <code>find(0)<\/code> now resolves 0\u21921\u21922, root 2, with path compression along the way.)<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Edge <code>(2,3,1)<\/code>: <code>find(2)=2<\/code>, <code>find(3)=3<\/code>. Different \u2192 union: <code>parent[2]=3<\/code> (say). <code>total_cost=3<\/code>, <code>edges_used=3<\/code>. <code>parent=[1,2,3,3]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>edges_used == n == 3<\/code> \u2192 stop early (all 4 nodes {0,1,2,3} are now connected with exactly 3 edges \u2014 a valid spanning tree).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Return <code>total_cost = 3<\/code>. Matches expected output.<\/div>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(E log E) where E = n + len(pipes) \u2014 dominated by sorting all edges; the Union-Find operations afterward are near O(1) amortized each.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(E) for the edge list, plus O(n) for the Union-Find arrays.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The \"virtual node\" trick \u2014 modeling an abstract resource (here, \"having your own well\") as edges to a shared dummy node \u2014 is a powerful and reusable technique for turning \"connect to a shared resource OR connect to each other\" problems into a single, clean MST problem.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Kruskal's algorithm (sort edges, greedily union if no cycle) is usually easier to adapt to these \"extra edge types\" tricks than Prim's, since it just needs a flat, unified edge list regardless of what each edge conceptually represents.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting to include node 0 in the Union-Find node count (<code>n + 1<\/code> nodes total, not <code>n<\/code>), or forgetting to stop as soon as <code>n<\/code> edges have been used (though continuing wouldn't produce a wrong answer since remaining edges would all be skipped as cycle-forming \u2014 it's just a minor efficiency optimization).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: Min Cost to Connect All Points (plain MST, no virtual node), Connecting Cities With Minimum Cost, Find Critical and Pseudo-Critical Edges in Minimum Spanning Tree.<\/div>"}, {"level": "Hard", "title": "Find Critical and Pseudo-Critical Edges in Minimum Spanning Tree", "statement": "<p>Given a weighted undirected connected graph with <code>n<\/code> vertices numbered from <code>0<\/code> to <code>n - 1<\/code>, and an array <code>edges<\/code> where <code>edges[i] = [ai, bi, weighti]<\/code> represents a bidirectional and weighted edge between nodes <code>ai<\/code> and <code>bi<\/code>. A minimum spanning tree (MST) is a subset of the graph's edges that connects all vertices without cycles and with the minimum possible total edge weight.<\/p><p>Find all the <strong>critical<\/strong> and <strong>pseudo-critical<\/strong> edges in the given graph's minimum spanning tree, using the following definitions:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 A <strong>critical<\/strong> edge is one whose removal from the graph would cause the MST weight to increase (or make the graph disconnected). In other words, this edge *must* be part of every possible MST.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 A <strong>pseudo-critical<\/strong> edge is one that can appear in *some* MST of the graph, but is not critical (i.e., there exists at least one MST that does not use this edge, but also at least one MST that does use it, without increasing the total weight).<\/div><p>Return a list of size 2, where the first list contains the indices of all critical edges, and the second list contains the indices of all pseudo-critical edges \u2014 both with respect to the original <code>edges<\/code> array's indexing, and each sub-list sorted in any order.<\/p><p>This combines the MST pattern with a \"what-if\" analysis over the graph structure: rather than computing a single MST, you must determine each edge's *necessity* by testing how the MST weight changes when that edge is forcibly excluded or forcibly included \u2014 a use of MST computation as a subroutine called many times, one of the trickier applications of the pattern.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: n = 5, edges = [[0,1,1],[1,2,1],[2,3,2],[0,3,2],[0,4,3],[3,4,3],[1,4,6]]<\/span><span>Output: [[0,1],[2,3,4,5]]<\/span><\/pre><p>Explanation: The base MST weight is 7 (using edges 0,1,2,4, i.e. weights 1+1+2+3=7, or an equal-weight alternative using edges 0,1,3,4). Edges 0 and 1 (weight 1 each) are critical \u2014 removing either forces a higher-weight MST, since they're the only weight-1 edges connecting their respective node pairs into the cheap backbone. Edges 2, 3, 4, 5 are pseudo-critical \u2014 each can be swapped for an equal-weight alternative (e.g., edge 2 [2,3,2] can be swapped with edge 3 [0,3,2], both weight 2) without changing the total MST weight. Edge 6 (weight 6) is neither \u2014 it's too expensive to ever appear in an MST.<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: n = 4, edges = [[0,1,1],[1,2,1],[2,3,1],[0,3,1]]<\/span><span>Output: [[],[0,1,2,3]]<\/span><\/pre><p>Explanation: All four edges form a 4-cycle with equal weight 1. Any 3 of the 4 edges form a valid MST of weight 3. Since no single edge is indispensable (any edge can be excluded and the remaining 3 still form an equal-weight MST), there are no critical edges. But every edge CAN appear in some MST (any 3-edge subset of the cycle works), so all 4 are pseudo-critical.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>2 &lt;= n &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= edges.length &lt;= min(200, n * (n - 1) / 2)<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>edges[i].length == 3<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= ai &lt; bi &lt; n<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= weighti &lt;= 1000<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 All pairs <code>(ai, bi)<\/code> are distinct (no duplicate edges, no self-loops).<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Enumerate every possible spanning tree of the graph, compute each one's weight, and cross-reference which edges appear in the minimum-weight tree(s) vs. all of them vs. none. The number of spanning trees can be exponential (up to n^(n-2) for a complete graph via Cayley's formula), so this is infeasible even for the given constraints (n up to 100).<\/p><p><strong>What's inefficient<\/strong>: We don't need every spanning tree \u2014 we only need to know, for each edge, how its removal or forced inclusion affects the *achievable minimum* weight, and Kruskal's algorithm gives us a fast, reliable way to compute \"the MST weight given a specific set of excluded/included edges\" without enumerating all trees.<\/p><p><strong>The insight<\/strong>: First compute the baseline MST weight normally. Then, for each edge <code>e<\/code>:<\/p><div class=\"li\" style=\"margin-left:0px\">1. <strong>Test criticality<\/strong>: Recompute the MST *excluding* edge <code>e<\/code> entirely (skip it in Kruskal's edge list). If the resulting MST weight is strictly greater than the baseline (or the graph becomes disconnected, i.e., no spanning tree exists without <code>e<\/code>), then <code>e<\/code> is critical \u2014 no equally-cheap alternative exists without it.<\/div><div class=\"li\" style=\"margin-left:0px\">2. <strong>Test pseudo-criticality<\/strong> (only if not critical): Recompute the MST while *forcing* edge <code>e<\/code> to be included first (union its two endpoints and add its weight before running Kruskal's on the rest). If the resulting total weight equals the baseline, then <code>e<\/code> can participate in an MST without penalty \u2014 it's pseudo-critical.<\/div><p>Each of these is a normal Kruskal's run (O(E log E)), and we do this for every edge, giving O(E^2 log E) overall \u2014 since <code>E &lt;= 200<\/code> per the constraints, this is fast enough, and vastly better than exponential tree enumeration. The key trick that makes the whole approach correct is that Kruskal's greedy edge-sorting process is easy to \"constrain\" \u2014 just skip or pre-include one edge \u2014 without needing to change the rest of the algorithm.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Attach each edge's original index to it: create tuples <code>(u, v, w, original_index)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Write a helper <code>mst_weight(skip=-1, force=-1)<\/code> that:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Initializes Union-Find over <code>n<\/code> nodes.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>force != -1<\/code>, unions that edge's endpoints and adds its weight immediately, counting it as one edge used.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Iterates over all edges sorted by weight (skipping the edge at index <code>skip<\/code>, and skipping the edge at index <code>force<\/code> since it was already added); for each, if its endpoints are in different components, union them and add the weight, counting it as an edge used.<\/div><div class=\"li\" style=\"margin-left:18px\">d. If the total edges used at the end is not <code>n - 1<\/code>, the graph is disconnected under this constraint \u2014 return infinity. Otherwise return the total weight.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Compute <code>base = mst_weight()<\/code> (no constraints) \u2014 the true MST weight.<\/div><div class=\"li\" style=\"margin-left:0px\">4. For each edge index <code>i<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. If <code>mst_weight(skip=i) &gt; base<\/code> (strictly greater, including the infinite/disconnected case), edge <code>i<\/code> is critical.<\/div><div class=\"li\" style=\"margin-left:18px\">b. Otherwise, if <code>mst_weight(force=i) == base<\/code>, edge <code>i<\/code> is pseudo-critical.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Return <code>[critical_list, pseudo_critical_list]<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>class UnionFind:<\/span><span>    def __init__(self, n: int):<\/span><span>        self.parent = list(range(n))<\/span><span>        self.rank = [0] * n<\/span><span>        self.count = n  # number of distinct components<\/span><span><\/span><span>    def find(self, x: int) -&gt; int:<\/span><span>        while self.parent[x] != x:<\/span><span>            self.parent[x] = self.parent[self.parent[x]]<\/span><span>            x = self.parent[x]<\/span><span>        return x<\/span><span><\/span><span>    def union(self, x: int, y: int) -&gt; bool:<\/span><span>        rx, ry = self.find(x), self.find(y)<\/span><span>        if rx == ry:<\/span><span>            return False<\/span><span>        if self.rank[rx] &lt; self.rank[ry]:<\/span><span>            rx, ry = ry, rx<\/span><span>        self.parent[ry] = rx<\/span><span>        if self.rank[rx] == self.rank[ry]:<\/span><span>            self.rank[rx] += 1<\/span><span>        self.count -= 1<\/span><span>        return True<\/span><span><\/span><span><\/span><span>def find_critical_and_pseudo_critical_edges(n: int, edges: List[List[int]]) -&gt; List[List[int]]:<\/span><span>    indexed_edges = [(u, v, w, i) for i, (u, v, w) in enumerate(edges)]<\/span><span>    sorted_edges = sorted(indexed_edges, key=lambda e: e[2])<\/span><span><\/span><span>    def mst_weight(skip: int = -1, force: int = -1) -&gt; float:<\/span><span>        uf = UnionFind(n)<\/span><span>        total = 0<\/span><span><\/span><span>        if force != -1:<\/span><span>            u, v, w, _ = indexed_edges[force]<\/span><span>            uf.union(u, v)<\/span><span>            total += w<\/span><span><\/span><span>        for u, v, w, i in sorted_edges:<\/span><span>            if i == skip or i == force:<\/span><span>                continue<\/span><span>            if uf.union(u, v):<\/span><span>                total += w<\/span><span><\/span><span>        return total if uf.count == 1 else float('inf')<\/span><span><\/span><span>    base = mst_weight()<\/span><span><\/span><span>    critical = []<\/span><span>    pseudo_critical = []<\/span><span><\/span><span>    for i in range(len(edges)):<\/span><span>        if mst_weight(skip=i) &gt; base:<\/span><span>            critical.append(i)<\/span><span>        elif mst_weight(force=i) == base:<\/span><span>            pseudo_critical.append(i)<\/span><span><\/span><span>    return [critical, pseudo_critical]<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(find_critical_and_pseudo_critical_edges(<\/span><span>        5, [[0, 1, 1], [1, 2, 1], [2, 3, 2], [0, 3, 2], [0, 4, 3], [3, 4, 3], [1, 4, 6]]<\/span><span>    ))  # Expected: [[0, 1], [2, 3, 4, 5]]<\/span><span><\/span><span>    print(find_critical_and_pseudo_critical_edges(<\/span><span>        4, [[0, 1, 1], [1, 2, 1], [2, 3, 1], [0, 3, 1]]<\/span><span>    ))  # Expected: [[], [0, 1, 2, 3]]<\/span><\/pre>", "dry": "<p>Use Example 2 (the simpler 4-cycle) for a full trace: <code>n = 4<\/code>, <code>edges = [[0,1,1],[1,2,1],[2,3,1],[0,3,1]]<\/code> (indices 0,1,2,3, all weight 1).<\/p><p><strong>Base MST<\/strong>: sort edges (all weight 1, keep given order for ties): process edge0 (0-1): union, count=1, weight=1. Process edge1 (1-2): union, count=2, weight=2. Process edge2 (2-3): union, count=3, weight=3. Process edge3 (0-3): <code>find(0)<\/code> and <code>find(3)<\/code> are now in the same component (0-1-2-3 all connected) \u2192 skip (would create a cycle). Final count=3=n-1=3 \u2192 valid. <code>base = 3<\/code>.<\/p><p><strong>Testing edge 0 for criticality<\/strong>: <code>mst_weight(skip=0)<\/code>. Process edge1 (1-2): union {1,2}, count=1, weight=1. Process edge2 (2-3): union {1,2,3}, count=2, weight=2. Process edge3 (0-3): union {0,1,2,3}, count=3, weight=3. Count=3=n-1 \u2192 valid, weight=3. Since <code>3 &gt; base(3)<\/code> is False (equal, not greater), edge 0 is NOT critical.<\/p><p><strong>Testing edge 0 for pseudo-criticality<\/strong>: <code>mst_weight(force=0)<\/code>. Force-union(0,1), weight=1, count=1. Then process remaining edges (skipping index 0): edge1 (1-2): union {0,1,2}, count=2, weight=2. edge2 (2-3): union {0,1,2,3}, count=3, weight=3. edge3 (0-3): already same component \u2192 skip. Count=3=n-1 \u2192 valid, weight=3. <code>3 == base(3)<\/code> \u2192 True \u2192 edge 0 is pseudo-critical.<\/p><p>By the same reasoning (symmetry of the 4-cycle with equal weights), edges 1, 2, and 3 each independently test as not-critical and pseudo-critical.<\/p><p><strong>Final result<\/strong>: <code>critical = []<\/code>, <code>pseudo_critical = [0, 1, 2, 3]<\/code>. Output: <code>[[], [0, 1, 2, 3]]<\/code>. Matches expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(E^2 log E) \u2014 we call <code>mst_weight<\/code> O(E) times (once per edge, for the criticality test, and again for a subset for the pseudo-criticality test), and each call sorts (or re-uses a pre-sorted copy of) the edge list and runs Union-Find operations, costing O(E log E) per call (the sort can be hoisted outside the loop, as done above, reducing each call to O(E * alpha(E))). With the sort hoisted out, overall time is O(E log E) for the initial sort plus O(E^2) for all the Union-Find passes \u2014 still commonly described as O(E^2) to O(E^2 log E) depending on implementation details.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n + E) for the Union-Find structure and edge lists.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 A powerful general technique: to test whether a specific element is \"forced\" or \"optional\" in an optimal structure (MST, matching, etc.), rerun the optimal-structure algorithm with that element excluded (does the optimum get worse?) or forcibly included (does the optimum stay the same?).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Hoist expensive setup (like sorting the edge list) outside of any loop that repeatedly reruns the core algorithm \u2014 this is a classic and important efficiency fix when an algorithm is used as a repeated subroutine.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting to check for full graph connectivity when testing edge removal (a removed edge might be a bridge, making the graph disconnected entirely, which should count as \"the MST weight became infinitely worse\", i.e., critical) \u2014 always compare against the component count, not just weight.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: Min Cost to Connect All Points, Connecting Cities With Minimum Cost, Redundant Connection (a much simpler single-pass version of \"is this edge necessary\").<\/div>"}], "20_minimum_spanning_tree-done", MORE);
+</script>
+</body>
+</html>

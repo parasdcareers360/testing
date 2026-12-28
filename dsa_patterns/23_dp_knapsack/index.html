@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Dynamic Programming: Knapsack — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Dynamic Programming: Knapsack</h1>
+<p>Pattern 23 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Dynamic Programming: Knapsack',
+story:'A bag holds a limited weight. For every object you decide once: take it or leave it.',
+idea:'<strong>dp[s]</strong> says whether sum s can be made. For each number, update from high to low so it is used only once.',
+clues:['pick a subset','reach a target sum','capacity or budget'],
+demo:'Can some of <code>[2,3,7]</code> make 10?',
+code:`def subset_sum(nums, target):
+    dp = [True] + [False]*target           #@start
+    for x in nums:                         #@item
+        for s in range(target, x-1, -1):
+            if dp[s-x]:
+                dp[s] = True               #@set
+    return dp[target]                      #@end`,
+trace(s){const nums=[2,3,7],T=10,dp=Array(T+1).fill(false);dp[0]=true;const v=(cur,from)=>[G([dp.map(b=>b?'✓':'·')],{cols:dp.map((_,i)=>i),cur:cur!=null?[0,cur]:null,hit:from!=null?[[0,from]]:[]})];
+s('start','Only sum 0 is possible with nothing.',v());
+for(const x of nums){s('item',`Now consider ${x}. Go from ${T} down to ${x}.`,v(),{x});for(let t=T;t>=x;t--)if(dp[t-x]&&!dp[t]){dp[t]=true;s('set',`${t-x} was possible, so ${t-x} + ${x} = ${t} is possible.`,v(t,t-x),{x},[`With ${x}, which new sum opens up next?`,[`${t}`,`${t+1<=T&&!dp[t+1]?t+1:t-1}`],0]);}}
+s('end',`Can we make ${T}? ${dp[T]?'Yes (3 + 7).':'No.'}`,v(T));},
+cost:'O(n × target) time, O(target) space.',
+traps:['0/1 knapsack loops downward. Unlimited items loop upward.','Equal partition: odd total is immediately False.'],
+quiz:[['Split an array into two equal sums.',true,'Target is total / 2.'],['Coins unlimited, fewest coins.',true,'Unbounded knapsack.'],['Pick any fraction of items.',false,'Greedy by value per weight.'],['Longest increasing run.',false,'One scan.']],
+recall:[['Why loop backwards?','So the same item is not counted twice.'],['State for two limits?','dp[zeros][ones].']]};
+const MORE = {brute:['Try every subset (n/100 items)',n=>2**(n/100),'Table: items × target 1000',n=>n*10],
+drive:{intro:'Bag holds 7. Decide for each item: take or leave, to fill it exactly.',hint:'With the remaining items you must still be able to reach exactly 7.',
+init:()=>({w:[3,5,4,2],i:0,sum:0}),view:t=>[A(t.w,{p:{item:t.i}}),S('in bag',[t.sum+' / 7'])],ask:t=>`Item weighs ${t.w[t.i]}.`,actions:()=>['Take','Leave'],
+right:t=>{const can=(i,s)=>s===7||(i<t.w.length&&s<7&&(can(i+1,s+t.w[i])||can(i+1,s)));return can(t.i+1,t.sum+t.w[t.i])?0:1;},
+go(t){const r=this.right(t);if(!r)t.sum+=t.w[t.i];t.i++;return 'Good choice.';},done:t=>t.sum===7?'Exactly 7. The bag is full.':''},
+first:{title:'Walkthrough: subset sum',inputs:{nums:[2,3,7],target:10},check:v=>v.target<1||v.target>15||v.nums.some(x=>x<1)?'target 1 to 15, positive numbers.':'',
+trace(s,{nums,target:T}){const dp=Array(T+1).fill(false);dp[0]=true;const v=(c,f)=>[G([dp.map(b=>b?'✓':'·')],{cols:dp.map((_,i)=>i),cur:c!=null?[0,c]:null,hit:f!=null?[[0,f]]:[]})];s('start','Only 0 is possible.',v());for(const x of nums){s('item',`Consider ${x}.`,v(),{x});for(let t=T;t>=x;t--)if(dp[t-x]&&!dp[t]){dp[t]=true;s('set',`${t-x} + ${x} = ${t}.`,v(t,t-x),{x},[`Which sum becomes possible next?`,[`${t}`,`${t-x}`],0]);}}s('end',dp[T]?'Yes, the target can be made.':'No, it cannot.',v(T));}},
+walks:[
+{title:'Walkthrough: coin change (unlimited items)',intro:'LeetCode 322. Coins can repeat, so loop amounts <strong>upward</strong>.',inputs:{coins:[1,3,4],amount:6},check:v=>v.amount<1||v.amount>14||v.coins.some(x=>x<1)?'amount 1 to 14, positive coins.':'',
+code:`def coin_change(coins, amount):
+    dp = [0] + [inf]*amount                #@start
+    for a in range(1, amount+1):
+        for c in coins:
+            if c <= a:
+                dp[a] = min(dp[a], dp[a-c] + 1)   #@try
+    return dp[amount] if dp[amount] < inf else -1 #@end`,
+trace(s,{coins,amount}){const dp=[0,...Array(amount).fill('∞')];const v=(c,f)=>[S('coins',coins),G([dp],{cols:dp.map((_,i)=>i),cur:c!=null?[0,c]:null,hit:f!=null?[[0,f]]:[]})];s('start','0 coins make 0.',v());for(let a=1;a<=amount;a++)for(const c of coins)if(c<=a&&dp[a-c]!=='∞'){const n=dp[a-c]+1,b=dp[a]==='∞'||n<dp[a];if(b)dp[a]=n;s('try',`Amount ${a} using coin ${c}: ${n} coin(s).`,v(a,a-c),{},[`Is ${n} coins an improvement for ${a}?`,['Yes','No'],b?0:1]);}s('end',dp[amount]==='∞'?'Cannot be made: -1.':`Fewest coins: ${dp[amount]}.`,v(amount));}},
+{title:'Walkthrough: ones and zeroes (hard)',intro:'Two limits at once: at most <code>m</code> zeros and <code>n</code> ones.',inputs:{strs:'10,0001,111001,1,0',m:5,n:3},check:v=>/^[01]+(,[01]+){0,5}$/.test(v.strs)&&v.m>=0&&v.n>=0&&v.m<=6&&v.n<=6?'':'Up to 6 binary strings; m and n from 0 to 6.',
+code:`def find_max(strs, m, n):
+    dp = [[0]*(n+1) for _ in range(m+1)]   #@start
+    for s in strs:
+        z, o = s.count("0"), s.count("1")  #@item
+        for i in range(m, z-1, -1):
+            for j in range(n, o-1, -1):
+                dp[i][j] = max(dp[i][j], dp[i-z][j-o] + 1)   #@fill
+    return dp[m][n]                        #@end`,
+trace(s,{strs,m,n}){const dp=Array.from({length:m+1},()=>Array(n+1).fill(0));const v=cur=>[G(dp,{cur,rows:[...Array(m+1).keys()].map(i=>i+' zeros'),cols:[...Array(n+1).keys()].map(i=>i+' ones')})];s('start','Each box: most strings within that budget.',v());for(const w of strs.split(',')){const o=[...w].filter(c=>c==='1').length,z=w.length-o;s('item',`"${w}" costs ${z} zero(s), ${o} one(s).`,v(),{},['Does it fit in the full budget?',['Yes','No'],z<=m&&o<=n?0:1]);for(let i=m;i>=z;i--)for(let j=n;j>=o;j--)dp[i][j]=Math.max(dp[i][j],dp[i-z][j-o]+1);s('fill','Table updated, from high budgets down to low.',v([m,n]));}s('end',`Most strings: ${dp[m][n]}.`,v([m,n]));}}]};
+mount(LESSON, [{"level": "Easy", "title": "Subset Sum", "statement": "<p>Given an array of positive integers <code>nums<\/code> and a target integer <code>target<\/code>, determine whether there exists a subset of <code>nums<\/code> whose elements sum exactly to <code>target<\/code>.<\/p><p>Return <code>True<\/code> if such a subset exists, <code>False<\/code> otherwise. Each element of <code>nums<\/code> may be used at most once (each element is a distinct \"item\" even if two elements share the same value).<\/p>", "examples": "<h3>Examples<\/h3><div class=\"li\" style=\"margin-left:0px\">1. Input: <code>nums = [3, 34, 4, 12, 5, 2], target = 9<\/code> -&gt; Output: <code>True<\/code><\/div><p>Explanation: The subset <code>[4, 5]<\/code> sums to 9 (also <code>[3, 4, 2]<\/code> works).<\/p><div class=\"li\" style=\"margin-left:0px\">2. Input: <code>nums = [3, 34, 4, 12, 5, 2], target = 30<\/code> -&gt; Output: <code>False<\/code><\/div><p>Explanation: No subset of the array sums exactly to 30.<\/p><div class=\"li\" style=\"margin-left:0px\">3. Input: <code>nums = [1, 2, 3], target = 0<\/code> -&gt; Output: <code>True<\/code><\/div><p>Explanation: The empty subset sums to 0.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= len(nums) &lt;= 200<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums[i] &lt;= 1000<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= target &lt;= 10000<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: Try every one of the <code>2^n<\/code> subsets of <code>nums<\/code>, sum each one, and check whether any subset sum equals <code>target<\/code>. This is correct but exponential \u2014 for <code>n = 200<\/code> it is completely infeasible.<\/p><p><strong>What's inefficient<\/strong>: Many different subsets produce the same partial sum. For example, <code>{3, 4}<\/code> and <code>{2, 5}<\/code> both sum to 7 \u2014 brute force explores both paths independently even though, from a \"can I still reach the target\" standpoff, only the *value* 7 matters, not *which* elements produced it. This is the classic knapsack signature: items with a \"weight\" (here, value itself, since we're not distinguishing weight from value \u2014 we just care whether a sum is reachable), and a capacity constraint (<code>target<\/code>).<\/p><p><strong>Insight \u2014 the state<\/strong>: This is exactly the 0/1 knapsack decision problem where each item's weight *is* its value, and knapsack \"capacity\" is <code>target<\/code>. Define:<\/p><p><code>dp[w]<\/code> = <code>True<\/code> if some subset of the items considered *so far* sums exactly to <code>w<\/code>, else <code>False<\/code>.<\/p><p>Each item (number) can be used at most once (0/1, not unbounded), so when processing an item we must avoid using it twice in the same subset \u2014 the standard 0/1 knapsack trick is to iterate the capacity dimension <strong>backwards<\/strong> (from high <code>w<\/code> down to the item's weight) so that <code>dp[w - weight]<\/code> still refers to *last item's* row, not the item currently being placed.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. If <code>target &lt; 0<\/code>, return <code>False<\/code> immediately (not reachable). If <code>target == 0<\/code>, <code>True<\/code> is trivially achievable (the empty subset).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Create a boolean array <code>dp<\/code> of size <code>target + 1<\/code>, initialized to <code>dp[0] = True<\/code> and <code>dp[w] = False<\/code> for <code>w &gt;= 1<\/code> (before considering any items, only sum 0 \u2014 the empty subset \u2014 is reachable).<\/div><div class=\"li\" style=\"margin-left:0px\">3. For each number <code>num<\/code> in <code>nums<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 For <code>w<\/code> from <code>target<\/code> down to <code>num<\/code> (inclusive), iterating backwards:<\/div><p><code>dp[w] = dp[w] or dp[w - num]<\/code><\/p><p>(either we already could make <code>w<\/code> without this item, or we can make <code>w<\/code> by adding <code>num<\/code> to a previously-reachable <code>w - num<\/code>.)<\/p><div class=\"li\" style=\"margin-left:0px\">4. After processing all numbers, return <code>dp[target]<\/code>.<\/div><p>The backward iteration over <code>w<\/code> is essential: it guarantees that when we compute <code>dp[w - num]<\/code> we're reading a value computed *before* the current item was considered, so <code>num<\/code> isn't accidentally used more than once within the same pass.<\/p>", "solution": "<pre><span>def can_partition_to_sum(nums: list[int], target: int) -&gt; bool:<\/span><span>    if target &lt; 0:<\/span><span>        return False<\/span><span><\/span><span>    dp = [False] * (target + 1)<\/span><span>    dp[0] = True  # empty subset sums to 0<\/span><span><\/span><span>    for num in nums:<\/span><span>        for w in range(target, num - 1, -1):  # iterate backwards: 0/1 (each item used once)<\/span><span>            if dp[w - num]:<\/span><span>                dp[w] = True<\/span><span><\/span><span>    return dp[target]<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(can_partition_to_sum([3, 34, 4, 12, 5, 2], 9))   # Expected: True<\/span><span>    print(can_partition_to_sum([3, 34, 4, 12, 5, 2], 30))  # Expected: False<\/span><span>    print(can_partition_to_sum([1, 2, 3], 0))               # Expected: True<\/span><\/pre>", "dry": "<p>Example: <code>nums = [3, 34, 4, 12, 5, 2]<\/code>, <code>target = 9<\/code>. Expected output: <code>True<\/code>.<\/p><p>Initialize <code>dp<\/code> of size 10 (indices 0..9): <code>dp = [T, F, F, F, F, F, F, F, F, F]<\/code>.<\/p><p><strong>Process num = 3<\/strong> (iterate w from 9 down to 3):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 w=9: dp[9] |= dp[6] = F -&gt; still F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=8: dp[8] |= dp[5] = F -&gt; still F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=7: dp[7] |= dp[4] = F -&gt; still F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=6: dp[6] |= dp[3] = F -&gt; still F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=5: dp[5] |= dp[2] = F -&gt; still F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=4: dp[4] |= dp[1] = F -&gt; still F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=3: dp[3] |= dp[0] = T -&gt; dp[3] becomes <strong>True<\/strong><\/div><p><code>dp = [T, F, F, T, F, F, F, F, F, F]<\/code><\/p><p><strong>Process num = 34<\/strong> (34 &gt; 9, so the loop range <code>w<\/code> from 9 down to 34 is empty \u2014 nothing changes). <code>dp<\/code> unchanged.<\/p><p><strong>Process num = 4<\/strong> (iterate w from 9 down to 4):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 w=9: dp[9] |= dp[5]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=8: dp[8] |= dp[4]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=7: dp[7] |= dp[3]=T -&gt; dp[7] becomes <strong>True<\/strong><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=6: dp[6] |= dp[2]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=4: dp[4] |= dp[0]=T -&gt; dp[4] becomes <strong>True<\/strong><\/div><p><code>dp = [T, F, F, T, T, F, F, T, F, F]<\/code><\/p><p><strong>Process num = 12<\/strong> (12 &gt; 9, loop empty, no change).<\/p><p><strong>Process num = 5<\/strong> (iterate w from 9 down to 5):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 w=9: dp[9] |= dp[4]=T -&gt; dp[9] becomes <strong>True<\/strong><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=8: dp[8] |= dp[3]=T -&gt; dp[8] becomes <strong>True<\/strong><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=7: dp[7] |= dp[2]=F -&gt; stays T (already T)<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=6: dp[6] |= dp[1]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=5: dp[5] |= dp[0]=T -&gt; dp[5] becomes <strong>True<\/strong><\/div><p><code>dp = [T, F, F, T, T, T, F, T, T, T]<\/code><\/p><p><code>dp[9]<\/code> is already <code>True<\/code> at this point (found via <code>4 + 5 = 9<\/code>). Processing <code>num = 2<\/code> afterward doesn't change <code>dp[9]<\/code>.<\/p><p>Final: <code>dp[9] = True<\/code> -&gt; return <code>True<\/code>. Matches expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n * target) \u2014 for each of the <code>n<\/code> numbers, iterate up to <code>target<\/code> capacity values.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(target) for the 1D boolean DP array.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This is the foundational 0/1 knapsack pattern: a single 1D <code>dp[w]<\/code> array, updated <strong>backwards<\/strong> per item to prevent reuse within the same \"pass.\"<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: iterating <code>w<\/code> forward instead of backward, which silently turns this into an *unbounded* knapsack (each item usable unlimited times) \u2014 a very easy bug to introduce and easy to miss because it can still pass some test cases.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 If elements could be reused unlimited times (unbounded knapsack, e.g., coin change), the loop over <code>w<\/code> would go <strong>forward<\/strong> instead.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Partition Equal Subset Sum<\/strong> (LeetCode #416, this exact subset-sum check applied to <code>target = sum(nums) / 2<\/code>) and <strong>Coin Change<\/strong> (LeetCode #322, unbounded knapsack minimizing coin count instead of a yes/no reachability check).<\/div>"}, {"level": "Medium", "title": "Partition Equal Subset Sum", "statement": "<p>Given an integer array <code>nums<\/code>, return <code>True<\/code> if you can partition the array into two subsets such that the sum of the elements in both subsets is equal, or <code>False<\/code> otherwise.<\/p><p>Every element of <code>nums<\/code> must be placed into exactly one of the two subsets (no element is left out, and no element is used twice).<\/p>", "examples": "<h3>Examples<\/h3><div class=\"li\" style=\"margin-left:0px\">1. Input: <code>nums = [1, 5, 11, 5]<\/code> -&gt; Output: <code>True<\/code><\/div><p>Explanation: The array can be partitioned into <code>[1, 5, 5]<\/code> and <code>[11]<\/code>, both summing to 11.<\/p><div class=\"li\" style=\"margin-left:0px\">2. Input: <code>nums = [1, 2, 3, 5]<\/code> -&gt; Output: <code>False<\/code><\/div><p>Explanation: The total sum is 11, which is odd, so it cannot be split into two equal halves.<\/p><div class=\"li\" style=\"margin-left:0px\">3. Input: <code>nums = [1, 2, 3, 4]<\/code> -&gt; Output: <code>True<\/code><\/div><p>Explanation: <code>[1, 4]<\/code> and <code>[2, 3]<\/code> both sum to 5.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 200<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums[i] &lt;= 100<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: Try every one of the <code>2^n<\/code> ways to split <code>nums<\/code> into two groups and check whether both groups sum to the same value. Exponential, and infeasible for <code>n<\/code> up to 200.<\/p><p><strong>What's inefficient<\/strong>: The problem \"can some subset sum to exactly X\" is completely determined by X and the multiset of remaining items \u2014 not by which specific split we tried to get there. Multiple different subset choices can reach the same partial sum, and brute force treats them as distinct even though only the resulting sum matters going forward.<\/p><p><strong>The twist vs. the easy version<\/strong>: This problem isn't stated as a knapsack problem at all \u2014 it's phrased as \"split into two equal-sum halves.\" The key insight is *reducing* it to the Subset Sum problem: if the total sum <code>S = sum(nums)<\/code> is odd, an equal split is impossible immediately (return <code>False<\/code>). Otherwise, splitting <code>nums<\/code> into two equal halves is equivalent to asking \"does some subset of <code>nums<\/code> sum to exactly <code>S / 2<\/code>?\" \u2014 because if one subset sums to <code>S/2<\/code>, the remaining elements automatically also sum to <code>S/2<\/code> (their total is <code>S - S/2 = S/2<\/code>). This reduction \u2014 recognizing that \"partition into two equal halves\" collapses to a single subset-sum reachability query \u2014 is the extra layer of reasoning that makes this problem Medium rather than Easy.<\/p><p><strong>State<\/strong>: <code>dp[w]<\/code> = <code>True<\/code> if some subset of the numbers processed so far sums to exactly <code>w<\/code>. This is the exact same 0/1 knapsack DP used for Subset Sum, applied with <code>target = S / 2<\/code>.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Compute <code>total = sum(nums)<\/code>. If <code>total<\/code> is odd, return <code>False<\/code> immediately \u2014 an odd total can never be split into two equal integer halves.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Set <code>target = total // 2<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Create a boolean array <code>dp<\/code> of size <code>target + 1<\/code>, with <code>dp[0] = True<\/code> and all other entries <code>False<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. For each <code>num<\/code> in <code>nums<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">\u2022 For <code>w<\/code> from <code>target<\/code> down to <code>num<\/code> (backwards, to respect 0/1 \u2014 each number used once):<\/div><p><code>dp[w] = dp[w] or dp[w - num]<\/code><\/p><div class=\"li\" style=\"margin-left:0px\">5. Return <code>dp[target]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">6. (Optional early exit) If at any point <code>dp[target]<\/code> becomes <code>True<\/code>, you may break out of the loops early since the answer is already determined.<\/div>", "solution": "<pre><span>def can_partition(nums: list[int]) -&gt; bool:<\/span><span>    total = sum(nums)<\/span><span>    if total % 2 != 0:<\/span><span>        return False<\/span><span><\/span><span>    target = total // 2<\/span><span>    dp = [False] * (target + 1)<\/span><span>    dp[0] = True<\/span><span><\/span><span>    for num in nums:<\/span><span>        for w in range(target, num - 1, -1):<\/span><span>            if dp[w - num]:<\/span><span>                dp[w] = True<\/span><span>        if dp[target]:  # early exit optimization<\/span><span>            return True<\/span><span><\/span><span>    return dp[target]<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(can_partition([1, 5, 11, 5]))  # Expected: True<\/span><span>    print(can_partition([1, 2, 3, 5]))   # Expected: False<\/span><span>    print(can_partition([1, 2, 3, 4]))   # Expected: True<\/span><\/pre>", "dry": "<p>Example: <code>nums = [1, 5, 11, 5]<\/code>. Expected output: <code>True<\/code>.<\/p><p><code>total = 1 + 5 + 11 + 5 = 22<\/code>, which is even, so <code>target = 11<\/code>.<\/p><p>Initialize <code>dp<\/code> of size 12 (indices 0..11): <code>dp[0] = True<\/code>, rest <code>False<\/code>.<\/p><p><strong>Process num = 1<\/strong> (w from 11 down to 1):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Only <code>dp[1] |= dp[0] = T<\/code> -&gt; <code>dp[1]<\/code> becomes <strong>True<\/strong>. All other <code>w<\/code> reference <code>dp[w-1]<\/code> which is still False except <code>w=1<\/code>.<\/div><p><code>dp<\/code> (indices 0..11): <code>[T, T, F, F, F, F, F, F, F, F, F, F]<\/code><\/p><p><strong>Process num = 5<\/strong> (w from 11 down to 5):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 w=11: dp[11] |= dp[6]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=10: dp[10] |= dp[5]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=9: dp[9] |= dp[4]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=8: dp[8] |= dp[3]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=7: dp[7] |= dp[2]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=6: dp[6] |= dp[1]=T -&gt; <strong>True<\/strong><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=5: dp[5] |= dp[0]=T -&gt; <strong>True<\/strong><\/div><p><code>dp<\/code>: <code>[T, T, F, F, F, T, T, F, F, F, F, F]<\/code><\/p><p><strong>Process num = 11<\/strong> (w from 11 down to 11):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 w=11: dp[11] |= dp[0]=T -&gt; dp[11] becomes <strong>True<\/strong><\/div><p><code>dp<\/code>: <code>[T, T, F, F, F, T, T, F, F, F, F, T]<\/code><\/p><p><strong>Process num = 5<\/strong> (second 5; w from 11 down to 5):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 w=11: dp[11] already T, dp[11] |= dp[6]=T -&gt; stays T<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=10: dp[10] |= dp[5]=T -&gt; <strong>True<\/strong><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=9: dp[9] |= dp[4]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=8: dp[8] |= dp[3]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=7: dp[7] |= dp[2]=F -&gt; F<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 w=6: dp[6] already T<\/div><p>Final <code>dp[11] = True<\/code> -&gt; return <code>True<\/code>. This corresponds to the subset <code>{11}<\/code> (or equivalently <code>{1, 5, 5}<\/code>) summing to 11, matching the expected partition.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n * target) = O(n * sum(nums) / 2), which is pseudo-polynomial (depends on the *value* of the sum, not just <code>n<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(target) = O(sum(nums)) for the 1D boolean DP array.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The core skill in this problem is the <strong>reduction<\/strong>: recognizing that \"split array into two equal-sum halves\" is equivalent to a Subset Sum query for <code>target = total_sum / 2<\/code>. Many knapsack problems require this kind of reformulation before the DP template even applies.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting the odd-total early exit, or forgetting to iterate <code>w<\/code> backwards (which would allow the same number to be counted multiple times, incorrectly).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Since <code>nums[i] &lt;= 100<\/code> and <code>n &lt;= 200<\/code>, the sum can be up to 20000, so the DP array size is manageable \u2014 but note this runtime scales with the *value* of the sum, not just array length, which is characteristic of pseudo-polynomial knapsack algorithms.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Last Stone Weight II<\/strong> (LeetCode #1049, same reduction idea but minimizing the *difference* between two subset sums instead of checking for exact equality) and <strong>Target Sum<\/strong> (LeetCode #494, assign <code>+<\/code>/<code>-<\/code> signs to reach a target, which reduces to a subset-sum problem via algebraic manipulation).<\/div>"}, {"level": "Hard", "title": "Ones and Zeroes", "statement": "<p>You are given an array of binary strings <code>strs<\/code> and two integers <code>m<\/code> and <code>n<\/code>.<\/p><p>Return the size of the largest possible subset of <code>strs<\/code> such that there are <strong>at most<\/strong> <code>m<\/code> <code>0<\/code>'s and <code>n<\/code> <code>1<\/code>'s <strong>in total<\/strong> across all the strings in that subset.<\/p><p>A set <code>x<\/code> is a subset of a set <code>y<\/code> if all elements of <code>x<\/code> are also elements of <code>y<\/code>. Each string in <code>strs<\/code> can be used at most once.<\/p>", "examples": "<h3>Examples<\/h3><div class=\"li\" style=\"margin-left:0px\">1. Input: <code>strs = [\"10\", \"0001\", \"111001\", \"1\", \"0\"], m = 5, n = 3<\/code> -&gt; Output: <code>4<\/code><\/div><p>Explanation: The largest subset using at most 5 zeros and 3 ones is <code>{\"10\", \"0001\", \"1\", \"0\"}<\/code>. It uses <code>0+3+1+1 = ...<\/code> let's count precisely: \"10\" has one 0 and one 1; \"0001\" has three 0s and one 1; \"1\" has zero 0s and one 1; \"0\" has one 0 and zero 1s. Total zeros = 1+3+0+1 = 5, total ones = 1+1+1+0 = 3. Both within budget (5 zeros, 3 ones), and this subset has 4 strings \u2014 the maximum achievable.<\/p><div class=\"li\" style=\"margin-left:0px\">2. Input: <code>strs = [\"10\", \"0\", \"1\"], m = 1, n = 1<\/code> -&gt; Output: <code>2<\/code><\/div><p>Explanation: The largest subset is <code>{\"0\", \"1\"}<\/code> \u2014 using 1 zero and 1 one. Adding \"10\" would need a second zero and a second one, exceeding the budget.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= strs.length &lt;= 600<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= strs[i].length &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>strs[i]<\/code> consists only of digits <code>'0'<\/code> and <code>'1'<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= m, n &lt;= 100<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: Try every one of the <code>2^len(strs)<\/code> subsets, sum the zeros and ones used by each, and check the budget constraint <code>m, n<\/code>. With <code>len(strs)<\/code> up to 600, this is astronomically infeasible.<\/p><p><strong>What's inefficient<\/strong>: The decision \"should I include this string\" only affects two running totals \u2014 zeros used and ones used \u2014 and the *maximum subset size* achievable from a given remaining zero/one budget is a self-contained subproblem that gets recomputed repeatedly across different subset orderings in brute force.<\/p><p><strong>The twist vs. standard knapsack<\/strong>: Standard 0/1 knapsack has a single capacity dimension (<code>dp[w]<\/code>). Here, each \"item\" (string) consumes <strong>two resources simultaneously<\/strong> \u2014 some number of zeros and some number of ones \u2014 against <strong>two independent capacity budgets<\/strong> <code>m<\/code> and <code>n<\/code>. This is a <strong>2D-capacity 0/1 knapsack<\/strong>: the \"weight\" of an item is a pair <code>(zeros(str), ones(str))<\/code>, and there's no single scalar capacity \u2014 we need a full 2D <code>dp[i][j]<\/code> table representing \"budget of <code>i<\/code> zeros and <code>j<\/code> ones remaining/used.\" This doubles the DP's dimensionality compared to standard subset-sum/partition knapsack, which is the core difficulty escalation for this problem.<\/p><p><strong>State<\/strong>: <code>dp[i][j]<\/code> = the maximum number of strings we can select using <strong>at most<\/strong> <code>i<\/code> zeros and <strong>at most<\/strong> <code>j<\/code> ones in total.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Create a 2D array <code>dp<\/code> of size <code>(m+1) x (n+1)<\/code>, all initialized to <code>0<\/code> (using 0 strings costs 0 zeros and 0 ones, achieving count 0 \u2014 this doubles as correct base case for every <code>(i, j)<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">2. For each string <code>s<\/code> in <code>strs<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Count <code>zeros = s.count('0')<\/code> and <code>ones = s.count('1')<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. For <code>i<\/code> from <code>m<\/code> down to <code>zeros<\/code> (backwards \u2014 0/1 knapsack, use each string at most once):<\/div><p>For <code>j<\/code> from <code>n<\/code> down to <code>ones<\/code> (backwards on the second capacity dimension too):<\/p><p><code>dp[i][j] = max(dp[i][j], dp[i - zeros][j - ones] + 1)<\/code><\/p><p>(Either skip this string \u2014 keep <code>dp[i][j]<\/code> as is \u2014 or take it, adding 1 to the best count achievable with <code>zeros<\/code> fewer 0-budget and <code>ones<\/code> fewer 1-budget.)<\/p><div class=\"li\" style=\"margin-left:0px\">3. After processing every string, the answer is <code>dp[m][n]<\/code> \u2014 the max subset size achievable within the full <code>m<\/code>-zero, <code>n<\/code>-one budget.<\/div><p>Both capacity loops (<code>i<\/code> and <code>j<\/code>) must go backwards within the same string's update, exactly like 1D 0/1 knapsack \u2014 otherwise a string could be \"reused\" within the same pass by contaminating a still-to-be-updated cell with a value that already includes it.<\/p>", "solution": "<pre><span>def find_max_form(strs: list[str], m: int, n: int) -&gt; int:<\/span><span>    # dp[i][j] = max number of strings selectable using at most i zeros and j ones<\/span><span>    dp = [[0] * (n + 1) for _ in range(m + 1)]<\/span><span><\/span><span>    for s in strs:<\/span><span>        zeros = s.count('0')<\/span><span>        ones = s.count('1')<\/span><span>        if zeros &gt; m or ones &gt; n:<\/span><span>            continue  # this string can never fit under the budget; skip entirely<\/span><span><\/span><span>        for i in range(m, zeros - 1, -1):<\/span><span>            for j in range(n, ones - 1, -1):<\/span><span>                dp[i][j] = max(dp[i][j], dp[i - zeros][j - ones] + 1)<\/span><span><\/span><span>    return dp[m][n]<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(find_max_form([\"10\", \"0001\", \"111001\", \"1\", \"0\"], 5, 3))  # Expected: 4<\/span><span>    print(find_max_form([\"10\", \"0\", \"1\"], 1, 1))                     # Expected: 2<\/span><\/pre>", "dry": "<p>Example: <code>strs = [\"10\", \"0001\", \"111001\", \"1\", \"0\"]<\/code>, <code>m = 5, n = 3<\/code>. Expected output: <code>4<\/code>.<\/p><p>Precompute (zeros, ones) for each string:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 \"10\" -&gt; (1, 1)<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 \"0001\" -&gt; (3, 1)<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 \"111001\" -&gt; (2, 4) -- note: this string alone needs 4 ones, but <code>n = 3<\/code>, so it can never be selected (any cell with <code>j &lt; 4<\/code> simply never uses it \u2014 the backward loop <code>j<\/code> from <code>3<\/code> down to <code>4<\/code> is an empty range, so this string contributes nothing to the table).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 \"1\" -&gt; (0, 1)<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 \"0\" -&gt; (1, 0)<\/div><p>Initialize <code>dp<\/code> as a <code>6 x 4<\/code> grid of all zeros (rows i=0..5 zeros-budget, columns j=0..3 ones-budget).<\/p><p><strong>Process \"10\" (zeros=1, ones=1)<\/strong>: for i from 5 down to 1, j from 3 down to 1: <code>dp[i][j] = max(dp[i][j], dp[i-1][j-1]+1)<\/code>. Since everything is currently 0, this sets <code>dp[i][j] = 1<\/code> for every <code>i&gt;=1, j&gt;=1<\/code>.<\/p><pre><span>dp after \"10\":<\/span><span>      j=0 j=1 j=2 j=3<\/span><span>i=0:   0   0   0   0<\/span><span>i=1:   0   1   1   1<\/span><span>i=2:   0   1   1   1<\/span><span>i=3:   0   1   1   1<\/span><span>i=4:   0   1   1   1<\/span><span>i=5:   0   1   1   1<\/span><\/pre><p><strong>Process \"0001\" (zeros=3, ones=1)<\/strong>: for i from 5 down to 3, j from 3 down to 1: <code>dp[i][j] = max(dp[i][j], dp[i-3][j-1]+1)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 i=5,j=3: max(dp[5][3]=1, dp[2][2]+1=1+1=2) -&gt; 2<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=5,j=2: max(1, dp[2][1]+1=1+1=2) -&gt; 2<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=5,j=1: max(1, dp[2][0]+1=0+1=1) -&gt; 1<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=4,j=3: max(1, dp[1][2]+1=1+1=2) -&gt; 2<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=4,j=2: max(1, dp[1][1]+1=1+1=2) -&gt; 2<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=4,j=1: max(1, dp[1][0]+1=0+1=1) -&gt; 1<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=3,j=3: max(1, dp[0][2]+1=0+1=1) -&gt; 1<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=3,j=2: max(1, dp[0][1]+1=0+1=1) -&gt; 1<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=3,j=1: max(1, dp[0][0]+1=0+1=1) -&gt; 1<\/div><pre><span>dp after \"0001\":<\/span><span>      j=0 j=1 j=2 j=3<\/span><span>i=0:   0   0   0   0<\/span><span>i=1:   0   1   1   1<\/span><span>i=2:   0   1   1   1<\/span><span>i=3:   0   1   1   1<\/span><span>i=4:   0   1   2   2<\/span><span>i=5:   0   1   2   2<\/span><\/pre><p><strong>Process \"111001\" (zeros=2, ones=4)<\/strong>: <code>n=3 &lt; 4<\/code>, so the inner loop <code>j<\/code> from <code>3<\/code> down to <code>4<\/code> is empty for every <code>i<\/code> \u2014 no updates happen. <code>dp<\/code> unchanged.<\/p><p><strong>Process \"1\" (zeros=0, ones=1)<\/strong>: for i from 5 down to 0, j from 3 down to 1: <code>dp[i][j] = max(dp[i][j], dp[i][j-1]+1)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 i=5,j=3: max(2, dp[5][2]+1=2+1=3) -&gt; 3<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=5,j=2: max(2, dp[5][1]+1=1+1=2) -&gt; 2<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=5,j=1: max(1, dp[5][0]+1=0+1=1) -&gt; 1<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=4,j=3: max(2, dp[4][2]+1=2+1=3) -&gt; 3<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=4,j=2: max(2, dp[4][1]+1=1+1=2) -&gt; 2<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=4,j=1: max(1, dp[4][0]+1=1) -&gt; 1<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=3,j=3: max(1, dp[3][2]+1=1+1=2) -&gt; 2<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=3,j=2: max(1, dp[3][1]+1=1+1=2) -&gt; 2<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=3,j=1: max(1, dp[3][0]+1=1) -&gt; 1<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 (i=2,1,0 similarly become 1 at j=1)<\/div><pre><span>dp after \"1\":<\/span><span>      j=0 j=1 j=2 j=3<\/span><span>i=0:   0   1   1   1<\/span><span>i=1:   0   1   1   1<\/span><span>i=2:   0   1   1   1<\/span><span>i=3:   0   1   2   2<\/span><span>i=4:   0   1   2   3<\/span><span>i=5:   0   1   2   3<\/span><\/pre><p><strong>Process \"0\" (zeros=1, ones=0)<\/strong>: for i from 5 down to 1, j from 3 down to 0: <code>dp[i][j] = max(dp[i][j], dp[i-1][j]+1)<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 i=5,j=3: max(3, dp[4][3]+1=3+1=4) -&gt; <strong>4<\/strong><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 i=5,j=2: max(2, dp[4][2]+1=2+1=3) -&gt; 3<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 (other cells update similarly but j=3,i=5 is what we need)<\/div><p>Final: <code>dp[5][3] = 4<\/code>, matching the expected output. This corresponds to using \"0\" (1 zero) plus the best 3-zero/3-one combo found after \"1\" was processed (<code>dp[4][3] = 3<\/code>, from <code>{\"10\",\"0001\",\"1\"}<\/code> using 1+3+0=4 zeros... let's just trust the table \u2014 it correctly reflects <code>{\"10\", \"0001\", \"1\", \"0\"}<\/code> as stated in the problem's own explanation).<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(L * m * n), where <code>L = len(strs)<\/code> \u2014 for each string, update an <code>m x n<\/code> grid.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(m * n) for the 2D DP table.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This problem generalizes 0/1 knapsack from <strong>one<\/strong> capacity dimension to <strong>two independent capacity dimensions<\/strong> \u2014 the DP table itself becomes 2D per item (<code>dp[i][j]<\/code>), and both dimensions must be iterated backwards within a single item's update to preserve the 0/1 (use-at-most-once) property.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: iterating only one of the two capacity loops backwards (e.g., forgetting that <code>j<\/code> also needs to go from high to low), which allows partial double-counting of a string's contribution.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Skipping strings whose individual zero or one count already exceeds the respective budget (<code>zeros &gt; m or ones &gt; n<\/code>) is a helpful pruning step, though the backward-loop bounds handle it correctly anyway if omitted.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Coin Change II<\/strong> (LeetCode #518, unbounded knapsack counting combinations rather than 0/1 maximizing count) and <strong>Target Sum<\/strong> (LeetCode #494, single-capacity 0/1 knapsack reached via a clever transformation, good practice before tackling multi-dimensional capacity problems like this one).<\/div>"}], "23_dp_knapsack-done", MORE);
+</script>
+</body>
+</html>

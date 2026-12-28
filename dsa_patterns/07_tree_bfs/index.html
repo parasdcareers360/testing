@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Tree BFS (level order) — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Tree BFS (level order)</h1>
+<p>Pattern 07 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Tree BFS (level order)',
+story:'News spreads through a family: first the parents hear it, then all children, then all grandchildren. Nobody in a later generation hears it first.',
+idea:'Use a <strong>queue</strong>. Take the current queue length: that is exactly one level. Pop those nodes and push their children.',
+clues:['level by level','minimum depth or shortest number of steps','right side view'],
+demo:'Level order traversal of this tree.',
+code:`def level_order(root):
+    q, out = deque([root]), []             #@start
+    while q:
+        level = []                         #@level
+        for _ in range(len(q)):
+            node = q.popleft()             #@pop
+            level.append(node.val)
+            q.extend(c for c in (node.left, node.right) if c)   #@push
+        out.append(level)                  #@save
+    return out                             #@end`,
+trace(s){const nodes={3:[210,30],9:[110,100],20:[310,100],15:[250,170],7:[370,170]},edges=[['3','9'],['3','20'],['20','15'],['20','7']],kids={3:['9','20'],20:['15','7']};
+let q=['3'];const out=[],done=[];const v=c=>[N(nodes,edges,{cur:c?[c]:[],done}),S('queue (front first)',q)];
+s('start','Put the root in the queue.',v(),{out});
+while(q.length){const n=q.length,level=[];s('level',`The queue holds ${n} node(s). That is one full level.`,v(),{out},['How many nodes belong to this level?',['1','2'],n-1]);
+for(let i=0;i<n;i++){const c=q.shift();level.push(+c);done.push(c);s('pop',`Visit ${c}.`,v(c),{level,out});const k=kids[c]||[];q.push(...k);if(k.length)s('push',`Add its children ${k.join(' and ')} to the BACK of the queue.`,v(c),{level,out});}
+out.push(level);s('save',`Level finished: [${level}].`,v(),{out});}
+s('end','Queue is empty. Done.',v(),{out});},
+cost:'O(n) time, O(width) space.',
+traps:['Read <code>len(q)</code> before adding children.','Use <code>deque</code>; <code>list.pop(0)</code> is O(n).','Handle an empty tree.'],
+quiz:[['Minimum depth of a binary tree.',true,'The first leaf BFS meets is the answer.'],['Sum along every root to leaf path.',false,'DFS follows paths naturally.'],['Fewest word changes from hit to cog.',true,'Shortest steps in an unweighted graph.'],['Cheapest road with different costs.',false,'Dijkstra.']],
+recall:[['What structure drives BFS?','A first-in first-out queue.'],['How do you separate levels?','Loop len(q) times per level.']]};
+const MORE = {brute:['Re-walk from the root for every level',n=>n*Math.log2(n),'One BFS',n=>n],
+drive:{intro:'You are the queue. Always serve from the front.',hint:'A queue is first in, first out.',
+init:()=>({q:[0],done:[],v:[1,2,3,4,5,null,6]}),
+view:t=>[TREE(t.v,{done:t.done.map(String)}),S('queue (front first)',t.q.map(i=>t.v[i]))],ask:()=>'Which node do you visit next?',
+actions:t=>t.v.map((x,i)=>[x,i]).filter(([x,i])=>x!==null&&!t.done.includes(i)).map(([x])=>'Node '+x),
+right:t=>t.v.map((x,i)=>i).filter(i=>t.v[i]!==null&&!t.done.includes(i)).indexOf(t.q[0]),
+go:t=>{const i=t.q.shift();t.done.push(i);const kids=[2*i+1,2*i+2].filter(j=>t.v[j]!=null);t.q.push(...kids);return `Visited ${t.v[i]}; its children join the back.`;},
+done:t=>t.q.length?'':'Level order: '+t.done.map(i=>t.v[i]).join(', ')},
+first:{title:'Walkthrough: level order',inputs:{tree:'3,9,20,null,null,15,7'},check:v=>parseTree(v.tree)?'':'Give level order with null for gaps, up to 15 slots. A missing node cannot have children.',
+trace(s,{tree}){const t=parseTree(tree),q=[0],out=[],done=[];const v=c=>[TREE(t,{cur:c==null?[]:[String(c)],done:done.map(String)}),S('queue',q.map(i=>t[i]))];
+s('start','Put the root in the queue.',v(),{out});while(q.length){const n=q.length,level=[];s('level',`Queue holds ${n}: one full level.`,v(),{out});
+for(let k=0;k<n;k++){const i=q.shift();level.push(t[i]);done.push(i);s('pop',`Visit ${t[i]}.`,v(i),{level,out},q.length||k?[`Which value is visited now?`,[`${t[i]}`,q.length?`${t[q.at(-1)]}`:'none'],0]:null);const kids=[2*i+1,2*i+2].filter(j=>t[j]!=null);q.push(...kids);if(kids.length)s('push',`Add children ${kids.map(j=>t[j]).join(', ')}.`,v(i),{level,out});}out.push(level);s('save',`Level done: [${level}].`,v(),{out});}s('end','Finished.',v(),{out});}},
+walks:[
+{title:'Walkthrough: zigzag order (medium)',intro:'Same BFS. Only the writing direction flips on every level.',inputs:{tree:'1,2,3,4,5,6,7'},check:v=>parseTree(v.tree)?'':'Give level order with null for gaps, up to 15 slots.',
+code:`def zigzag(root):
+    q, out, ltr = deque([root]), [], True  #@start
+    while q:
+        level = [n.val for n in q]         #@read
+        out.append(level if ltr else level[::-1])   #@write
+        ltr = not ltr
+        q = next_level(q)                  #@next
+    return out                             #@end`,
+trace(s,{tree}){const t=parseTree(tree);let q=[0],ltr=true;const out=[],done=[];const v=()=>[TREE(t,{cur:q.map(String),done:done.map(String)}),S('direction',[ltr?'left → right':'right → left'])];
+s('start','Start at the root, left to right.',v(),{out});while(q.length){const vals=q.map(i=>t[i]);s('read',`This level is [${vals}].`,v(),{out});const w=ltr?vals:[...vals].reverse();out.push(w);s('write',`Write [${w}].`,v(),{out},vals.length>1&&String(vals)!==String([...vals].reverse())?['What gets written?',[`[${vals}]`,`[${[...vals].reverse()}]`],ltr?0:1]:null);ltr=!ltr;done.push(...q);q=q.flatMap(i=>[2*i+1,2*i+2]).filter(j=>t[j]!=null);s('next','Go down one level and flip.',v(),{out});}s('end','Done.',v(),{out});}},
+{title:'Walkthrough: word ladder (hard)',intro:'Words are nodes; change one letter to move. BFS gives the shortest ladder.',inputs:{begin:'hit',end:'cog',words:'hot,dot,dog,lot,log,cog'},check:v=>v.words.split(',').length>12?'At most 12 words.':'',
+code:`def ladder(begin, end, words):
+    q, seen = deque([(begin, 1)]), {begin} #@start
+    while q:
+        w, d = q.popleft()                 #@pop
+        if w == end: return d              #@found
+        for nxt in one_letter_away(w, words):
+            if nxt not in seen:
+                seen.add(nxt); q.append((nxt, d + 1))   #@push
+    return 0                               #@none`,
+trace(s,{begin,end,words}){const W=words.split(',').map(x=>x.trim()),q=[[begin,1]],seen=[begin];const near=(a,b)=>a.length===b.length&&[...a].filter((c,i)=>c!==b[i]).length===1;const v=()=>[S('word list',W),S('queue word:length',q.map(x=>x[0]+':'+x[1])),S('seen',seen)];
+s('start',`Start from "${begin}".`,v());while(q.length){const [w,d]=q.shift();s('pop',`Take "${w}" (ladder length ${d}).`,v());if(w===end){s('found',`Reached "${end}" in ${d} words.`,v(),{},[`Is "${w}" the goal?`,['Yes','No'],0]);return;}
+for(const n of W)if(!seen.includes(n)&&near(w,n)){seen.push(n);q.push([n,d+1]);s('push',`"${n}" is one letter from "${w}".`,v(),{},[`Which length does "${n}" get?`,[`${d+1}`,`${d}`],0]);}}s('none','No ladder exists: 0.',v());}}]};
+mount(LESSON, [{"level": "Easy", "title": "Binary Tree Level Order Traversal", "statement": "<p>Given the <code>root<\/code> of a binary tree, return the level order traversal of its nodes' values (i.e., from left to right, level by level). Each level's node values should be grouped into their own list, and the result is a list of these lists ordered from the root's level down to the deepest level.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>root = [3,9,20,null,null,15,7]<\/code><\/p><p>Output: <code>[[3],[9,20],[15,7]]<\/code><\/p><p>Explanation: Level 0 has just <code>3<\/code>; level 1 has <code>9<\/code> then <code>20<\/code> (left to right); level 2 has <code>15<\/code> then <code>7<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>root = [1]<\/code><\/p><p>Output: <code>[[1]]<\/code><\/p><p>Explanation: A single-node tree has one level containing just the root's value.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The number of nodes in the tree is in the range <code>[0, 2000]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-1000 &lt;= Node.val &lt;= 1000<\/code><\/div>", "intuition": "<p>A brute-force idea is to run a DFS that records <code>(depth, value)<\/code> pairs for every node, then afterward group all pairs by depth (e.g., using a dictionary keyed by depth, or sorting by depth). That works, but it requires a second pass over the collected data to build the grouped output, and conceptually fights the problem's own structure \u2014 the problem literally asks for \"level by level\" output, so we should traverse level by level directly instead of reconstructing levels after the fact.<\/p><p>Tree BFS is the direct fit: process nodes using a queue, and grab a snapshot of the queue's current size before expanding it further. That snapshot size tells you exactly how many nodes belong to the current level, so you can pop exactly that many, collect their values, and enqueue their children \u2014 all in a single pass with no post-processing.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. If <code>root<\/code> is <code>None<\/code>, return <code>[]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize a queue (a <code>collections.deque<\/code>) containing just <code>root<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. While the queue is non-empty:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Let <code>level_size = len(queue)<\/code> \u2014 this snapshot is the count of nodes at the current level.<\/div><div class=\"li\" style=\"margin-left:18px\">b. Create an empty list <code>current_level<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Repeat <code>level_size<\/code> times: pop a node from the front of the queue, append its value to <code>current_level<\/code>, and push its non-null left/right children onto the back of the queue.<\/div><div class=\"li\" style=\"margin-left:18px\">d. Append <code>current_level<\/code> to the result.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Return the result.<\/div>", "solution": "<pre><span>from collections import deque<\/span><span>from typing import List, Optional<\/span><span><\/span><span><\/span><span>class TreeNode:<\/span><span>    def __init__(self, val=0, left=None, right=None):<\/span><span>        self.val = val<\/span><span>        self.left = left<\/span><span>        self.right = right<\/span><span><\/span><span><\/span><span>def level_order(root: Optional[TreeNode]) -&gt; List[List[int]]:<\/span><span>    if root is None:<\/span><span>        return []<\/span><span><\/span><span>    result: List[List[int]] = []<\/span><span>    queue = deque([root])<\/span><span><\/span><span>    while queue:<\/span><span>        level_size = len(queue)<\/span><span>        current_level = []<\/span><span>        for _ in range(level_size):<\/span><span>            node = queue.popleft()<\/span><span>            current_level.append(node.val)<\/span><span>            if node.left:<\/span><span>                queue.append(node.left)<\/span><span>            if node.right:<\/span><span>                queue.append(node.right)<\/span><span>        result.append(current_level)<\/span><span><\/span><span>    return result<\/span><span><\/span><span><\/span><span>def build_tree(values: List[Optional[int]]) -&gt; Optional[TreeNode]:<\/span><span>    \"\"\"Builds a binary tree from a LeetCode-style level-order list with None markers.\"\"\"<\/span><span>    if not values or values[0] is None:<\/span><span>        return None<\/span><span>    it = iter(values)<\/span><span>    root = TreeNode(next(it))<\/span><span>    queue = deque([root])<\/span><span>    while queue:<\/span><span>        node = queue.popleft()<\/span><span>        try:<\/span><span>            left_val = next(it)<\/span><span>        except StopIteration:<\/span><span>            break<\/span><span>        if left_val is not None:<\/span><span>            node.left = TreeNode(left_val)<\/span><span>            queue.append(node.left)<\/span><span>        try:<\/span><span>            right_val = next(it)<\/span><span>        except StopIteration:<\/span><span>            break<\/span><span>        if right_val is not None:<\/span><span>            node.right = TreeNode(right_val)<\/span><span>            queue.append(node.right)<\/span><span>    return root<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    root1 = build_tree([3, 9, 20, None, None, 15, 7])<\/span><span>    print(level_order(root1))  # Expected: [[3], [9, 20], [15, 7]]<\/span><span><\/span><span>    root2 = build_tree([1])<\/span><span>    print(level_order(root2))  # Expected: [[1]]<\/span><span><\/span><span>    print(level_order(None))  # Expected: []<\/span><\/pre>", "dry": "<p>Input: <code>root = [3,9,20,null,null,15,7]<\/code> (tree: <code>3<\/code> has children <code>9<\/code> and <code>20<\/code>; <code>20<\/code> has children <code>15<\/code> and <code>7<\/code>)<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>Level<\/th><th>queue before<\/th><th>level_size<\/th><th>popped values<\/th><th>queue after (children pushed)<\/th><th>result so far<\/th><\/tr><tr><td>1<\/td><td><code>[3]<\/code><\/td><td>1<\/td><td><code>3<\/code><\/td><td><code>[9, 20]<\/code><\/td><td><code>[[3]]<\/code><\/td><\/tr><tr><td>2<\/td><td><code>[9, 20]<\/code><\/td><td>2<\/td><td><code>9<\/code>, <code>20<\/code><\/td><td><code>[15, 7]<\/code><\/td><td><code>[[3], [9, 20]]<\/code><\/td><\/tr><tr><td>3<\/td><td><code>[15, 7]<\/code><\/td><td>2<\/td><td><code>15<\/code>, <code>7<\/code><\/td><td><code>[]<\/code><\/td><td><code>[[3], [9, 20], [15, 7]]<\/code><\/td><\/tr><\/table><\/div><p>Queue is now empty, so the loop stops. Final answer: <code>[[3], [9, 20], [15, 7]]<\/code>, matching the expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 every node is enqueued and dequeued exactly once.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) \u2014 the queue holds up to one full level's worth of nodes (worst case O(n) for a very wide tree), and the output stores all n values.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Snapshotting <code>level_size = len(queue)<\/code> before the inner loop is the single most important line in this pattern \u2014 without it, the queue's length changes as you push children mid-loop and levels get mixed together.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Use <code>collections.deque<\/code> and <code>popleft()<\/code>, not a plain list with <code>pop(0)<\/code>, since <code>list.pop(0)<\/code> is O(n) and silently makes the whole algorithm O(n^2).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Binary Tree Zigzag Level Order Traversal<\/strong>, <strong>Minimum Depth of Binary Tree<\/strong>, <strong>Binary Tree Right Side View<\/strong>.<\/div>"}, {"level": "Medium", "title": "Binary Tree Zigzag Level Order Traversal", "statement": "<p>Given the <code>root<\/code> of a binary tree, return the zigzag level order traversal of its nodes' values. That is, the first level is read left to right, the second level right to left, the third left to right again, and so on, alternating direction every level.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>root = [3,9,20,null,null,15,7]<\/code><\/p><p>Output: <code>[[3],[20,9],[15,7]]<\/code><\/p><p>Explanation: Level 0 (<code>[3]<\/code>) reads left-to-right. Level 1 (<code>9, 20<\/code> left-to-right) must be reversed to <code>[20, 9]<\/code>. Level 2 (<code>15, 7<\/code> left-to-right) reads normally again.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>root = [1,2,3,4,null,null,5]<\/code><\/p><p>Output: <code>[[1],[3,2],[4,5]]<\/code><\/p><p>Explanation: Level 0 is <code>[1]<\/code>. Level 1 is <code>2, 3<\/code> reversed to <code>[3, 2]<\/code>. Level 2 is <code>4, 5<\/code> read normally left-to-right (children of node 2 and node 3 respectively).<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The number of nodes in the tree is in the range <code>[0, 2000]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-100 &lt;= Node.val &lt;= 100<\/code><\/div>", "intuition": "<p>The straightforward extension of plain level-order BFS is: run the exact same level-by-level BFS as usual to collect every level as a left-to-right list, and then, as a post-processing pass, reverse every level whose index is odd. This is correct and still O(n), but it does two passes over the output \u2014 one to build it, one to fix direction \u2014 and it's easy to get the \"which levels get reversed\" parity backwards.<\/p><p>The pattern's insight avoids the second pass entirely: since we already have the current level's node values arriving one at a time as we pop from the queue, we can insert each value directly into its correct final position as we go. Keep a <code>deque<\/code> for the current level; when the direction is left-to-right, <code>append<\/code> new values to its right end; when the direction is right-to-left, <code>appendleft<\/code> them instead. Toggle a boolean flag after finishing each level. The queue itself (used to drive the BFS/track children) is completely separate from this per-level output deque, so traversal order for finding children is unaffected \u2014 only the order values land in the *output* changes.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. If <code>root<\/code> is <code>None<\/code>, return <code>[]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize <code>queue = deque([root])<\/code>, <code>result = []<\/code>, and a boolean <code>left_to_right = True<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. While <code>queue<\/code> is non-empty:<\/div><div class=\"li\" style=\"margin-left:18px\">a. <code>level_size = len(queue)<\/code> (snapshot, as in standard level-order BFS).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Create an empty <code>level_deque = deque()<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. Repeat <code>level_size<\/code> times: pop a node from the front of <code>queue<\/code>. If <code>left_to_right<\/code> is <code>True<\/code>, <code>level_deque.append(node.val)<\/code>; otherwise <code>level_deque.appendleft(node.val)<\/code>. Push the node's non-null children onto <code>queue<\/code> as usual.<\/div><div class=\"li\" style=\"margin-left:18px\">d. Append <code>list(level_deque)<\/code> to <code>result<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">e. Flip <code>left_to_right = not left_to_right<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. Return <code>result<\/code>.<\/div>", "solution": "<pre><span>from collections import deque<\/span><span>from typing import List, Optional<\/span><span><\/span><span><\/span><span>class TreeNode:<\/span><span>    def __init__(self, val=0, left=None, right=None):<\/span><span>        self.val = val<\/span><span>        self.left = left<\/span><span>        self.right = right<\/span><span><\/span><span><\/span><span>def zigzag_level_order(root: Optional[TreeNode]) -&gt; List[List[int]]:<\/span><span>    if root is None:<\/span><span>        return []<\/span><span><\/span><span>    result: List[List[int]] = []<\/span><span>    queue = deque([root])<\/span><span>    left_to_right = True<\/span><span><\/span><span>    while queue:<\/span><span>        level_size = len(queue)<\/span><span>        level_deque: deque = deque()<\/span><span>        for _ in range(level_size):<\/span><span>            node = queue.popleft()<\/span><span>            if left_to_right:<\/span><span>                level_deque.append(node.val)<\/span><span>            else:<\/span><span>                level_deque.appendleft(node.val)<\/span><span>            if node.left:<\/span><span>                queue.append(node.left)<\/span><span>            if node.right:<\/span><span>                queue.append(node.right)<\/span><span>        result.append(list(level_deque))<\/span><span>        left_to_right = not left_to_right<\/span><span><\/span><span>    return result<\/span><span><\/span><span><\/span><span>def build_tree(values: List[Optional[int]]) -&gt; Optional[TreeNode]:<\/span><span>    if not values or values[0] is None:<\/span><span>        return None<\/span><span>    it = iter(values)<\/span><span>    root = TreeNode(next(it))<\/span><span>    queue = deque([root])<\/span><span>    while queue:<\/span><span>        node = queue.popleft()<\/span><span>        try:<\/span><span>            left_val = next(it)<\/span><span>        except StopIteration:<\/span><span>            break<\/span><span>        if left_val is not None:<\/span><span>            node.left = TreeNode(left_val)<\/span><span>            queue.append(node.left)<\/span><span>        try:<\/span><span>            right_val = next(it)<\/span><span>        except StopIteration:<\/span><span>            break<\/span><span>        if right_val is not None:<\/span><span>            node.right = TreeNode(right_val)<\/span><span>            queue.append(node.right)<\/span><span>    return root<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    root1 = build_tree([3, 9, 20, None, None, 15, 7])<\/span><span>    print(zigzag_level_order(root1))  # Expected: [[3], [20, 9], [15, 7]]<\/span><span><\/span><span>    root2 = build_tree([1, 2, 3, 4, None, None, 5])<\/span><span>    print(zigzag_level_order(root2))  # Expected: [[1], [3, 2], [4, 5]]<\/span><\/pre>", "dry": "<p>Input: <code>root = [3,9,20,null,null,15,7]<\/code><\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>Level<\/th><th>left_to_right<\/th><th>popped (in queue order)<\/th><th>level_deque built<\/th><th>result so far<\/th><\/tr><tr><td>1<\/td><td>True<\/td><td><code>3<\/code><\/td><td>append 3 \u2192 <code>[3]<\/code><\/td><td><code>[[3]]<\/code><\/td><\/tr><tr><td>2<\/td><td>False<\/td><td><code>9<\/code>, then <code>20<\/code><\/td><td>appendleft 9 \u2192 <code>[9]<\/code>; appendleft 20 \u2192 <code>[20, 9]<\/code><\/td><td><code>[[3], [20, 9]]<\/code><\/td><\/tr><tr><td>3<\/td><td>True<\/td><td><code>15<\/code>, then <code>7<\/code><\/td><td>append 15 \u2192 <code>[15]<\/code>; append 7 \u2192 <code>[15, 7]<\/code><\/td><td><code>[[3], [20, 9], [15, 7]]<\/code><\/td><\/tr><\/table><\/div><p>The flag toggles after every level: <code>True \u2192 False \u2192 True<\/code>. Final answer: <code>[[3], [20, 9], [15, 7]]<\/code>, matching the expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 every node is visited once; <code>deque.append<\/code>/<code>appendleft<\/code> are both O(1).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) \u2014 for the queue (up to one level's width) and the output.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Using <code>append<\/code>/<code>appendleft<\/code> on a <code>deque<\/code> to build each level directly in its final order avoids a wasteful second reversal pass over already-built lists.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: reversing the wrong levels (off-by-one on parity) when using the post-processing approach, or forgetting to flip the direction flag on every single level, even levels that turn out to have only one node.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Binary Tree Level Order Traversal II<\/strong> (bottom-up order), <strong>Binary Tree Right Side View<\/strong>, <strong>Average of Levels in Binary Tree<\/strong>.<\/div>"}, {"level": "Hard", "title": "Word Ladder", "statement": "<p>You are given two words, <code>beginWord<\/code> and <code>endWord<\/code>, both of the same length, and a dictionary <code>wordList<\/code>. A <strong>transformation sequence<\/strong> from <code>beginWord<\/code> to <code>endWord<\/code> is a sequence of words <code>beginWord -&gt; s1 -&gt; s2 -&gt; ... -&gt; sk<\/code> such that:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Every adjacent pair of words differs by exactly one letter.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Every word <code>si<\/code> (for <code>1 &lt;= i &lt;= k<\/code>) must exist in <code>wordList<\/code>. Note that <code>beginWord<\/code> does not need to be in <code>wordList<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>sk == endWord<\/code>.<\/div><p>Given <code>beginWord<\/code>, <code>endWord<\/code>, and <code>wordList<\/code>, return the number of words in the <strong>shortest<\/strong> transformation sequence from <code>beginWord<\/code> to <code>endWord<\/code>, or <code>0<\/code> if no such sequence exists.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>beginWord = \"hit\"<\/code>, <code>endWord = \"cog\"<\/code>, <code>wordList = [\"hot\",\"dot\",\"dog\",\"lot\",\"log\",\"cog\"]<\/code><\/p><p>Output: <code>5<\/code><\/p><p>Explanation: One shortest transformation is <code>\"hit\" -&gt; \"hot\" -&gt; \"dot\" -&gt; \"dog\" -&gt; \"cog\"<\/code>, which has 5 words total.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>beginWord = \"hit\"<\/code>, <code>endWord = \"cog\"<\/code>, <code>wordList = [\"hot\",\"dot\",\"dog\",\"lot\",\"log\"]<\/code><\/p><p>Output: <code>0<\/code><\/p><p>Explanation: <code>endWord = \"cog\"<\/code> is not in <code>wordList<\/code>, so no valid transformation sequence can end at it.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= beginWord.length &lt;= 10<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>endWord.length == beginWord.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= wordList.length &lt;= 5000<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>wordList[i].length == beginWord.length<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>beginWord<\/code>, <code>endWord<\/code>, and every word in <code>wordList<\/code> consist of lowercase English letters only.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>beginWord != endWord<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 All words in <code>wordList<\/code> are unique.<\/div>", "intuition": "<p>A brute-force approach would explore every possible transformation path via DFS/backtracking: from the current word, try changing each letter to each of the 25 alternatives, recurse if the result is a valid dictionary word not yet used, and backtrack otherwise. This *can* find a valid path, but DFS naturally finds *some* path first, not necessarily the *shortest* one \u2014 guaranteeing minimality would require exploring all possible paths to their ends and comparing lengths, which is exponential and wasteful.<\/p><p>The key realization: this is secretly a shortest-path problem on an unweighted implicit graph, where each dictionary word (plus <code>beginWord<\/code>) is a \"node,\" and an edge connects two words if they differ by exactly one letter. \"Shortest path in an unweighted graph\" is exactly the signature that BFS solves optimally \u2014 BFS explores all nodes at distance 1, then all nodes at distance 2, and so on, so the very first time it reaches <code>endWord<\/code>, that path is guaranteed to be the shortest possible, with no need to explore further or compare alternatives.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Put <code>wordList<\/code> into a set <code>word_set<\/code> for O(1) membership checks. If <code>endWord<\/code> is not in <code>word_set<\/code>, return <code>0<\/code> immediately (it can never be reached).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize a queue with the pair <code>(beginWord, 1)<\/code> (word, current path length so far, counting <code>beginWord<\/code> itself), and a <code>visited<\/code> set containing <code>beginWord<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. While the queue is non-empty:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Pop <code>(word, level)<\/code> from the front.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>word == endWord<\/code>, return <code>level<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">c. For every position <code>i<\/code> in the word, and every lowercase letter <code>c<\/code> different from <code>word[i]<\/code>: build <code>candidate = word[:i] + c + word[i+1:]<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">d. If <code>candidate<\/code> is in <code>word_set<\/code> and not yet in <code>visited<\/code>: mark it visited, and enqueue <code>(candidate, level + 1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. If the queue empties out without ever reaching <code>endWord<\/code>, return <code>0<\/code>.<\/div>", "solution": "<pre><span>from collections import deque<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>def ladder_length(begin_word: str, end_word: str, word_list: List[str]) -&gt; int:<\/span><span>    word_set = set(word_list)<\/span><span>    if end_word not in word_set:<\/span><span>        return 0<\/span><span><\/span><span>    queue = deque([(begin_word, 1)])<\/span><span>    visited = {begin_word}<\/span><span>    alphabet = \"abcdefghijklmnopqrstuvwxyz\"<\/span><span><\/span><span>    while queue:<\/span><span>        word, level = queue.popleft()<\/span><span>        if word == end_word:<\/span><span>            return level<\/span><span>        for i in range(len(word)):<\/span><span>            for c in alphabet:<\/span><span>                if c == word[i]:<\/span><span>                    continue<\/span><span>                candidate = word[:i] + c + word[i + 1:]<\/span><span>                if candidate in word_set and candidate not in visited:<\/span><span>                    visited.add(candidate)<\/span><span>                    queue.append((candidate, level + 1))<\/span><span><\/span><span>    return 0<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(ladder_length(\"hit\", \"cog\", [\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"]))  # Expected: 5<\/span><span>    print(ladder_length(\"hit\", \"cog\", [\"hot\", \"dot\", \"dog\", \"lot\", \"log\"]))         # Expected: 0<\/span><\/pre>", "dry": "<p>Input: <code>beginWord = \"hit\"<\/code>, <code>endWord = \"cog\"<\/code>, <code>wordList = [\"hot\",\"dot\",\"dog\",\"lot\",\"log\",\"cog\"]<\/code><\/p><p><code>word_set = {\"hot\",\"dot\",\"dog\",\"lot\",\"log\",\"cog\"}<\/code>. <code>\"cog\"<\/code> is present, so we proceed.<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>Step<\/th><th>Popped (word, level)<\/th><th>New candidates found in word_set (unvisited)<\/th><th>Queue after<\/th><\/tr><tr><td>1<\/td><td><code>(\"hit\", 1)<\/code><\/td><td><code>\"hot\"<\/code><\/td><td><code>[(\"hot\", 2)]<\/code><\/td><\/tr><tr><td>2<\/td><td><code>(\"hot\", 2)<\/code><\/td><td><code>\"dot\"<\/code>, <code>\"lot\"<\/code><\/td><td><code>[(\"dot\", 3), (\"lot\", 3)]<\/code><\/td><\/tr><tr><td>3<\/td><td><code>(\"dot\", 3)<\/code><\/td><td><code>\"dog\"<\/code><\/td><td><code>[(\"lot\", 3), (\"dog\", 4)]<\/code><\/td><\/tr><tr><td>4<\/td><td><code>(\"lot\", 3)<\/code><\/td><td><code>\"log\"<\/code><\/td><td><code>[(\"dog\", 4), (\"log\", 4)]<\/code><\/td><\/tr><tr><td>5<\/td><td><code>(\"dog\", 4)<\/code><\/td><td><code>\"cog\"<\/code><\/td><td><code>[(\"log\", 4), (\"cog\", 5)]<\/code><\/td><\/tr><tr><td>6<\/td><td><code>(\"log\", 4)<\/code><\/td><td>(<code>\"cog\"<\/code> already visited)<\/td><td><code>[(\"cog\", 5)]<\/code><\/td><\/tr><tr><td>7<\/td><td><code>(\"cog\", 5)<\/code><\/td><td>word == endWord!<\/td><td>\u2014<\/td><\/tr><\/table><\/div><p>At step 7, <code>word == endWord<\/code>, so we return <code>level = 5<\/code>. This matches the expected output and corresponds exactly to the path <code>hit -&gt; hot -&gt; dot -&gt; dog -&gt; cog<\/code> (5 words).<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(N * L^2 * 26), where <code>N<\/code> is the number of words in <code>wordList<\/code> and <code>L<\/code> is the word length \u2014 for each word dequeued, we generate <code>L * 26<\/code> candidates, each costing O(L) to build the string and O(L) to hash for the set lookup.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(N * L) for <code>word_set<\/code> and <code>visited<\/code>.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 \"Shortest number of steps/transformations between two states\" is a strong signal to model the problem as an implicit graph and run BFS, not DFS \u2014 DFS finds *a* path, BFS guarantees the *shortest* one.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: marking a word visited only *after* popping it from the queue instead of at the moment it's enqueued \u2014 this lets the same word be added to the queue multiple times from different parents, wasting work and potentially breaking the level count.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 For very large dictionaries, a bidirectional BFS (growing the search simultaneously from <code>beginWord<\/code> and <code>endWord<\/code> and stopping when the two frontiers meet) dramatically reduces the search space \u2014 a standard follow-up optimization for this exact problem.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Word Ladder II<\/strong> (return every shortest transformation sequence, not just the count), <strong>Rotting Oranges<\/strong> (multi-source BFS on a grid), <strong>Minimum Genetic Mutation<\/strong>.<\/div>"}], "07_tree_bfs-done", MORE);
+</script>
+</body>
+</html>

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Top K Elements — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Top K Elements</h1>
+<p>Pattern 13 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Top K Elements',
+story:'A podium has only k places. A new athlete only needs to beat the weakest person on the podium.',
+idea:'Keep a <strong>min-heap of size k</strong>. The weakest of the best sits on top. Push, and if size passes k, pop.',
+clues:['k largest, smallest, most frequent','kth element','closest k points'],
+demo:'Find the 3rd largest in <code>[3,2,1,5,6,4]</code>.',
+code:`def kth_largest(nums, k):
+    heap = []                              #@start
+    for x in nums:
+        heappush(heap, x)                  #@push
+        if len(heap) > k:
+            heappop(heap)                  #@pop
+    return heap[0]                         #@end`,
+trace(s){const a=[3,2,1,5,6,4],h=[];const v=i=>[A(a,{p:{x:i}}),S('min-heap (smallest first)',h)];
+s('start','Empty podium with 3 places.',v(-1));
+a.forEach((x,i)=>{h.push(x);h.sort((p,q)=>p-q);s('push',`Add ${x}.`,v(i));if(h.length>3){const min=h[0],max=h.at(-1);h.shift();s('pop',`Too many. Remove the smallest, ${min}.`,v(i),{},['Size is 4. Who leaves?',[`${min}`,`${max}`],0]);}});
+s('end',`Top of heap is the answer: ${h[0]}.`,v(-1));},
+cost:'O(n log k) time, O(k) space.',
+traps:['k largest uses a MIN-heap.','For k smallest, push negatives.','Top frequent: count first, then heap.'],
+quiz:[['Top 10 search terms from a huge log.',true,'Count, then heap of size 10.'],['Sort everything.',false,'Just sort.'],['K points closest to the origin.',true,'Heap of size k.'],['Is there a cycle?',false,'Fast and slow.']],
+recall:[['Why min-heap for largest?','You need quick access to the one to evict.'],['Beats sorting when?','k is much smaller than n, or data streams in.']]};
+const MORE = {brute:['Sort everything',n=>n*Math.log2(n),'Heap of size 10',n=>n*Math.log2(10)],
+drive:{intro:'Keep the <strong>3 largest</strong>. You are the heap.',hint:'Only beat the smallest one on the podium.',
+init:()=>({in:[7,2,9,4,8,1],top:[]}),view:t=>[S('waiting',t.in),S('podium (smallest first)',t.top)],
+ask:t=>`${t.in[0]} arrives.`,actions:()=>['Add it','Replace the smallest','Ignore it'],right:t=>t.top.length<3?0:t.in[0]>t.top[0]?1:2,
+go:t=>{const x=t.in.shift();if(t.top.length<3)t.top.push(x);else if(x>t.top[0])t.top[0]=x;t.top.sort((a,b)=>a-b);return 'Podium updated.';},done:t=>t.in.length?'':'Top 3: '+t.top+'. The 3rd largest is '+t.top[0]+'.'},
+first:{title:'Walkthrough: kth largest',inputs:{nums:[3,2,1,5,6,4],k:3},check:v=>v.k<1||v.k>v.nums.length?'k must be between 1 and the length.':'',
+trace(s,{nums:a,k}){const h=[];const v=i=>[A(a,{p:{x:i}}),S('min-heap',h)];s('start','Empty heap.',v(-1));a.forEach((x,i)=>{h.push(x);h.sort((p,q)=>p-q);s('push',`Add ${x}.`,v(i));if(h.length>k){const m=h[0],big=h.at(-1);h.shift();s('pop',`Remove the smallest, ${m}.`,v(i),{},m!==big?['Who leaves?',[`${m}`,`${big}`],0]:null);}});s('end',`Answer: ${h[0]}.`,v(-1));}},
+walks:[
+{title:'Walkthrough: top k frequent (medium)',intro:'Count first, then keep the k most frequent in a heap.',inputs:{nums:[1,1,1,2,2,3],k:2},check:v=>v.k<1||v.k>new Set(v.nums).size?'k must be between 1 and the number of distinct values.':'',
+code:`def top_k(nums, k):
+    count = Counter(nums)                  #@count
+    heap = []
+    for val, c in count.items():
+        heappush(heap, (c, val))           #@push
+        if len(heap) > k: heappop(heap)    #@pop
+    return [v for c, v in heap]            #@end`,
+trace(s,{nums:a,k}){const c=new Map();a.forEach(x=>c.set(x,(c.get(x)||0)+1));const h=[];const v=()=>[A(a),S('counts value×times',[...c].map(([x,n])=>x+'×'+n)),S('heap (rarest first)',h.map(x=>x[1]+'×'+x[0]))];
+s('count','Count every value.',v());for(const [x,n] of c){h.push([n,x]);h.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);s('push',`Push ${x} with count ${n}.`,v());if(h.length>k){const [m,out]=h[0],keep=h.at(-1)[1];h.shift();s('pop',`Drop ${out}, the rarest (${m}).`,v(),{},['Who is dropped?',[`${out}`,`${keep}`],0]);}}s('end',`Top ${k}: ${h.map(x=>x[1]).reverse()}.`,v());}},
+{title:'Walkthrough: reorganize string (hard)',intro:'Always place the most frequent letter that differs from the last one.',inputs:{text:'aaabbc'},check:v=>v.text.length>12?'At most 12 characters.':'',
+code:`def reorganize(s):
+    heap = [(-n, c) for c, n in Counter(s).items()]; heapify(heap)   #@start
+    out, held = [], None
+    while heap:
+        n, c = heappop(heap)               #@take
+        out.append(c)
+        if held: heappush(heap, held)      #@release
+        held = (n + 1, c) if n + 1 else None
+    return "".join(out) if len(out) == len(s) else ""   #@end`,
+trace(s,{text}){const c={};for(const x of text)c[x]=(c[x]||0)+1;let h=Object.entries(c),held=null,out='';const sort=()=>h.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));sort();const v=()=>[S('heap',h.map(x=>x[0]+'×'+x[1])),S('on hold',held?[held[0]+'×'+held[1]]:[]),S('result',[out])];
+s('start','Most frequent letter on top.',v());while(h.length){const other=h[1]?.[0],[ch,n]=h.shift();out+=ch;s('take',`Place "${ch}".`,v(),{},other?['Which letter goes next?',[ch,other],0]:null);if(held){h.push(held);sort();s('release',`"${held[0]}" may be used again.`,v());}held=n>1?[ch,n-1]:null;}
+s('end',out.length===text.length?`Answer: ${out}.`:'One letter is left over: impossible, return "".',v());}}]};
+mount(LESSON, [{"level": "Easy", "title": "Kth Largest Element in an Array", "statement": "<p>Given an integer array <code>nums<\/code> and an integer <code>k<\/code>, return the <code>k<\/code>-th largest element in the array.<\/p><p>Note that \"k-th largest\" means the k-th largest element in <strong>sorted (descending) order<\/strong>, not the k-th *distinct* element. For example, in <code>[3, 3, 2]<\/code>, the 2nd largest element is <code>3<\/code> (there are two 3's; the sequence sorted descending is <code>[3, 3, 2]<\/code>, and the 2nd position holds <code>3<\/code>).<\/p><p>You must solve it without fully sorting the array where possible (or at least understand and demonstrate the heap-based approach), since sorting the entire array is more work than necessary just to find one order statistic.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>nums = [3, 2, 1, 5, 6, 4]<\/code>, <code>k = 2<\/code><\/p><p>Output: <code>5<\/code><\/p><p>Explanation: Sorted descending: <code>[6, 5, 4, 3, 2, 1]<\/code>. The 2nd largest is <code>5<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>nums = [3, 2, 3, 1, 2, 4, 5, 5, 6]<\/code>, <code>k = 4<\/code><\/p><p>Output: <code>4<\/code><\/p><p>Explanation: Sorted descending: <code>[6, 5, 5, 4, 3, 3, 2, 2, 1]<\/code>. The 4th largest is <code>4<\/code>.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= k &lt;= nums.length &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^4 &lt;= nums[i] &lt;= 10^4<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: Sort the entire array in descending order and return <code>nums[k-1]<\/code>. This costs O(n log n) time and, if we needed to repeat the query for many different <code>k<\/code> values or on a growing stream, we'd be resorting the whole array every time \u2014 wasteful when we only care about a small set of \"top\" elements.<\/p><p><strong>What's inefficient<\/strong>: Full sorting determines the *complete* order of every element, but we only need the relative order of the top <code>k<\/code> elements \u2014 the rest of the array's internal ordering is irrelevant to the answer.<\/p><p><strong>The insight<\/strong>: Maintain a <strong>min-heap of size k<\/strong>. Push elements onto the heap one at a time; whenever the heap grows past size <code>k<\/code>, pop the smallest element off. After processing the entire array, the heap contains exactly the <code>k<\/code> largest elements seen so far, and the smallest element remaining in that heap (the heap's root) is precisely the k-th largest element overall \u2014 because everything smaller than it has already been evicted, and everything currently in the heap is one of the top <code>k<\/code>. This runs in O(n log k) time, which beats O(n log n) whenever <code>k<\/code> is much smaller than <code>n<\/code>, and it generalizes naturally to streaming input (you never need to see the whole array at once).<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Initialize an empty min-heap <code>heap<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. For each number <code>num<\/code> in <code>nums<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Push <code>num<\/code> onto <code>heap<\/code>.<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>len(heap) &gt; k<\/code>, pop the smallest element off the heap.<\/div><div class=\"li\" style=\"margin-left:0px\">3. After processing all elements, the heap's root (smallest element in the heap) is the k-th largest element in the array \u2014 return it.<\/div>", "solution": "<pre><span>import heapq<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>def find_kth_largest(nums: List[int], k: int) -&gt; int:<\/span><span>    \"\"\"Return the k-th largest element using a size-k min-heap.\"\"\"<\/span><span>    heap: List[int] = []<\/span><span>    for num in nums:<\/span><span>        heapq.heappush(heap, num)<\/span><span>        if len(heap) &gt; k:<\/span><span>            heapq.heappop(heap)<\/span><span>    return heap[0]  # root of the min-heap = k-th largest overall<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(find_kth_largest([3, 2, 1, 5, 6, 4], 2))                  # Expected: 5<\/span><span>    print(find_kth_largest([3, 2, 3, 1, 2, 4, 5, 5, 6], 4))         # Expected: 4<\/span><\/pre>", "dry": "<p>Trace <code>nums = [3, 2, 1, 5, 6, 4]<\/code>, <code>k = 2<\/code>.<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>Step<\/th><th>num<\/th><th>Push<\/th><th>Heap contents (as a set, min-heap)<\/th><th>Size &gt; k?<\/th><th>Pop smallest<\/th><th>Heap after<\/th><\/tr><tr><td>1<\/td><td>3<\/td><td>push 3<\/td><td>{3}<\/td><td>no (size 1)<\/td><td>-<\/td><td>{3}<\/td><\/tr><tr><td>2<\/td><td>2<\/td><td>push 2<\/td><td>{2, 3}<\/td><td>no (size 2)<\/td><td>-<\/td><td>{2, 3}<\/td><\/tr><tr><td>3<\/td><td>1<\/td><td>push 1<\/td><td>{1, 2, 3}<\/td><td>yes (size 3 &gt; 2)<\/td><td>pop 1<\/td><td>{2, 3}<\/td><\/tr><tr><td>4<\/td><td>5<\/td><td>push 5<\/td><td>{2, 3, 5}<\/td><td>yes (size 3 &gt; 2)<\/td><td>pop 2<\/td><td>{3, 5}<\/td><\/tr><tr><td>5<\/td><td>6<\/td><td>push 6<\/td><td>{3, 5, 6}<\/td><td>yes (size 3 &gt; 2)<\/td><td>pop 3<\/td><td>{5, 6}<\/td><\/tr><tr><td>6<\/td><td>4<\/td><td>push 4<\/td><td>{4, 5, 6}<\/td><td>yes (size 3 &gt; 2)<\/td><td>pop 4<\/td><td>{5, 6}<\/td><\/tr><\/table><\/div><p>Final heap: <code>{5, 6}<\/code>. The smallest element in this heap (its root) is <code>5<\/code>, which is the 2nd largest element overall \u2014 matches the expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n log k) \u2014 each of the n elements triggers at most one push and one pop on a heap of size at most k+1, and each heap operation costs O(log k).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(k) \u2014 the heap never holds more than k elements at a time.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The core Top-K idiom: use a <strong>min-heap of size k<\/strong> to find the k largest elements (the heap's root is the smallest of the \"keepers\", making it cheap to evict); symmetrically, use a <strong>max-heap of size k<\/strong> to find the k smallest elements.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 A common mistake is using a max-heap of the whole array (or a min-heap without capping its size at k) \u2014 that degrades back to O(n log n) and defeats the purpose of the pattern.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Python's <code>heapq<\/code> module only provides a min-heap; to simulate a max-heap, push negated values (<code>-num<\/code>) \u2014 useful to remember for variants of this pattern.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Top K Frequent Elements<\/strong> (heap keyed by frequency instead of raw value) and <strong>Kth Largest Element in a Stream<\/strong> (LeetCode #703 \u2014 same heap idea, but the heap persists across repeated <code>add<\/code> calls instead of being built once).<\/div>"}, {"level": "Medium", "title": "Top K Frequent Elements", "statement": "<p>Given an integer array <code>nums<\/code> and an integer <code>k<\/code>, return the <code>k<\/code> most <strong>frequent<\/strong> elements in the array. You may return the answer in any order.<\/p><p>The twist compared to the Easy version of this pattern: instead of ranking raw values, you must first derive a ranking key (frequency of occurrence) via preprocessing, and it is <strong>guaranteed<\/strong> that the answer (the set of k most frequent elements) is unique \u2014 i.e., there won't be an unresolvable tie for the k-th spot that makes the answer ambiguous.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>nums = [1, 1, 1, 2, 2, 3]<\/code>, <code>k = 2<\/code><\/p><p>Output: <code>[1, 2]<\/code><\/p><p>Explanation: Frequencies are <code>1 -&gt; 3<\/code>, <code>2 -&gt; 2<\/code>, <code>3 -&gt; 1<\/code>. The two most frequent are <code>1<\/code> and <code>2<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>nums = [1]<\/code>, <code>k = 1<\/code><\/p><p>Output: <code>[1]<\/code><\/p><p>Explanation: Only one distinct element exists, so it is trivially the most frequent.<\/p><p><strong>Example 3<\/strong><\/p><p>Input: <code>nums = [4, 4, 1, 1, 1, 2, 2, 2, 2]<\/code>, <code>k = 2<\/code><\/p><p>Output: <code>[2, 1]<\/code> (order doesn't matter \u2014 <code>[1, 2]<\/code> is equally valid)<\/p><p>Explanation: Frequencies: <code>4 -&gt; 2<\/code>, <code>1 -&gt; 3<\/code>, <code>2 -&gt; 4<\/code>. The two most frequent are <code>2<\/code> (count 4) and <code>1<\/code> (count 3).<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 10^5<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^4 &lt;= nums[i] &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>k<\/code> is in the range <code>[1, number of distinct elements in nums]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 It is guaranteed that the answer is unique.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Your algorithm's time complexity should be better than O(n log n), where n is the array's size (i.e., you should not need to fully sort all n elements by frequency).<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Count frequencies with a hash map (O(n)), then sort the map's <code>(value, frequency)<\/code> pairs by frequency descending (O(d log d), where d = number of distinct elements), and take the first <code>k<\/code>. This works but the problem explicitly asks for something faster than O(n log n) \u2014 full sorting of all distinct keys is more work than needed just to identify the top <code>k<\/code>.<\/p><p><strong>What's inefficient<\/strong>: Just like ranking raw values in the Easy problem, fully sorting all distinct frequencies determines the *complete* order of every element's rank, but we only need to identify the top <code>k<\/code> \u2014 the relative order of the remaining <code>d - k<\/code> elements is irrelevant.<\/p><p><strong>The insight<\/strong>: This is the exact same size-k min-heap idiom as \"Kth Largest Element in an Array\", just with the heap ordered by a <strong>derived key (frequency)<\/strong> instead of the raw value:<\/p><div class=\"li\" style=\"margin-left:0px\">1. First pass: build a frequency map with a hash map, O(n).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Push each <code>(frequency, value)<\/code> pair from the map onto a min-heap, popping whenever the heap exceeds size <code>k<\/code> (comparing by frequency). This costs O(d log k), where d is the number of distinct values (d &lt;= n).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Whatever remains in the heap at the end is exactly the k most frequent elements.<\/div><p>This achieves O(n + d log k) overall, which is asymptotically better than O(n log n) whenever k is small relative to d \u2014 satisfying the problem's explicit performance requirement.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Build a frequency dictionary <code>freq<\/code> mapping each distinct value in <code>nums<\/code> to its occurrence count \u2014 one linear pass.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize an empty min-heap <code>heap<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">3. For each <code>(value, count)<\/code> pair in <code>freq.items()<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Push the tuple <code>(count, value)<\/code> onto <code>heap<\/code> (Python tuples compare lexicographically, so this orders by count first).<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>len(heap) &gt; k<\/code>, pop the smallest-count element off the heap.<\/div><div class=\"li\" style=\"margin-left:0px\">4. After processing all distinct values, <code>heap<\/code> contains exactly the k pairs with the highest frequency.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Extract and return just the <code>value<\/code> from each remaining <code>(count, value)<\/code> pair (order doesn't matter per the problem statement).<\/div>", "solution": "<pre><span>import heapq<\/span><span>from collections import Counter<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>def top_k_frequent(nums: List[int], k: int) -&gt; List[int]:<\/span><span>    \"\"\"Return the k most frequent elements using a frequency map + size-k min-heap.\"\"\"<\/span><span>    freq = Counter(nums)  # O(n): value -&gt; count<\/span><span><\/span><span>    heap: List[tuple] = []<\/span><span>    for value, count in freq.items():<\/span><span>        heapq.heappush(heap, (count, value))<\/span><span>        if len(heap) &gt; k:<\/span><span>            heapq.heappop(heap)<\/span><span><\/span><span>    return [value for _, value in heap]<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(sorted(top_k_frequent([1, 1, 1, 2, 2, 3], 2)))              # Expected: [1, 2]<\/span><span>    print(top_k_frequent([1], 1))                                    # Expected: [1]<\/span><span>    print(sorted(top_k_frequent([4, 4, 1, 1, 1, 2, 2, 2, 2], 2)))     # Expected: [1, 2]<\/span><\/pre>", "dry": "<p>Trace <code>nums = [1, 1, 1, 2, 2, 3]<\/code>, <code>k = 2<\/code>.<\/p><p><strong>Step 1 \u2014 build frequency map:<\/strong><\/p><p><code>freq = {1: 3, 2: 2, 3: 1}<\/code><\/p><p><strong>Step 2 \u2014 push each (count, value) pair onto a size-2 min-heap:<\/strong><\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>Pair pushed<\/th><th>Heap contents (as a set)<\/th><th>Size &gt; k=2?<\/th><th>Pop smallest<\/th><th>Heap after<\/th><\/tr><tr><td>(3, 1)<\/td><td>{(3,1)}<\/td><td>no (size 1)<\/td><td>-<\/td><td>{(3,1)}<\/td><\/tr><tr><td>(2, 2)<\/td><td>{(2,2), (3,1)}<\/td><td>no (size 2)<\/td><td>-<\/td><td>{(2,2), (3,1)}<\/td><\/tr><tr><td>(1, 3)<\/td><td>{(1,3), (2,2), (3,1)}<\/td><td>yes (size 3 &gt; 2)<\/td><td>pop (1,3)<\/td><td>{(2,2), (3,1)}<\/td><\/tr><\/table><\/div><p><strong>Step 3 \u2014 extract values:<\/strong> the heap now holds <code>{(2, 2), (3, 1)}<\/code>. Extracting the second element of each tuple gives <code>[2, 1]<\/code> (or <code>[1, 2]<\/code> depending on extraction order) \u2014 matching the expected output <code>[1, 2]<\/code> (order-independent).<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n + d log k), where n = <code>len(nums)<\/code> and d = number of distinct values (d &lt;= n). Building the frequency map is O(n); each of the d heap pushes/pops costs O(log k). This is strictly better than O(n log n) whenever k is small.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(d + k) \u2014 O(d) for the frequency map, O(k) for the heap.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The Top-K pattern generalizes cleanly: the heap can be ordered by any derived ranking key (frequency, distance, custom score), not just the raw element value \u2014 always push a tuple <code>(key, payload)<\/code> so the heap orders by key while you keep the original item alongside.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 A common mistake is sorting all distinct <code>(value, frequency)<\/code> pairs fully (O(d log d)) when the problem explicitly asks for better than O(n log n) \u2014 recognize that \"top k\" almost never requires a full sort.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Python's <code>Counter.most_common(k)<\/code> internally does something equivalent to this heap approach and is a handy one-liner alternative once you understand the underlying technique.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Kth Largest Element in an Array<\/strong> (same heap idea on raw values, simpler baseline) and <strong>K Closest Points to Origin<\/strong> (heap ordered by Euclidean/squared distance as the derived key) and <strong>Reorganize String<\/strong> (frequency-ordered max-heap combined with greedy placement \u2014 a harder variant).<\/div>"}, {"level": "Hard", "title": "Reorganize String", "statement": "<p>Given a string <code>s<\/code>, rearrange the characters of <code>s<\/code> so that no two adjacent characters are the same. Return <strong>any<\/strong> valid rearrangement. If no valid rearrangement exists (i.e., it is impossible to separate all repeated characters), return an empty string <code>\"\"<\/code>.<\/p><p>This escalates the Top-K-Elements pattern: it's no longer enough to just identify the top frequencies \u2014 you must repeatedly extract the *currently* most frequent remaining character and greedily place it, while enforcing an adjacency constraint (never place the same character you just placed), which requires the heap to be re-queried after every single placement.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>s = \"aab\"<\/code><\/p><p>Output: <code>\"aba\"<\/code><\/p><p>Explanation: <code>\"aab\"<\/code> rearranged so no two adjacent characters match. <code>\"aba\"<\/code> is the only such arrangement (up to the trivial identity).<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>s = \"aaab\"<\/code><\/p><p>Output: <code>\"\"<\/code><\/p><p>Explanation: <code>'a'<\/code> appears 3 times out of a string of length 4. Since <code>3 &gt; ceil(4/2) = 2<\/code>, it is impossible to place all three <code>'a'<\/code>s without two of them ending up adjacent \u2014 no valid rearrangement exists.<\/p><p><strong>Example 3<\/strong><\/p><p>Input: <code>s = \"vvvlo\"<\/code><\/p><p>Output: <code>\"vlvov\"<\/code> (one valid answer among several)<\/p><p>Explanation: <code>'v'<\/code> appears 3 times, <code>'l'<\/code> and <code>'o'<\/code> once each, length 5. <code>3 &lt;= ceil(5/2) = 3<\/code>, so it's exactly at the feasibility boundary \u2014 a valid arrangement exists, and <code>\"vlvov\"<\/code> has no two adjacent characters equal.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= s.length &lt;= 500<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>s<\/code> consists of lowercase English letters only.<\/div>", "intuition": "<p><strong>Brute force<\/strong>: Generate all permutations of <code>s<\/code> and check each for the no-adjacent-duplicates property, returning the first valid one found. This is O(n!) \u2014 completely infeasible even for modest string lengths, and it ignores the obvious structure of the problem (character frequency is all that matters).<\/p><p><strong>What's inefficient<\/strong>: A brute-force permutation search treats every character as distinguishable and explores orderings that are obviously doomed (e.g., placing three <code>'a'<\/code>s consecutively) without any lookahead. The real constraint is entirely frequency-driven: intuitively, if any character's count exceeds \"half\" the string (rounded up), it becomes impossible to spread it out enough to avoid adjacency, no matter the arrangement.<\/p><p><strong>The insight (Greedy + Heap)<\/strong>: At every step of building the output string, the safest choice is to place the character that currently has the <strong>highest remaining frequency<\/strong> (as long as it isn't the same as the character just placed) \u2014 placing the most abundant character first leaves the most \"room\" later for the less frequent ones. This greedy rule is enforced efficiently with a <strong>max-heap keyed by remaining frequency<\/strong> (the Top-K-Elements idiom, but continuously re-queried rather than built once):<\/p><div class=\"li\" style=\"margin-left:0px\">1. Push every distinct <code>(count, char)<\/code> onto a max-heap.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Repeatedly pop the most frequent character, append it to the result, decrement its count, and \u2014 critically \u2014 <strong>hold it back for one round<\/strong> (don't push it back immediately) so it can't be chosen again as the very next character. Push the *previous* round's used character back into the heap only after placing the current one (as long as it still has remaining count).<\/div><div class=\"li\" style=\"margin-left:0px\">3. If at some point the heap is empty but the previously-held-back character still has count remaining, no valid placement exists \u2014 return <code>\"\"<\/code>.<\/div><p>A quick feasibility pre-check also falls out of this reasoning: if <code>max_count &gt; ceil(n / 2)<\/code>, it's mathematically impossible to interleave that character enough, so we can short-circuit and return <code>\"\"<\/code> immediately (this is <code>max_count &gt; (n + 1) // 2<\/code> in integer arithmetic).<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Count the frequency of each character in <code>s<\/code> using a hash map, e.g. <code>Counter(s)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Let <code>n = len(s)<\/code>. If <code>max(freq.values()) &gt; (n + 1) // 2<\/code>, return <code>\"\"<\/code> immediately \u2014 no valid arrangement can exist.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Build a max-heap of <code>(-count, char)<\/code> pairs for every distinct character (negate counts since Python's <code>heapq<\/code> is a min-heap).<\/div><div class=\"li\" style=\"margin-left:0px\">4. Initialize <code>result = []<\/code> and <code>prev = None<\/code> (a placeholder representing \"no character on hold\").<\/div><div class=\"li\" style=\"margin-left:0px\">5. While the heap is not empty:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Pop the most frequent remaining character <code>(count, char)<\/code> (remember: <code>count<\/code> is stored negated).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Append <code>char<\/code> to <code>result<\/code>; increment <code>count<\/code> toward zero (since it's negative, i.e., <code>count += 1<\/code>).<\/div><div class=\"li\" style=\"margin-left:18px\">c. If <code>prev<\/code> is currently held and still has remaining count (<code>prev_count &lt; 0<\/code>), push <code>prev<\/code> back onto the heap now that one placement has passed since it was used.<\/div><div class=\"li\" style=\"margin-left:18px\">d. Set <code>prev = (count, char)<\/code> \u2014 hold the character just used so it can't be immediately reused next iteration.<\/div><div class=\"li\" style=\"margin-left:0px\">6. After the loop, if <code>len(result) != n<\/code>, some character(s) still had unplaced remaining count when the heap ran dry \u2014 return <code>\"\"<\/code>. Otherwise, join <code>result<\/code> into a string and return it.<\/div>", "solution": "<pre><span>import heapq<\/span><span>from collections import Counter<\/span><span><\/span><span><\/span><span>def reorganize_string(s: str) -&gt; str:<\/span><span>    \"\"\"Rearrange s so no two adjacent characters match, via greedy + max-heap<\/span><span>    (Top-K-Elements idiom, re-queried after every placement).\"\"\"<\/span><span>    n = len(s)<\/span><span>    freq = Counter(s)<\/span><span><\/span><span>    max_count = max(freq.values())<\/span><span>    if max_count &gt; (n + 1) // 2:<\/span><span>        return \"\"  # provably impossible to separate the most frequent char enough<\/span><span><\/span><span>    # Max-heap simulated with negated counts.<\/span><span>    heap = [(-count, char) for char, count in freq.items()]<\/span><span>    heapq.heapify(heap)<\/span><span><\/span><span>    result = []<\/span><span>    prev = None  # (count, char) held back for exactly one round<\/span><span><\/span><span>    while heap:<\/span><span>        count, char = heapq.heappop(heap)<\/span><span>        result.append(char)<\/span><span>        count += 1  # move count closer to 0 (it's stored negated)<\/span><span><\/span><span>        if prev is not None and prev[0] &lt; 0:<\/span><span>            heapq.heappush(heap, prev)<\/span><span><\/span><span>        prev = (count, char)<\/span><span><\/span><span>    if len(result) != n:<\/span><span>        return \"\"  # ran out of distinct choices before placing everything<\/span><span><\/span><span>    return \"\".join(result)<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    out1 = reorganize_string(\"aab\")<\/span><span>    print(out1, all(out1[i] != out1[i + 1] for i in range(len(out1) - 1)))  # \"aba\" True<\/span><span><\/span><span>    print(reorganize_string(\"aaab\"))  # Expected: \"\"<\/span><span><\/span><span>    out3 = reorganize_string(\"vvvlo\")<\/span><span>    print(out3, all(out3[i] != out3[i + 1] for i in range(len(out3) - 1)))  # some valid arrangement, True<\/span><\/pre>", "dry": "<p>Trace <code>s = \"aab\"<\/code>.<\/p><p><strong>Step 1 \u2014 frequency count:<\/strong> <code>freq = {'a': 2, 'b': 1}<\/code>, <code>n = 3<\/code>.<\/p><p><strong>Step 2 \u2014 feasibility check:<\/strong> <code>max_count = 2<\/code>, <code>(n + 1) // 2 = 2<\/code>. <code>2 &gt; 2<\/code> is false, so it's feasible \u2014 proceed.<\/p><p><strong>Step 3 \u2014 build max-heap<\/strong> of <code>(-count, char)<\/code>: <code>[(-2, 'a'), (-1, 'b')]<\/code> (heapified as a min-heap on negated counts, so <code>-2<\/code> \u2014 the most frequent \u2014 pops first).<\/p><p><strong>Step 4 \u2014 greedy placement loop:<\/strong><\/p><p>Initialize <code>result = []<\/code>, <code>prev = None<\/code>.<\/p><p>*Iteration 1:*<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop most frequent: <code>(-2, 'a')<\/code> \u2192 <code>count = -2<\/code>, <code>char = 'a'<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Append <code>'a'<\/code> \u2192 <code>result = ['a']<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Increment count: <code>count = -2 + 1 = -1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>prev<\/code> is <code>None<\/code>, nothing to push back.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Set <code>prev = (-1, 'a')<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Heap now: <code>[(-1, 'b')]<\/code>.<\/div><p>*Iteration 2:*<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop most frequent: <code>(-1, 'b')<\/code> \u2192 <code>count = -1<\/code>, <code>char = 'b'<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Append <code>'b'<\/code> \u2192 <code>result = ['a', 'b']<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Increment count: <code>count = -1 + 1 = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>prev = (-1, 'a')<\/code> has <code>prev_count = -1 &lt; 0<\/code>, so push it back: heap now <code>[(-1, 'a')]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Set <code>prev = (0, 'b')<\/code> (count 0 means <code>'b'<\/code> is exhausted, but we still hold it per the algorithm \u2014 it simply won't be pushed back next round since its count isn't <code>&lt; 0<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Heap now: <code>[(-1, 'a')]<\/code>.<\/div><p>*Iteration 3:*<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop most frequent: <code>(-1, 'a')<\/code> \u2192 <code>count = -1<\/code>, <code>char = 'a'<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Append <code>'a'<\/code> \u2192 <code>result = ['a', 'b', 'a']<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Increment count: <code>count = -1 + 1 = 0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>prev = (0, 'b')<\/code> has <code>prev_count = 0<\/code>, which is not <code>&lt; 0<\/code>, so it is NOT pushed back (correctly \u2014 <code>'b'<\/code> has no remaining count).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Set <code>prev = (0, 'a')<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Heap now: <code>[]<\/code> (empty).<\/div><p>Loop ends (heap empty). <code>len(result) = 3 = n<\/code>. Join: <code>\"aba\"<\/code> \u2014 matches the expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n log u), where n = <code>len(s)<\/code> and u = number of distinct characters (u &lt;= 26 for lowercase English letters, so this is effectively O(n)). Building the heap costs O(u), and each of the n placements does at most one push and one pop, each O(log u).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(u) for the heap and frequency map, plus O(n) for the output buffer.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This is the \"Greedy + Heap\" escalation of Top-K-Elements: instead of building the heap once and reading off a fixed answer, you repeatedly re-extract the current maximum and feed a modified value back in \u2014 a pattern that recurs in Task Scheduler, Rearrange String k Distance Apart, and other \"greedily pick the currently-best option under a cooldown/adjacency constraint\" problems.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The \"hold back for exactly one round\" trick (via the <code>prev<\/code> variable) is the standard way to implement an adjacency/cooldown constraint on top of a max-heap \u2014 a common mistake is pushing the just-used character back into the heap immediately, which allows illegal adjacent repeats.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The feasibility short-circuit (<code>max_count &gt; (n + 1) // 2<\/code> implies impossible) is a classic pigeonhole-principle argument worth memorizing \u2014 it lets you fail fast without running the full greedy simulation.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Task Scheduler<\/strong> (LeetCode #621 \u2014 same greedy-max-heap-with-cooldown idea, but with a fixed cooldown length <code>n<\/code> instead of a strict adjacency-of-1 constraint) and <strong>Rearrange String k Distance Apart<\/strong> (generalizes the \"distance 1\" constraint here to an arbitrary distance <code>k<\/code>).<\/div>"}], "13_top_k_elements-done", MORE);
+</script>
+</body>
+</html>

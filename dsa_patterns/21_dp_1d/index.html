@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Dynamic Programming: 1D — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Dynamic Programming: 1D</h1>
+<p>Pattern 21 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Dynamic Programming: 1D',
+story:'Climbing stairs, someone asks how many ways to reach step 10. If you already wrote the answers for steps 9 and 8 on the wall, just add them.',
+idea:'Define <strong>dp[i]</strong> in one sentence. Find how it is built from earlier entries. Fill from small to big.',
+clues:['number of ways','maximum or minimum with choices','answer for n depends on smaller n'],
+demo:'House Robber: you cannot rob neighbours. Houses: <code>[2,7,9,3,1]</code>.',
+code:`def rob(a):
+    dp = [0] * len(a)
+    for i, x in enumerate(a):
+        skip = dp[i-1] if i >= 1 else 0
+        take = x + (dp[i-2] if i >= 2 else 0)   #@think
+        dp[i] = max(skip, take)            #@write
+    return dp[-1]                          #@end`,
+trace(s){const a=[2,7,9,3,1],dp=a.map(()=>'·');const v=i=>[A(a,{p:{house:i}}),A(dp,{p:{i},hit:i>0?[i-1]:[]})];
+a.forEach((x,i)=>{const skip=i>0?dp[i-1]:0,take=x+(i>1?dp[i-2]:0);s('think',`House ${i}: skip gives ${skip}, rob gives ${take}.`,v(i));dp[i]=Math.max(skip,take);s('write',`Keep the better one: dp[${i}] = ${dp[i]}.`,v(i),{},i?['Which is better here?',['Rob it','Skip it'],take>=skip?0:1]:null);});
+s('end',`Best loot: ${dp.at(-1)}.`,[A(a),A(dp,{hit:[4]})]);},
+cost:'O(n) time, O(n) space, reducible to two variables.',
+traps:['Write the meaning of dp[i] before any code.','Get base cases right.','Circular houses: solve twice, without first or without last.'],
+quiz:[['Ways to decode a digit string.',true,'Depends on i-1 and i-2.'],['List all decodings.',false,'Backtracking.'],['Fewest coins for an amount.',true,'dp over amounts.'],['Sum of a range, many queries.',false,'Prefix sum.']],
+recall:[['Four steps of DP?','State, transition, base case, order.'],['Memo vs table?','Top-down recursion with cache, or bottom-up loop.']]};
+const MORE = {brute:['Plain recursion (n/100)',n=>1.618**(n/100),'DP',n=>n/100],
+drive:{intro:'Fill the stairs table yourself. You may climb 1 or 2 steps.',hint:'Ways to reach step i = ways to i−1 plus ways to i−2.',
+init:()=>({dp:[1,1],n:7}),view:t=>[A([...t.dp,...Array(t.n-t.dp.length).fill('?')],{p:{i:t.dp.length}})],ask:t=>`dp[${t.dp.length}] = ?`,
+actions:t=>{const i=t.dp.length,x=t.dp[i-1]+t.dp[i-2];return [...new Set([x+1,x,x+t.dp[i-1]])].map(String);},right:()=>1,
+go:t=>{t.dp.push(t.dp.at(-1)+t.dp.at(-2));return 'Added the two before.';},done:t=>t.dp.length>=t.n?'There are '+t.dp.at(-1)+' ways to climb '+(t.n-1)+' stairs.':''},
+first:{title:'Walkthrough: house robber',inputs:{houses:[2,7,9,3,1]},check:v=>v.houses.some(x=>x<0)?'Values cannot be negative.':'',
+trace(s,{houses:a}){const dp=a.map(()=>'·');const v=i=>[A(a,{p:{house:i}}),A(dp,{p:{i}})];a.forEach((x,i)=>{const skip=i>0?dp[i-1]:0,take=x+(i>1?dp[i-2]:0);s('think',`Skip = ${skip}, rob = ${take}.`,v(i));dp[i]=Math.max(skip,take);s('write',`dp[${i}] = ${dp[i]}.`,v(i),{},i&&take!==skip?['Which is better?',['Rob it','Skip it'],take>skip?0:1]:null);});s('end',`Best: ${dp.at(-1)}.`,v(a.length-1));}},
+walks:[
+{title:'Walkthrough: climbing stairs (easy)',intro:'The simplest DP: each answer is the sum of the previous two.',inputs:{n:6},check:v=>v.n<1||v.n>11?'n from 1 to 11.':'',
+code:`def climb(n):
+    a, b = 1, 1                            #@start
+    for i in range(2, n+1):
+        a, b = b, a + b                    #@add
+    return b                               #@end`,
+trace(s,{n}){const dp=[1,1];const v=()=>[A(dp)];s('start','1 way for step 0 and step 1.',v());for(let i=2;i<=n;i++){const x=dp[i-1]+dp[i-2];dp.push(x);s('add',`Step ${i}: ${dp[i-1]} + ${dp[i-2]} = ${x}.`,v(),{i},[`Ways to reach step ${i}?`,[`${x}`,`${x+1}`],0]);}s('end',`Answer: ${dp[n]}.`,v());}},
+{title:'Walkthrough: longest increasing subsequence (hard)',intro:'Keep <code>tails[k]</code> = smallest tail of an increasing run of length k+1.',inputs:{nums:[10,9,2,5,3,7,101,18]},
+code:`def lis(a):
+    tails = []                             #@start
+    for x in a:
+        i = bisect_left(tails, x)          #@find
+        if i == len(tails): tails.append(x)    #@grow
+        else: tails[i] = x                 #@swap
+    return len(tails)                      #@end`,
+trace(s,{nums:a}){const t=[];const v=(i,h=-1)=>[A(a,{p:{x:i}}),A(t,{hit:[h]})];s('start','tails is empty.',v(-1));a.forEach((x,k)=>{let i=0;while(i<t.length&&t[i]<x)i++;const g=i===t.length;s('find',`Where does ${x} fit in tails?`,v(k));t[i]=x;s(g?'grow':'swap',g?`${x} extends the longest run.`:`${x} replaces position ${i}: a smaller tail is better.`,v(k,i),{length:t.length},[`${x} against tails: what happens?`,['Append','Replace one'],g?0:1]);});s('end',`Length: ${t.length}.`,v(-1));}}]};
+mount(LESSON, [{"level": "Easy", "title": "Climbing Stairs", "statement": "<p>You are climbing a staircase that has <code>n<\/code> steps to reach the top. Each time you can either climb <code>1<\/code> or <code>2<\/code> steps. In how many distinct ways can you climb to the top?<\/p><p>For example, with 3 steps, you could climb: 1+1+1, 1+2, or 2+1 \u2014 three distinct sequences of moves, so the answer is 3.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: n = 2<\/span><span>Output: 2<\/span><\/pre><p>Explanation: There are two ways to climb to the top: (1 step + 1 step), or (2 steps). So the answer is 2.<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: n = 3<\/span><span>Output: 3<\/span><\/pre><p>Explanation: The three distinct ways are: (1+1+1), (1+2), (2+1). Note (1+2) and (2+1) are counted separately since the order of steps matters (they are different sequences of moves).<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= n &lt;= 45<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: Recursively try both choices (take 1 step, or take 2 steps) from every position, counting how many complete paths reach exactly step <code>n<\/code>. This works: <code>ways(n) = ways(n-1) + ways(n-2)<\/code> with base cases <code>ways(0)=1, ways(1)=1<\/code>, but implemented as plain recursion without memoization, this recomputes <code>ways(k)<\/code> for the same <code>k<\/code> an exponential number of times (it's structurally identical to naive Fibonacci recursion), giving O(2^n) time.<\/p><p><strong>What's inefficient<\/strong>: <code>ways(5)<\/code> calls <code>ways(4)<\/code> and <code>ways(3)<\/code>; <code>ways(4)<\/code> itself calls <code>ways(3)<\/code> again \u2014 the same subproblem <code>ways(3)<\/code> gets recomputed from scratch every time it's needed, and this duplication compounds exponentially as <code>n<\/code> grows.<\/p><p><strong>The insight<\/strong>: Since the number of ways to reach step <code>i<\/code> depends only on the number of ways to reach steps <code>i-1<\/code> and <code>i-2<\/code> (both smaller, already-solved subproblems), store each computed value in a 1D array (or even just two rolling variables) the first time it's computed, and reuse it every subsequent time it's needed. This is the core 1D DP insight: build up <code>dp[i]<\/code> from <code>dp[i-1]<\/code> and <code>dp[i-2]<\/code> in a single forward pass, turning O(2^n) into O(n) time (and O(1) space if only the last two values are kept, since nothing further back is ever needed again).<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Handle small <code>n<\/code> directly: if <code>n == 1<\/code>, return 1; if <code>n == 2<\/code>, return 2.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize <code>prev2 = 1<\/code> (ways to reach step 1) and <code>prev1 = 2<\/code> (ways to reach step 2).<\/div><div class=\"li\" style=\"margin-left:0px\">3. For <code>i<\/code> from 3 to <code>n<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Compute <code>curr = prev1 + prev2<\/code> (ways to reach step <code>i<\/code> = ways to reach <code>i-1<\/code> [then take 1 step] plus ways to reach <code>i-2<\/code> [then take 2 steps]).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Shift the rolling variables: <code>prev2 = prev1<\/code>, <code>prev1 = curr<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">4. After the loop, <code>prev1<\/code> holds <code>ways(n)<\/code>. Return <code>prev1<\/code>.<\/div>", "solution": "<pre><span>def climb_stairs(n: int) -&gt; int:<\/span><span>    if n == 1:<\/span><span>        return 1<\/span><span>    if n == 2:<\/span><span>        return 2<\/span><span><\/span><span>    prev2, prev1 = 1, 2  # ways(1), ways(2)<\/span><span><\/span><span>    for i in range(3, n + 1):<\/span><span>        curr = prev1 + prev2<\/span><span>        prev2, prev1 = prev1, curr<\/span><span><\/span><span>    return prev1<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(climb_stairs(2))  # Expected: 2<\/span><span>    print(climb_stairs(3))  # Expected: 3<\/span><span>    print(climb_stairs(5))  # Expected: 8 (1,1,1,1,1 / 1,1,1,2 in all orders / 2,2,1 in all orders etc. -&gt; Fibonacci-like: 1,2,3,5,8)<\/span><\/pre>", "dry": "<p>Example 2: <code>n = 3<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n != 1<\/code> and <code>n != 2<\/code>, so proceed to the loop. <code>prev2 = 1<\/code> (ways(1)), <code>prev1 = 2<\/code> (ways(2)).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Loop <code>i = 3<\/code> (since <code>n = 3<\/code>, the loop runs just once, for <code>i<\/code> from 3 to 3):<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>curr = prev1 + prev2 = 2 + 1 = 3<\/code> (ways(3) = ways(2) + ways(1)).<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Shift: <code>prev2 = prev1 = 2<\/code>, <code>prev1 = curr = 3<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Loop ends (i would be 4, exceeding n=3). Return <code>prev1 = 3<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Output: 3. Matches expected output.<\/div><p>As a sanity check on the recurrence itself: ways(1)=1 (just \"1\"), ways(2)=2 (\"1+1\", \"2\"), ways(3) should equal ways(2)+ways(1)=2+1=3, matching the three sequences enumerated in the problem statement (1+1+1, 1+2, 2+1).<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 a single forward loop from 3 to n, each iteration doing O(1) work.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(1) \u2014 only two rolling variables are kept (<code>prev1<\/code>, <code>prev2<\/code>); no full array is needed since each <code>dp[i]<\/code> only ever depends on the two immediately preceding values.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 This problem's recurrence <code>dp[i] = dp[i-1] + dp[i-2]<\/code> is literally the Fibonacci sequence in disguise \u2014 recognizing \"count the number of ways\" problems that only depend on a fixed small window of previous states is the central 1D DP pattern-matching skill.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space can almost always be optimized from O(n) (a full <code>dp<\/code> array) down to O(1) (a few rolling variables) whenever <code>dp[i]<\/code> only depends on a constant number of previous entries \u2014 do this optimization once the recurrence is correct, not before.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: off-by-one errors in the base cases (forgetting that <code>ways(0) = 1<\/code>, representing \"one way to be already at the top by taking zero steps,\" which is implicitly used if you set up the recurrence starting from <code>dp[0]<\/code> instead of <code>dp[1]<\/code>/<code>dp[2]<\/code> directly).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: House Robber I / II, Fibonacci Number, Min Cost Climbing Stairs (LC #746, adds per-step costs).<\/div>"}, {"level": "Medium", "title": "House Robber II", "statement": "<p>You are a professional robber planning to rob houses along a street, but this time, all the houses are arranged in a <strong>circle<\/strong>. That means the first house and the last house are adjacent to each other.<\/p><p>Each house has a certain amount of money stashed, given in an array <code>nums<\/code> where <code>nums[i]<\/code> is the amount of money in house <code>i<\/code>. You cannot rob two adjacent houses on the same night (adjacent meaning next to each other around the circle, including the wraparound between the first and last house), because doing so will alert the police.<\/p><p>Given the circular arrangement of houses, return the maximum amount of money you can rob tonight without alerting the police.<\/p><p>This is a direct extension of the classic linear \"House Robber\" problem (rob a straight street of houses, no two adjacent), with one added twist: the circular wraparound means houses 0 and n-1 are also considered adjacent, so you can never rob both of them in the same plan.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: nums = [2, 3, 2]<\/span><span>Output: 3<\/span><\/pre><p>Explanation: The houses are arranged in a circle: house 0 (money 2), house 1 (money 3), house 2 (money 2), with house 2 adjacent to house 0 via the wraparound (and also adjacent to house 1 normally). Every pair of houses here is adjacent to some other house in a way that blocks robbing more than one at a time except by robbing a single house alone. The best single choice is house 1, worth 3, which beats robbing house 0 alone (2) or house 2 alone (2). Maximum is 3.<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: nums = [1, 2, 3, 1]<\/span><span>Output: 4<\/span><\/pre><p>Explanation: The circle is 0-1-2-3-0, so house 0's neighbors are house 1 and house 3, and house 2's neighbors are house 1 and house 3. Houses 0 and 2 are therefore NOT adjacent to each other, so robbing both is valid: money 1+3=4. Robbing houses 1 and 3 instead would only yield 2+1=3, which is worse. Maximum is 4.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 100<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= nums[i] &lt;= 1000<\/code><\/div>", "intuition": "<p><strong>Brute force<\/strong>: Try all 2^n subsets of houses, check each for validity (no two adjacent in the circular sense, including the wraparound pair), and take the maximum sum among valid subsets. This is O(2^n), infeasible for <code>n<\/code> up to 100.<\/p><p><strong>Recalling the linear version's DP<\/strong>: For a straight line of houses (no wraparound), the classic recurrence is <code>dp[i] = max(dp[i-1], dp[i-2] + nums[i])<\/code> \u2014 at each house, either skip it (keep the best from before) or rob it (best from two houses back, plus this house's money). This runs in O(n) time and O(1) space (with rolling variables), solving the \"no two adjacent\" constraint perfectly \u2014 but it doesn't handle the extra circular wraparound constraint between house 0 and house n-1.<\/p><p><strong>The insight that resolves the circular twist<\/strong>: The *only* extra constraint introduced by the circle is that houses 0 and n-1 cannot both be robbed. This means in any valid circular-robbery plan, <strong>at least one<\/strong> of house 0 or house n-1 is never robbed. So we can split the circular problem into two separate <strong>linear<\/strong> sub-problems, each solvable with the standard House Robber DP:<\/p><div class=\"li\" style=\"margin-left:0px\">1. Rob only houses <code>0<\/code> to <code>n-2<\/code> (excluding the last house entirely) \u2014 a straight line where house 0 is allowed.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Rob only houses <code>1<\/code> to <code>n-1<\/code> (excluding the first house entirely) \u2014 a straight line where house n-1 is allowed.<\/div><p>Since every valid circular plan either excludes house 0 or excludes house n-1 (or both), the true answer is the maximum of these two linear sub-problems' answers \u2014 running the same O(n) linear-house-robber DP twice, giving O(n) total time, instead of any exponential search over circular subsets.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Handle trivial cases: if <code>n == 1<\/code>, return <code>nums[0]<\/code> (only one house, no adjacency issue). If <code>n == 2<\/code>, return <code>max(nums[0], nums[1])<\/code> (can't rob both since they're mutually adjacent both ways around a 2-house circle).<\/div><div class=\"li\" style=\"margin-left:0px\">2. Write a helper <code>rob_linear(houses)<\/code> implementing the standard linear House Robber DP: maintain <code>prev2 = 0<\/code>, <code>prev1 = 0<\/code>; for each house value <code>v<\/code> in <code>houses<\/code>, compute <code>curr = max(prev1, prev2 + v)<\/code>, then shift <code>prev2 = prev1, prev1 = curr<\/code>; return <code>prev1<\/code> at the end.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Compute <code>option_a = rob_linear(nums[0 : n-1])<\/code> (exclude the last house).<\/div><div class=\"li\" style=\"margin-left:0px\">4. Compute <code>option_b = rob_linear(nums[1 : n])<\/code> (exclude the first house).<\/div><div class=\"li\" style=\"margin-left:0px\">5. Return <code>max(option_a, option_b)<\/code>.<\/div>", "solution": "<pre><span>from typing import List<\/span><span><\/span><span><\/span><span>def rob(nums: List[int]) -&gt; int:<\/span><span>    n = len(nums)<\/span><span>    if n == 1:<\/span><span>        return nums[0]<\/span><span>    if n == 2:<\/span><span>        return max(nums[0], nums[1])<\/span><span><\/span><span>    def rob_linear(houses: List[int]) -&gt; int:<\/span><span>        prev2, prev1 = 0, 0<\/span><span>        for v in houses:<\/span><span>            curr = max(prev1, prev2 + v)<\/span><span>            prev2, prev1 = prev1, curr<\/span><span>        return prev1<\/span><span><\/span><span>    option_a = rob_linear(nums[:-1])  # exclude last house<\/span><span>    option_b = rob_linear(nums[1:])   # exclude first house<\/span><span><\/span><span>    return max(option_a, option_b)<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(rob([2, 3, 2]))     # Expected: 3<\/span><span>    print(rob([1, 2, 3, 1]))  # Expected: 4<\/span><span>    print(rob([1, 2, 3]))     # Expected: 3 (best is to rob only house index 2, worth 3)<\/span><\/pre>", "dry": "<p>Example 2: <code>nums = [1, 2, 3, 1]<\/code>, <code>n = 4<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>n != 1<\/code> and <code>n != 2<\/code>, proceed.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <strong>Option A<\/strong>: <code>rob_linear([1, 2, 3])<\/code> (houses 0,1,2; house 3 excluded).<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Init <code>prev2=0, prev1=0<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>v=1<\/code>: <code>curr = max(prev1=0, prev2+v=0+1=1) = 1<\/code>. Shift: <code>prev2=0, prev1=1<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>v=2<\/code>: <code>curr = max(prev1=1, prev2+v=0+2=2) = 2<\/code>. Shift: <code>prev2=1, prev1=2<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>v=3<\/code>: <code>curr = max(prev1=2, prev2+v=1+3=4) = 4<\/code>. Shift: <code>prev2=2, prev1=4<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Return <code>prev1 = 4<\/code>. <code>option_a = 4<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <strong>Option B<\/strong>: <code>rob_linear([2, 3, 1])<\/code> (houses 1,2,3; house 0 excluded).<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Init <code>prev2=0, prev1=0<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>v=2<\/code>: <code>curr = max(0, 0+2=2) = 2<\/code>. Shift: <code>prev2=0, prev1=2<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>v=3<\/code>: <code>curr = max(2, 0+3=3) = 3<\/code>. Shift: <code>prev2=2, prev1=3<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 <code>v=1<\/code>: <code>curr = max(3, 2+1=3) = 3<\/code>. Shift: <code>prev2=3, prev1=3<\/code>.<\/div><div class=\"li\" style=\"margin-left:12px\">\u2022 Return <code>prev1 = 3<\/code>. <code>option_b = 3<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Final answer: <code>max(option_a=4, option_b=3) = 4<\/code>. Matches expected output (robbing houses 0 and 2, money 1+3=4).<\/div>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n) \u2014 we run the linear O(n) House Robber DP exactly twice (on two overlapping slices of size n-1 each), so total time is O(n).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(1) extra (beyond the O(n) needed to create the two slices <code>nums[:-1]<\/code> and <code>nums[1:]<\/code>, which could be avoided by passing index ranges instead of new lists if strict O(1) space is required).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 A recurring meta-technique in 1D DP: when an extra global constraint (like a circular wraparound) breaks the clean linear recurrence, look for a way to case-split into a small number (often 2) of purely linear sub-problems that together cover every valid scenario.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The linear House Robber recurrence <code>dp[i] = max(dp[i-1], dp[i-2] + nums[i])<\/code> is worth memorizing cold \u2014 it (or trivial variations of it) reappears in many \"non-adjacent selection\" DP problems.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: trying to handle the circular constraint with a single pass and some ad hoc special-casing of index 0 and n-1, rather than the clean two-linear-subproblems decomposition \u2014 this tends to introduce subtle bugs.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: House Robber I (the base linear version), House Robber III (houses arranged in a binary tree, requiring tree DP), Delete and Earn (a disguised House Robber via bucket-counting).<\/div>"}, {"level": "Hard", "title": "Longest Increasing Subsequence (O(n log n))", "statement": "<p>Given an integer array <code>nums<\/code>, return the length of the longest <strong>strictly increasing subsequence<\/strong>.<\/p><p>A subsequence is a sequence derived from the array by deleting some or no elements without changing the order of the remaining elements. For example, <code>[3, 6, 2, 7]<\/code> is a subsequence of <code>[0, 3, 1, 6, 2, 2, 7]<\/code>. The subsequence must be strictly increasing, meaning each element must be strictly greater than the previous one (no equal values allowed consecutively in the subsequence).<\/p><p>The standard O(n^2) dynamic programming solution is considered the \"expected\" baseline for this problem. This hard variant explicitly requires you to design an algorithm that runs in <strong>O(n log n)<\/strong> time \u2014 a genuinely different, less obvious technique (patience sorting with binary search) is needed to meet this tighter complexity bound, which is what elevates this beyond the more common O(n^2) version of the same problem.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><pre><span>Input: nums = [10, 9, 2, 5, 3, 7, 101, 18]<\/span><span>Output: 4<\/span><\/pre><p>Explanation: The longest strictly increasing subsequence is [2, 3, 7, 18] (or [2, 3, 7, 101], or [2, 5, 7, 18], etc.), all of length 4. No strictly increasing subsequence of length 5 exists in this array.<\/p><p><strong>Example 2<\/strong><\/p><pre><span>Input: nums = [0, 1, 0, 3, 2, 3]<\/span><span>Output: 4<\/span><\/pre><p>Explanation: The longest strictly increasing subsequence is [0, 1, 2, 3], length 4 (using the second 0 at index 2, then 2 at index 4, then the final 3 at index 5, or various other index choices that still increase strictly).<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= nums.length &lt;= 2500<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>-10^4 &lt;= nums[i] &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <strong>Follow-up requirement<\/strong> (what makes this the \"hard\" version): can you devise an algorithm that runs in <code>O(n log n)<\/code> time? (The array size, 2500, is small enough that O(n^2) \u2014 about 6 million operations \u2014 would technically pass in most judges, but the problem explicitly challenges for the tighter bound, and larger conceptual variants of this problem in practice, e.g., with n up to 10^5 or more, would make O(n^2) infeasible.)<\/div>", "intuition": "<p><strong>Standard O(n^2) DP (the \"easy/expected\" approach)<\/strong>: Define <code>dp[i]<\/code> = length of the longest strictly increasing subsequence that *ends* at index <code>i<\/code>. The recurrence is <code>dp[i] = 1 + max(dp[j] for all j &lt; i where nums[j] &lt; nums[i])<\/code>, or <code>dp[i] = 1<\/code> if no such <code>j<\/code> exists. The final answer is <code>max(dp)<\/code>. This is correct and is standard 1D DP, but computing each <code>dp[i]<\/code> requires scanning all previous <code>j &lt; i<\/code>, giving O(n^2) total time.<\/p><p><strong>What's inefficient about O(n^2) for the tighter bound required here<\/strong>: For each new element, we rescan the entire history of previous elements just to find the best <code>dp[j]<\/code> among those smaller than <code>nums[i]<\/code> \u2014 but we don't actually need each individual <code>dp[j]<\/code> value; we only need, for every possible \"current smallest tail value achieving subsequence length L\", a quick way to find the largest <code>L<\/code> such that its tail value is still smaller than <code>nums[i]<\/code>.<\/p><p><strong>The insight \u2014 patience sorting / tails array with binary search<\/strong>: Maintain an auxiliary array <code>tails<\/code>, where <code>tails[k]<\/code> holds the *smallest possible tail value* of any strictly increasing subsequence of length <code>k+1<\/code> found so far among the elements processed. Crucially, <code>tails<\/code> is always sorted in increasing order (this is the non-obvious invariant that makes binary search valid \u2014 proving it requires seeing that replacing a tail with a smaller value can never make <code>tails<\/code> non-monotonic, since we always place a value at the boundary between \"definitely extends a shorter subsequence\" and \"definitely does not fit any existing tail\"). For each new number <code>x<\/code> in <code>nums<\/code>:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Binary search <code>tails<\/code> for the leftmost position where <code>tails[pos] &gt;= x<\/code> (using bisect_left, since we need strict increase \u2014 the new element must be able to sit after everything smaller, so it should replace the first tail that is not smaller than it).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 If <code>pos == len(tails)<\/code>, <code>x<\/code> extends the longest subsequence found so far by one \u2014 append <code>x<\/code> to <code>tails<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Otherwise, <code>x<\/code> provides a *better* (smaller) tail value for a subsequence of length <code>pos + 1<\/code> than what's currently recorded \u2014 overwrite <code>tails[pos] = x<\/code>.<\/div><p>The final answer is simply <code>len(tails)<\/code>. Each element triggers one binary search (O(log n)), giving O(n log n) total \u2014 significantly better than O(n^2), and this is the technique the problem is explicitly asking for. Note <code>tails<\/code> itself does <strong>not<\/strong> necessarily represent an actual valid subsequence at the end (its *values* get overwritten as better tails are found) \u2014 only its *length* is meaningful as the answer.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Initialize an empty list <code>tails<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. For each number <code>x<\/code> in <code>nums<\/code>, in order:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Binary search <code>tails<\/code> for the leftmost index <code>pos<\/code> such that <code>tails[pos] &gt;= x<\/code> (this is <code>bisect_left(tails, x)<\/code>).<\/div><div class=\"li\" style=\"margin-left:18px\">b. If <code>pos == len(tails)<\/code> (x is greater than or equal to... actually strictly greater than every element in <code>tails<\/code>, since bisect_left found no such index), append <code>x<\/code> to <code>tails<\/code> (this extends the longest subsequence found so far by one).<\/div><div class=\"li\" style=\"margin-left:18px\">c. Otherwise, set <code>tails[pos] = x<\/code> (x becomes a new, smaller/better tail for subsequences of length <code>pos + 1<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">3. After processing all elements, return <code>len(tails)<\/code> \u2014 the length of the longest strictly increasing subsequence.<\/div>", "solution": "<pre><span>from bisect import bisect_left<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>def length_of_lis(nums: List[int]) -&gt; int:<\/span><span>    tails: List[int] = []<\/span><span><\/span><span>    for x in nums:<\/span><span>        pos = bisect_left(tails, x)<\/span><span>        if pos == len(tails):<\/span><span>            tails.append(x)<\/span><span>        else:<\/span><span>            tails[pos] = x<\/span><span><\/span><span>    return len(tails)<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(length_of_lis([10, 9, 2, 5, 3, 7, 101, 18]))  # Expected: 4<\/span><span>    print(length_of_lis([0, 1, 0, 3, 2, 3]))              # Expected: 4<\/span><span>    print(length_of_lis([7, 7, 7, 7, 7, 7, 7]))           # Expected: 1 (strictly increasing, so equal values never extend)<\/span><\/pre>", "dry": "<p>Example 1: <code>nums = [10, 9, 2, 5, 3, 7, 101, 18]<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Init: <code>tails = []<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>x=10<\/code>: <code>tails<\/code> is empty, <code>bisect_left([], 10) = 0 = len(tails)<\/code> \u2192 append. <code>tails = [10]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>x=9<\/code>: <code>bisect_left([10], 9) = 0<\/code> (9 &lt; 10, so leftmost position where tails[pos]&gt;=9 is index 0). <code>pos=0 != len(tails)=1<\/code> \u2192 overwrite <code>tails[0] = 9<\/code>. <code>tails = [9]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>x=2<\/code>: <code>bisect_left([9], 2) = 0<\/code> (2 &lt; 9). <code>pos=0 != 1<\/code> \u2192 overwrite <code>tails[0] = 2<\/code>. <code>tails = [2]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>x=5<\/code>: <code>bisect_left([2], 5) = 1<\/code> (5 &gt; 2, so leftmost position where tails[pos]&gt;=5 is past the end). <code>pos=1 == len(tails)=1<\/code> \u2192 append. <code>tails = [2, 5]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>x=3<\/code>: <code>bisect_left([2,5], 3) = 1<\/code> (3 &gt; 2 but 3 &lt;= 5, so leftmost position where tails[pos]&gt;=3 is index 1). <code>pos=1 != len(tails)=2<\/code> \u2192 overwrite <code>tails[1] = 3<\/code>. <code>tails = [2, 3]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>x=7<\/code>: <code>bisect_left([2,3], 7) = 2<\/code> (7 &gt; both). <code>pos=2 == len(tails)=2<\/code> \u2192 append. <code>tails = [2, 3, 7]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>x=101<\/code>: <code>bisect_left([2,3,7], 101) = 3<\/code>. <code>pos=3 == len(tails)=3<\/code> \u2192 append. <code>tails = [2, 3, 7, 101]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>x=18<\/code>: <code>bisect_left([2,3,7,101], 18) = 3<\/code> (18 &gt; 7 but 18 &lt;= 101, leftmost position where tails[pos]&gt;=18 is index 3). <code>pos=3 != len(tails)=4<\/code> \u2192 overwrite <code>tails[3] = 18<\/code>. <code>tails = [2, 3, 7, 18]<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Final <code>tails = [2, 3, 7, 18]<\/code>, length 4. Return <code>4<\/code>. Matches expected output.<\/div><p>Note how <code>tails<\/code> ends up as <code>[2, 3, 7, 18]<\/code>, which happens to also be a valid actual longest increasing subsequence here \u2014 but this is coincidental; in general <code>tails<\/code>'s *values* are not guaranteed to form one single real subsequence, only its *length* is guaranteed correct.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(n log n) \u2014 each of the n elements triggers exactly one binary search over <code>tails<\/code> (which has length at most n), and each binary search is O(log n).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(n) for the <code>tails<\/code> array in the worst case (a fully strictly-increasing input array).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 The O(n log n) LIS technique (patience sorting: maintain a sorted \"best tails\" array and binary search it) is a genuinely different algorithmic idea from the O(n^2) DP \u2014 it's worth memorizing separately, since it reappears in disguised forms (e.g., \"longest chain of pairs,\" \"box stacking,\" \"Russian Doll Envelopes\" which is 2D LIS after sorting one dimension).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>tails<\/code> is a bookkeeping structure, not an actual subsequence \u2014 resist the temptation to read an actual LIS out of its final values without additional bookkeeping (e.g., parent-pointer tracking) if the actual sequence, not just its length, is required.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: using <code>bisect_right<\/code> instead of <code>bisect_left<\/code> (or vice-versa) \u2014 for a <strong>strictly<\/strong> increasing subsequence, <code>bisect_left<\/code> is correct (it correctly treats equal values as not extending, forcing an overwrite rather than an append); using <code>bisect_right<\/code> instead would solve the *non-decreasing* subsequence variant.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: Longest Increasing Subsequence II (with an added value-difference constraint), Russian Doll Envelopes, Maximum Length of Pair Chain, Number of Longest Increasing Subsequences (a trickier counting variant).<\/div>"}], "21_dp_1d-done", MORE);
+</script>
+</body>
+</html>

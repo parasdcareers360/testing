@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Greedy with a Heap — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Greedy with a Heap</h1>
+<p>Pattern 37 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Greedy with a Heap',
+story:'A meeting room manager only asks one question: which room frees up first? If it is free, reuse it, otherwise open a new one.',
+idea:'Sort by time, and keep a <strong>min-heap</strong> of what is busy. The heap hands you the best candidate for each greedy choice.',
+clues:['minimum rooms or machines','always pick the current best','choices change over time'],
+demo:'Meeting rooms for <code>[0,30] [5,10] [15,20] [25,35]</code>.',
+code:`def rooms(meetings):
+    meetings.sort()                        #@sort
+    ends = []
+    for s, e in meetings:
+        if ends and ends[0] <= s:
+            heapreplace(ends, e)           #@reuse
+        else:
+            heappush(ends, e)              #@open
+    return len(ends)                       #@end`,
+trace(s){const m=[[0,30],[5,10],[15,20],[25,35]],h=[];const v=i=>[I(m,{cur:i,max:35}),S('room end times (earliest first)',h)];
+s('sort','Meetings sorted by start.',v());
+m.forEach(([a,e],i)=>{const free=h.length&&h[0]<=a,ask=i?[`Meeting starts at ${a}. Earliest room frees at ${h[0]}.`,['Reuse it','Open a new room'],free?0:1]:null;if(free){h.shift();}h.push(e);h.sort((x,y)=>x-y);s(free?'reuse':'open',free?'Reuse the room that freed up.':'No room is free: open one.',v(i),{rooms:h.length},ask);});
+s('end',`Rooms needed: ${h.length}.`,v());},
+cost:'O(n log n).',
+traps:['Sort by start first.','A meeting ending at t frees the room for one starting at t.'],
+quiz:[['Minimum platforms for trains.',true,'Same as rooms.'],['Reorder letters so no two match.',true,'Max-heap by count.'],['Count subarrays with sum k.',false,'Prefix sum.'],['0/1 knapsack.',false,'DP.']],
+recall:[['What sits on top?','The room that frees earliest.'],['Answer?','Heap size at the end.']],
+more:['Task Scheduler (621)','Reorganize String (767)','Course Schedule III (630)']};
+const MORE = {brute:['Check every room for every meeting',n=>n*n/2,'Heap of end times',n=>n*Math.log2(n)],
+drive:{intro:'Run the CPU scheduler: among waiting tasks, always run the most frequent one that is not cooling down.',hint:'Pick the letter with the most copies left that is not the one you just ran.',
+init:()=>({c:{A:3,B:2,C:1},last:'',run:[]}),view:t=>[S('remaining',Object.entries(t.c).map(([k,v])=>k+'×'+v)),S('timeline',t.run)],ask:()=>'What runs next (no letter twice in a row)?',actions:()=>['A','B','C','idle'],
+right:t=>{const a=['A','B','C'].filter(k=>t.c[k]>0&&k!==t.last).sort((x,y)=>t.c[y]-t.c[x])[0];return a?'ABC'.indexOf(a):3;},
+go:t=>{const a=['A','B','C'].filter(k=>t.c[k]>0&&k!==t.last).sort((x,y)=>t.c[y]-t.c[x])[0];if(a)t.c[a]--;t.last=a||'';t.run.push(a||'idle');return 'Scheduled.';},done:t=>Object.values(t.c).some(x=>x)?'':'All done in '+t.run.length+' slots.'},
+first:{title:'Walkthrough: meeting rooms',inputs:{meetings:'0-30,5-10,15-20,25-35'},check:v=>parseIv(v.meetings)?'':'Write meetings like 0-30,5-10.',
+trace(s,{meetings}){const m=parseIv(meetings).sort((a,b)=>a[0]-b[0]),h=[],max=Math.max(...m.map(x=>x[1]));const v=i=>[I(m,{cur:i,max}),S('room end times',h)];s('sort','Sorted by start.',v());m.forEach(([a,e],i)=>{const free=h.length&&h[0]<=a,q=i?[`Starts at ${a}, earliest room frees at ${h[0]}.`,['Reuse it','Open a new room'],free?0:1]:null;if(free)h.shift();h.push(e);h.sort((x,y)=>x-y);s(free?'reuse':'open',free?'Reuse.':'Open a room.',v(i),{rooms:h.length},q);});s('end',`Rooms: ${h.length}.`,v());}},
+walks:[
+{title:'Walkthrough: reorganize string',intro:'LeetCode 767. Most frequent letter first, never twice in a row.',inputs:{text:'aaabbc'},check:v=>/^[a-z]{1,10}$/.test(v.text)?'':'1 to 10 lowercase letters.',
+code:`def reorganize(s):
+    heap = [(-n, c) for c, n in Counter(s).items()]; heapify(heap)   #@start
+    out, held = [], None
+    while heap:
+        n, c = heappop(heap)               #@take
+        out.append(c)
+        if held: heappush(heap, held)      #@release
+        held = (n + 1, c) if n + 1 else None
+    return "".join(out) if len(out) == len(s) else ""   #@end`,
+trace(s,{text}){const c={};for(const x of text)c[x]=(c[x]||0)+1;let h=Object.entries(c),held=null,out='';const sort=()=>h.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));sort();const v=()=>[S('heap',h.map(x=>x[0]+'×'+x[1])),S('on hold',held?[held[0]+'×'+held[1]]:[]),S('result',[out])];s('start','Biggest count on top.',v());while(h.length){const o=h[1]?.[0],[ch,n]=h.shift();out+=ch;s('take',`Place "${ch}".`,v(),{},o?['Which letter next?',[ch,o],0]:null);if(held){h.push(held);sort();s('release',`"${held[0]}" is free again.`,v());}held=n>1?[ch,n-1]:null;}s('end',out.length===text.length?`Answer: ${out}.`:'Impossible: "".',v());}},
+{title:'Walkthrough: course schedule III (hard)',intro:'LeetCode 630. Take courses by deadline. If you run late, drop the longest one taken.',inputs:{courses:'3-4,2-5,4-6,5-9'},check:v=>parseIv(v.courses)?'':'Write duration-deadline pairs like 3-4,2-5 (duration ≤ deadline).',
+code:`def schedule(courses):
+    time, taken = 0, []
+    for dur, last in sorted(courses, key=lambda c: c[1]):   #@sort
+        time += dur; heappush(taken, -dur)     #@take
+        if time > last:
+            time += heappop(taken)             #@drop
+    return len(taken)                          #@end`,
+trace(s,{courses}){const C=parseIv(courses).sort((a,b)=>a[1]-b[1]),h=[];let time=0;const v=i=>[S('courses duration/deadline',C.map((c,k)=>(k===i?'▶':'')+c[0]+'/'+c[1])),S('taken durations (longest first)',h)];s('sort','Sorted by deadline.',v(-1),{time});C.forEach(([d,last],i)=>{time+=d;h.push(d);h.sort((a,b)=>b-a);s('take',`Take it: time is now ${time}, deadline ${last}.`,v(i),{time});if(time>last){const x=h.shift();time-=x;s('drop',`Late. Drop the longest (${x}).`,v(i),{time},['Who do we drop?',['The longest course taken','Always the newest'],0]);}});s('end',`Courses finished: ${h.length}.`,v(-1),{time});}}]};
+mount(LESSON, [{"level": "Easy", "title": "Meeting Rooms II", "statement": "<p>You are given an array of meeting time intervals <code>intervals<\/code> where <code>intervals[i] = [start_i, end_i]<\/code>, representing the start and end time of the <code>i<\/code>-th meeting. Determine the <strong>minimum number of conference rooms<\/strong> required so that all meetings can be scheduled without any two meetings that need the same room overlapping in time.<\/p><p>A meeting occupies a room from its <code>start<\/code> time up to (but not including) its <code>end<\/code> time \u2014 two meetings <code>[0, 8]<\/code> and <code>[8, 10]<\/code> do <strong>not<\/strong> overlap and can share a room sequentially.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input: <code>intervals = [[0,30],[5,10],[15,20]]<\/code><\/p><p>Output: <code>2<\/code><\/p><p>Explanation: <code>[0,30]<\/code> overlaps with both <code>[5,10]<\/code> and <code>[15,20]<\/code>, so it needs its own room. <code>[5,10]<\/code> and <code>[15,20]<\/code> don't overlap with each other, so they can share the second room (sequentially). Total: 2 rooms.<\/p><p><strong>Example 2<\/strong><\/p><p>Input: <code>intervals = [[7,10],[2,4]]<\/code><\/p><p>Output: <code>1<\/code><\/p><p>Explanation: <code>[2,4]<\/code> ends before <code>[7,10]<\/code> starts, so they never overlap \u2014 both meetings fit in a single room used one after another.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= intervals.length &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0 &lt;= start_i &lt; end_i &lt;= 10^6<\/code><\/div>", "intuition": "<p>The brute-force approach might check, for every pair of meetings, whether they overlap, and try to reason globally about the maximum \"overlap depth\" by comparing all <code>O(n^2)<\/code> pairs \u2014 slow, and awkward to turn into an actual room count.<\/p><p>A cleaner reframing: the answer is exactly the <strong>maximum number of meetings happening simultaneously at any single point in time<\/strong> \u2014 because that peak concurrency is exactly how many rooms must exist at once, and it's always achievable (rooms freed up by ended meetings can always be reused by later ones, greedily).<\/p><p>To find that peak concurrency efficiently, sort meetings by start time and <strong>simulate walking through time<\/strong>, greedily assigning each new meeting to the room that frees up soonest if one is available, or opening a new room if not. A min-heap is the perfect structure for \"which room frees up soonest\": push each room's current end time onto the heap; when a new meeting starts, peek the heap's minimum (the earliest-ending room) \u2014 if that end time is <code>&lt;=<\/code> the new meeting's start time, that room is free, so pop it and push the new meeting's end time in its place (reusing the room); otherwise, no room is free, so push the new meeting's end time as a *new* room (heap grows). The heap size at the very end is the minimum number of rooms needed. This greedy \"always try to reuse the soonest-freed room\" choice is provably optimal \u2014 reusing the earliest-available room can never hurt future assignments compared to any other strategy \u2014 and using a heap instead of a linear scan for \"which room frees up soonest\" turns each of the <code>n<\/code> assignment decisions into an <code>O(log n)<\/code> operation instead of <code>O(n)<\/code>, giving <code>O(n log n)<\/code> overall instead of <code>O(n^2)<\/code>.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. If <code>intervals<\/code> is empty, return <code>0<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Sort <code>intervals<\/code> by start time ascending.<\/div><div class=\"li\" style=\"margin-left:0px\">3. Initialize an empty min-heap <code>room_end_times<\/code> (will store the end time of whichever meeting currently occupies each room).<\/div><div class=\"li\" style=\"margin-left:0px\">4. Push the first meeting's end time onto the heap (it needs the first room).<\/div><div class=\"li\" style=\"margin-left:0px\">5. For each subsequent meeting <code>[start, end]<\/code> (in sorted order):<\/div><div class=\"li\" style=\"margin-left:18px\">a. If the heap's minimum end time (<code>heap[0]<\/code>) is <code>&lt;= start<\/code>: the room that frees up soonest is already free by the time this meeting starts \u2014 pop that end time off the heap (that room becomes reusable) and push <code>end<\/code> (the room is now occupied by this new meeting).<\/div><div class=\"li\" style=\"margin-left:18px\">b. Otherwise, no existing room is free yet \u2014 push <code>end<\/code> onto the heap as a brand-new room, growing the heap size by one.<\/div><div class=\"li\" style=\"margin-left:0px\">6. After processing all meetings, the heap's size is the minimum number of rooms required. Return it.<\/div>", "solution": "<pre><span>import heapq<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>def min_meeting_rooms(intervals: List[List[int]]) -&gt; int:<\/span><span>    if not intervals:<\/span><span>        return 0<\/span><span><\/span><span>    intervals.sort(key=lambda pair: pair[0])<\/span><span><\/span><span>    room_end_times = [intervals[0][1]]  # min-heap of end times, initialized with the first meeting<\/span><span><\/span><span>    for start, end in intervals[1:]:<\/span><span>        if room_end_times[0] &lt;= start:<\/span><span>            heapq.heapreplace(room_end_times, end)  # reuse the soonest-freed room<\/span><span>        else:<\/span><span>            heapq.heappush(room_end_times, end)     # need a brand-new room<\/span><span><\/span><span>    return len(room_end_times)<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    print(min_meeting_rooms([[0, 30], [5, 10], [15, 20]]))  # Expected: 2<\/span><span>    print(min_meeting_rooms([[7, 10], [2, 4]]))              # Expected: 1<\/span><span>    print(min_meeting_rooms([[1, 5], [8, 9], [8, 9]]))       # Expected: 2 (the two [8,9] meetings overlap each other)<\/span><\/pre>", "dry": "<p>Input: <code>intervals = [[0,30],[5,10],[15,20]]<\/code><\/p><p><strong>Sort by start<\/strong>: already sorted: <code>[0,30], [5,10], [15,20]<\/code>.<\/p><p><strong>Initialize<\/strong>: push <code>30<\/code> (end of <code>[0,30]<\/code>) \u2192 heap <code>= [30]<\/code>.<\/p><p><strong>Process <code>[5,10]<\/code><\/strong>: heap minimum is <code>30<\/code>. Is <code>30 &lt;= 5<\/code> (this meeting's start)? No \u2192 no room free \u2192 push <code>10<\/code> as a new room. heap <code>= [30, 10]<\/code> (conceptually; as a min-heap the smallest, <code>10<\/code>, is always accessible at the top).<\/p><p><strong>Process <code>[15,20]<\/code><\/strong>: heap minimum is <code>10<\/code>. Is <code>10 &lt;= 15<\/code>? Yes \u2192 that room is free \u2192 pop <code>10<\/code>, push <code>20<\/code> (reusing the room). heap <code>= [30, 20]<\/code>.<\/p><p><strong>Final heap size<\/strong>: <code>2<\/code> (<code>{30, 20}<\/code> remain). \u2705 matches Example 1's expected output <code>2<\/code>.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: <code>O(n log n)<\/code> \u2014 <code>O(n log n)<\/code> to sort, then <code>O(n log n)<\/code> total for <code>n<\/code> heap push/pop operations, each <code>O(log n)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: <code>O(n)<\/code> in the worst case for the heap (if every meeting overlaps every other, the heap grows to size <code>n<\/code>).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 \"Minimum rooms needed\" reduces to \"maximum simultaneous overlap,\" and a min-heap keyed on room end-times is the standard way to simulate that greedily in <code>O(n log n)<\/code> instead of checking all pairs.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: using <code>heapq.heappush<\/code> followed by a separate <code>heapq.heappop<\/code> instead of <code>heapq.heapreplace<\/code> when reusing a room \u2014 functionally equivalent, but <code>heapreplace<\/code> is more efficient (one <code>O(log n)<\/code> operation instead of two) and communicates the \"swap out the freed room for the new meeting\" intent directly.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Sorting by <strong>start<\/strong> time (not end time) is essential here \u2014 the whole simulation logic depends on processing meetings in the order they begin.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Meeting Rooms<\/strong> (LC 252, simpler yes/no version \u2014 can all meetings happen with just one room), <strong>Minimum Number of Platforms<\/strong> (a classic scheduling variant with the same heap-based solution), <strong>Task Scheduler<\/strong> (LC 621, heap-based greedy on task frequencies instead of intervals).<\/div>"}], "37_greedy_heap-done", MORE);
+</script>
+</body>
+</html>

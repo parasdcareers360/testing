@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Multi-source BFS — learn it with a tutor</title>
+<style>
+:root{
+  --bg:light-dark(#f3f5f9,#0e131c); --card:light-dark(#fff,#171e2a); --ink:light-dark(#17202e,#e7ecf5);
+  --muted:light-dark(#556175,#9ca9bd); --line:light-dark(#d3dae6,#2c374a);
+  --l:light-dark(#0b6bcb,#66b2ff); --r:light-dark(#b45309,#ffb45c);
+  --good:light-dark(#15703a,#6ddc9a); --bad:light-dark(#b3193f,#ff94ab); --water:light-dark(#7cc4ee,#2b6f9e);
+  --code:#111827; --codeink:#e5ecf8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 system-ui,sans-serif}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:1.15rem;margin:0 8px 4px}
+nav p{margin:0 8px 12px;font-size:.85rem;color:var(--muted)}
+progress{width:calc(100% - 16px);margin:0 8px 12px;accent-color:var(--good)}
+nav a{display:flex;gap:8px;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.93rem}
+nav a[aria-current]{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:650}
+nav a.done::after{content:"✓";margin-left:auto;color:var(--good)}
+main{padding:28px clamp(14px,4vw,48px) 80px;max-width:920px;width:100%}
+h2{font-size:1.7rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+.tutor{border-left:4px solid var(--l)}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){border-color:var(--l)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--l);border-color:var(--l);color:light-dark(#fff,#08131f);font-weight:650}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+input{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 10px;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cells{display:flex;gap:6px;overflow-x:auto;padding:4px 2px}
+.cell{flex:0 0 auto;width:46px;text-align:center}
+.cell b{display:block;border:2px solid var(--line);border-radius:10px;padding:8px 0;font-variant-numeric:tabular-nums;transition:opacity .25s,border-color .25s}
+.cell small{display:block;color:var(--muted);font-size:.72rem}
+.cell em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.cell.L b{border-color:var(--l);background:color-mix(in srgb,var(--l) 14%,transparent)}
+.cell.R b{border-color:var(--r);background:color-mix(in srgb,var(--r) 14%,transparent)}
+.cell.M b{border-style:dashed;border-color:var(--ink)}
+.cell.hit b{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}
+.cell.out b{opacity:.3}
+.bars{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.bar{flex:0 0 34px;text-align:center}
+.bar .col{display:flex;flex-direction:column;justify-content:flex-end}
+.bar .w{background:var(--water)}
+.bar .g{background:var(--muted)}
+.bar.L .g{background:var(--l)} .bar.R .g{background:var(--r)}
+.bar em{display:block;height:22px;font:700 .8rem ui-monospace,monospace;font-style:normal}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font:.85rem ui-monospace,monospace}
+.vars span{border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+pre{background:var(--code);color:var(--codeink);border-radius:12px;padding:12px 0;overflow-x:auto;font:.83rem/1.6 ui-monospace,monospace;margin:10px 0}
+pre span{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+pre span.on{background:#2d4a77;box-shadow:inset 3px 0 #ffb45c}
+.say{min-height:3.3em;margin:8px 0}
+.fb{margin:8px 0;font-weight:600}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.grid{border-collapse:collapse;font:.8rem ui-monospace,monospace;margin:8px 0}
+.grid td,.grid th{width:34px;height:30px;text-align:center;border:1px solid var(--line)}
+.grid td.gone{background:color-mix(in srgb,var(--muted) 30%,transparent);color:var(--muted);text-decoration:line-through}
+.grid td.now{outline:3px solid var(--r);outline-offset:-3px;font-weight:700}
+.grid td.win{background:color-mix(in srgb,var(--good) 30%,transparent)}
+.scroll{overflow-x:auto}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:600}
+.pager{display:flex;justify-content:space-between;gap:8px;margin-top:32px}
+section[hidden]{display:none}
+@media (max-width:760px){
+  .app{display:block}
+  nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  nav ol{display:flex;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.graph{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.edge{stroke:var(--line);stroke-width:2.5}.edge.on{stroke:var(--r);stroke-width:4}.arrow{fill:var(--muted)}
+.node circle{fill:var(--card);stroke:var(--muted);stroke-width:2}
+.node text{fill:var(--ink);text-anchor:middle;font:700 13px ui-monospace,monospace}
+.node.cur circle{stroke:var(--r);stroke-width:4}.node.hit circle{fill:color-mix(in srgb,var(--good) 35%,var(--card));stroke:var(--good)}
+.node.done circle{fill:color-mix(in srgb,var(--l) 28%,var(--card));stroke:var(--l)}
+text.weight,.node text.weight{fill:var(--muted);font-size:11px;text-anchor:middle}
+.track{margin:4px 0}.iv{border:2px solid var(--l);border-radius:7px;font:.75rem ui-monospace,monospace;white-space:nowrap;padding:1px 4px}
+.iv.cur{border-color:var(--r);background:color-mix(in srgb,var(--r) 18%,transparent)}
+.iv.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 22%,transparent)}.iv.out{opacity:.35}
+.cell{width:auto;min-width:46px}.cell b{padding-inline:6px}
+.grid.wide td,.grid.wide th{width:auto;padding:3px 8px}
+pre span{min-height:1.6em}code{overflow-wrap:anywhere}
+label{max-width:100%}label input{max-width:100%;min-width:0;width:auto}main{min-width:0}h2,p,.say{overflow-wrap:anywhere}.row{min-width:0}
+</style>
+</head>
+<body>
+<div class="app">
+<nav>
+<h1>Multi-source BFS</h1>
+<p>Pattern 43 · learn by doing<br><a style="display:inline;padding:0" href="../index.html">All patterns</a></p>
+<progress id="prog" value="0" max="1" aria-label="Chapters completed"></progress>
+<ol id="toc" style="list-style:none;padding:0;margin:0"></ol>
+<div class="row"><button id="voice">🔊 Read this chapter</button></div>
+</nav>
+<main><div class="pager"><button id="prev">← Previous</button><button id="next" class="primary">Done, next chapter →</button></div></main>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+/* view builders used by lesson traces */
+const A = (v, o = {}) => ({k: 'A', v, ...o});
+const G = (v, o = {}) => ({k: 'G', v, ...o});
+const N = (nodes, edges, o = {}) => ({k: 'N', nodes, edges, ...o});
+const S = (label, v) => ({k: 'S', label, v});
+const I = (v, o = {}) => ({k: 'I', v, ...o});
+
+const DRAW = {
+  A(d) {
+    const box = el('div', 'cells');
+    d.v.forEach((v, i) => {
+      const names = Object.entries(d.p || {}).filter(e => e[1] === i).map(e => e[0]);
+      const cls = ['cell', names.length && (names[0] === 'R' || names[0] === 'fast' ? 'R' : 'L'), d.hit?.includes(i) && 'hit', d.dim?.includes(i) && 'out'].filter(Boolean).join(' ');
+      const c = el('div', cls);
+      c.append(el('em', '', names.join(' ')), el('b', '', v), el('small', '', i));
+      box.append(c);
+    });
+    return box;
+  },
+  G(d) {
+    const t = el('table', 'grid'), has = (list, r, c) => list?.some(x => x[0] === r && x[1] === c);
+    if (d.cols) { const tr = el('tr'); if (d.rows) tr.append(el('th')); d.cols.forEach(x => tr.append(el('th', '', x))); t.append(tr); }
+    d.v.forEach((row, r) => {
+      const tr = el('tr'); if (d.rows) tr.append(el('th', '', d.rows[r]));
+      row.forEach((v, c) => tr.append(el('td', [has(d.hit, r, c) && 'win', has(d.cur ? [d.cur] : [], r, c) && 'now', has(d.dim, r, c) && 'gone'].filter(Boolean).join(' '), v)));
+      t.append(tr);
+    });
+    const w = el('div', 'scroll'); w.append(t); return w;
+  },
+  N(d) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+    const ys = Object.values(d.nodes).map(n => n[1]), H = Math.max(...ys) + 40;
+    const svg = mk('svg', {viewBox: `0 0 420 ${H}`, class: 'graph', role: 'img', 'aria-label': 'Diagram of the current step'});
+    const id = 'a' + Math.random().toString(36).slice(2);
+    if (d.directed) { const m = mk('marker', {id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerUnits: 'userSpaceOnUse', markerWidth: 11, markerHeight: 11, orient: 'auto-start-reverse'}); m.append(mk('path', {d: 'M0 0L10 5L0 10z', class: 'arrow'})); svg.append(m); }
+    d.edges.forEach(([a, b, w]) => {
+      const [x1, y1] = d.nodes[a], [x2, y2] = d.nodes[b], len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const on = d.eh?.includes(a + '-' + b) || (!d.directed && d.eh?.includes(b + '-' + a));
+      const line = mk('line', {x1: x1 + ux * 18, y1: y1 + uy * 18, x2: x2 - ux * 18, y2: y2 - uy * 18, class: on ? 'edge on' : 'edge'});
+      if (d.directed) line.setAttribute('marker-end', `url(#${id})`);
+      svg.append(line);
+      if (w != null) svg.append(mk('text', {x: (x1 + x2) / 2 - uy * 11, y: (y1 + y2) / 2 + ux * 11 + 4, class: 'weight'}, w));
+    });
+    for (const [k, [x, y, label]] of Object.entries(d.nodes)) {
+      const cls = d.cur?.includes(k) ? 'node cur' : d.hit?.includes(k) ? 'node hit' : d.done?.includes(k) ? 'node done' : 'node';
+      const g = mk('g', {class: cls});
+      g.append(mk('circle', {cx: x, cy: y, r: 17}), mk('text', {x, y: y + 5}, label ?? k));
+      if (d.sub?.[k] != null) g.append(mk('text', {x, y: y + 31, class: 'weight'}, d.sub[k]));
+      svg.append(g);
+    }
+    return svg;
+  },
+  S(d) {
+    const box = el('div', 'vars'); box.append(el('strong', '', d.label + ':'));
+    (d.v.length ? d.v : ['empty']).forEach(x => box.append(el('span', '', x)));
+    return box;
+  },
+  I(d) {
+    const box = el('div'), max = d.max || Math.max(...d.v.map(x => x[1]), 1);
+    if (d.label) box.append(el('strong', '', d.label));
+    d.v.forEach(([s, e, name], i) => {
+      const track = el('div', 'track'), bar = el('div', 'iv' + (d.cur === i ? ' cur' : '') + (d.hit?.includes(i) ? ' hit' : '') + (d.dim?.includes(i) ? ' out' : ''), `${name ? name + ' ' : ''}[${s},${e}]`);
+      bar.style.marginLeft = s / max * 80 + '%'; bar.style.width = Math.max((e - s) / max * 80, 1) + '%';
+      track.append(bar); box.append(track);
+    });
+    return box;
+  }
+};
+
+function build(trace) {
+  const frames = [];
+  trace((t, say, views = [], vars = {}, ask) => {
+    if (frames.length > 600) throw new Error('That input makes too many steps. Try a smaller one.');
+    frames.push(structuredClone({t, say, views, vars, ask}));
+  });
+  return frames;
+}
+
+function player(root, frames, code) {
+  let k = 0, right = 0, asked = 0; const solved = new Set(), tags = [];
+  const view = el('div'), vars = el('div', 'vars'), say = el('div', 'say'), q = el('div', 'row'), fb = el('div', 'fb'), bar = el('div', 'row'), pre = el('pre');
+  say.setAttribute('aria-live', 'polite'); fb.setAttribute('aria-live', 'polite');
+  code.split('\n').forEach(line => { const m = line.match(/\s*#@(\w+)\s*$/); tags.push(m?.[1]); pre.append(el('span', '', m ? line.slice(0, m.index) : line)); });
+  const back = el('button', '', '← Back'), fwd = el('button', 'primary', 'Next step →'), again = el('button', '', 'Restart'), count = el('span'), score = el('span');
+  bar.append(back, fwd, again, count, score);
+  root.className = 'player card';
+  root.replaceChildren(view, vars, say, q, fb, bar, pre);
+  function show() {
+    const f = frames[k], nx = frames[k + 1];
+    view.replaceChildren(...f.views.map(d => DRAW[d.k](d)));
+    vars.replaceChildren(...Object.entries(f.vars).map(([n, v]) => el('span', '', `${n} = ${typeof v === 'string' ? v : JSON.stringify(v)}`)));
+    say.textContent = f.say;
+    [...pre.children].forEach((s, i) => s.classList.toggle('on', tags[i] === f.t));
+    const pending = nx?.ask && !solved.has(k + 1);
+    q.replaceChildren();
+    if (pending) {
+      const [question, opts, ans] = nx.ask; let missed = false;
+      q.append(el('strong', '', question));
+      opts.map((label, i) => [Math.random(), label, i]).sort((x, y) => x[0] - y[0]).forEach(([, label, i]) => {
+        const b = el('button', '', label);
+        b.onclick = () => {
+          if (i === ans) { solved.add(k + 1); asked++; if (!missed) right++; k++; show(); fb.className = 'fb ok'; fb.textContent = '✓ Correct.'; }
+          else { missed = true; b.disabled = true; fb.className = 'fb no'; fb.textContent = 'Not yet. Look at the picture and the highlighted code, then try again.'; }
+        };
+        q.append(b);
+      });
+    }
+    back.disabled = k === 0; fwd.disabled = !nx || !!pending;
+    count.textContent = `Step ${k + 1} / ${frames.length}`;
+    score.textContent = asked ? `· first-try guesses ${right}/${asked}` : '';
+  }
+  back.onclick = () => { k--; fb.textContent = ''; show(); };
+  fwd.onclick = () => { k++; fb.textContent = ''; show(); };
+  again.onclick = () => { k = right = asked = 0; solved.clear(); fb.textContent = ''; show(); };
+  show();
+}
+
+/* read the learner's text using the type of the default value */
+function readInput(def, text) {
+  const t = text.trim();
+  if (Array.isArray(def)) {
+    const parts = t.split(',').map(x => x.trim()), v = parts.map(Number);
+    if (parts.some(x => !x) || !v.every(x => Number.isInteger(x) && Math.abs(x) <= 10000) || v.length > 12) throw new Error('Use 1 to 12 whole numbers (up to 10000), separated by commas.');
+    return v;
+  }
+  if (typeof def === 'number') {
+    const v = Number(t);
+    if (!t || !Number.isInteger(v) || Math.abs(v) > 10000) throw new Error('Use a whole number up to 10000.');
+    return v;
+  }
+  if (!t || t.length > 40) throw new Error('Type 1 to 40 characters.');
+  return t;
+}
+
+function walkthrough(sec, w) {
+  const root = el('div'), defs = w.inputs || {}, run = v => player(root, build(s => w.trace(s, structuredClone(v))), w.code);
+  if (Object.keys(defs).length) {
+    const row = el('div', 'row'), err = el('div', 'fb no'), boxes = {}; err.setAttribute('role', 'alert');
+    for (const [name, def] of Object.entries(defs)) {
+      const label = el('label', '', name + ' '), box = el('input'); box.value = String(Array.isArray(def) ? def.join(', ') : def); box.size = Math.max(5, box.value.length + 2);
+      label.append(box); row.append(label); boxes[name] = box;
+    }
+    const go = el('button', '', 'Use my input');
+    go.onclick = () => {
+      try {
+        const v = {}; for (const n in defs) v[n] = readInput(defs[n], boxes[n].value);
+        const problem = w.check?.(v); if (problem) throw new Error(problem);
+        run(v); err.textContent = '';
+      } catch (e) { err.textContent = e.message; }
+    };
+    row.append(go); sec.append(row, err);
+  }
+  sec.append(root); run(defs);
+}
+
+/* learner picks every move; the lesson says which one is right */
+function driver(sec, d) {
+  const card = el('div', 'card'), view = el('div'), q = el('strong'), row = el('div', 'row'), fb = el('div', 'fb'), say = el('div', 'say');
+  fb.setAttribute('aria-live', 'polite'); say.setAttribute('aria-live', 'polite');
+  const again = el('button', '', 'Start again');
+  let st;
+  function show() {
+    view.replaceChildren(...d.view(st).map(x => DRAW[x.k](x)));
+    const end = d.done(st); row.replaceChildren();
+    q.textContent = end ? '' : d.ask(st); say.textContent = end || '';
+    if (end) return;
+    d.actions(st).forEach((label, i) => {
+      const b = el('button', '', label);
+      b.onclick = () => {
+        if (i !== d.right(st)) { fb.className = 'fb no'; fb.textContent = 'Not that one. ' + d.hint; return; }
+        fb.className = 'fb ok'; fb.textContent = '✓ ' + d.go(st); show();
+      };
+      row.append(b);
+    });
+  }
+  again.onclick = () => { st = d.init(); fb.textContent = ''; show(); };
+  card.append(view, q, row, fb, say, again); sec.append(card);
+  st = d.init(); show();
+}
+
+function mount(L, problems, key, M = {}) {
+  const main = $('main'), pager = $('.pager');
+  const chapter = (title, html) => { const s = el('section'); s.dataset.title = title; s.innerHTML = html; main.insertBefore(s, pager); return s; };
+  const list = a => '<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  chapter('The story', `<h2>Why this pattern exists</h2><div class="card tutor">${L.story}</div><h3>The key idea</h3><p>${L.idea}</p><h3>Clue words in a problem</h3>${list(L.clues)}`);
+  if (M.brute) {
+    const [slow, f, fast, g] = M.brute, story = main.querySelector('section');
+    const box = el('div', 'card'); box.innerHTML = '<h3>Feel the difference</h3><label>Input size <strong></strong><input type="range" min="10" max="10000" step="10" value="100" style="width:100%"></label><div></div><div></div>';
+    const [range, a, b] = [box.querySelector('input'), ...box.querySelectorAll(':scope > div')];
+    const fmt = x => x >= 1e15 ? x.toExponential(1) : Math.ceil(x).toLocaleString();
+    range.oninput = () => { const n = +range.value; box.querySelector('strong').textContent = n.toLocaleString(); a.textContent = `${slow}: about ${fmt(f(n))} steps`; b.textContent = `${fast}: about ${fmt(g(n))} steps`; };
+    range.oninput(); story.append(box);
+  }
+  if (M.drive) driver(chapter('You drive', `<h2>You drive</h2><div class="card tutor">${M.drive.intro}</div>`), M.drive);
+  [{title: 'Watch and predict', intro: L.demo, code: L.code, trace: L.trace, ...M.first}, ...(M.walks || [])].forEach(w =>
+    walkthrough(chapter(w.title, `<h2>${w.title}</h2><p>${w.intro}</p><p>Say what happens next before you see it. A wrong guess is fine.</p>`), w));
+  chapter('The code', `<h2>The code to carry in your head</h2><p>Type it from memory once, then compare.</p><pre></pre><p><strong>Cost:</strong> ${L.cost}</p><h3>Common traps</h3>${list(L.traps)}`)
+    .querySelector('pre').append(...L.code.split('\n').map(x => el('span', '', x.replace(/\s*#@\w+\s*$/, ''))));
+  const quiz = chapter('Spot the pattern', '<h2>Would you use this pattern?</h2>');
+  L.quiz.forEach(([text, yes, why]) => {
+    const card = el('div', 'card'), row = el('div', 'row'), fb = el('div', 'fb'); fb.setAttribute('aria-live', 'polite');
+    [['Yes, use it', true], ['No, something else', false]].forEach(([label, val]) => {
+      const b = el('button', '', label);
+      b.onclick = () => { fb.className = 'fb ' + (val === yes ? 'ok' : 'no'); fb.textContent = (val === yes ? '✓ ' : '✗ ') + why; };
+      row.append(b);
+    });
+    card.append(el('div', '', text), row, fb); quiz.append(card);
+  });
+  const fold = (name, html) => html ? `<details><summary>${name}</summary>${html}</details>` : '';
+  problems.forEach(p => chapter(`${p.level}: ${p.title}`, `<h2>${p.level}: ${p.title}</h2><div class="card">${p.statement}${p.examples}${p.constraints}</div><p>Try it yourself first. Open one box at a time, only when stuck.</p>` +
+    fold('Hint 1: the intuition', p.intuition) + fold('Hint 2: the approach', p.approach) + fold('Solution', p.solution) + fold('Dry run', p.dry) + fold('Complexity and takeaways', p.complexity + p.takeaways)));
+  chapter('Remember it', '<h2>Answer before you open</h2>' + L.recall.map(([q, a]) => fold(q, `<p>${a}</p>`)).join('') +
+    (L.more ? `<h3>Practice next</h3>${list(L.more)}` : '') + '<p>Come back tomorrow and replay the walkthrough without a wrong guess.</p>');
+
+  const sections = [...document.querySelectorAll('section')];
+  let done = new Set(), cur = 0;
+  try { done = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
+  sections.forEach((s, i) => { const li = el('li'), a = el('a', '', `${i + 1}. ${s.dataset.title}`); a.href = '#c' + (i + 1); li.append(a); $('#toc').append(li); });
+  const marks = () => {
+    [...$('#toc').querySelectorAll('a')].forEach((a, i) => { a.classList.toggle('done', done.has(i)); i === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    $('#prog').max = sections.length; $('#prog').value = done.size;
+  };
+  const stop = () => { window.speechSynthesis?.cancel(); $('#voice').textContent = '🔊 Read this chapter'; };
+  const go = () => {
+    cur = Math.min(sections.length - 1, Math.max(0, (parseInt(location.hash.slice(2)) || 1) - 1));
+    sections.forEach((s, i) => s.hidden = i !== cur);
+    $('#prev').disabled = cur === 0;
+    $('#next').textContent = cur === sections.length - 1 ? 'Finish ✓' : 'Done, next chapter →';
+    stop(); marks(); window.scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => location.hash = 'c' + cur;
+  $('#next').onclick = () => {
+    done.add(cur); try { localStorage.setItem(key, JSON.stringify([...done])); } catch {}
+    cur < sections.length - 1 ? location.hash = 'c' + (cur + 2) : marks();
+  };
+  $('#voice').onclick = () => {
+    if (!window.speechSynthesis) return;
+    if (speechSynthesis.speaking) return stop();
+    const u = new SpeechSynthesisUtterance([...sections[cur].querySelectorAll('h2, .tutor, section > p, .say')].map(e => e.innerText).join('. '));
+    u.rate = .95; u.onend = stop; $('#voice').textContent = '⏹ Stop reading'; speechSynthesis.speak(u);
+  };
+  addEventListener('hashchange', go); go();
+}
+
+/* "1-3, 2-6" -> [[1,3],[2,6]], or null when unreadable */
+function parseIv(text) {
+  const out = text.split(',').map(x => x.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/));
+  return out.length <= 8 && out.every(m => m && +m[1] <= +m[2]) ? out.map(m => [+m[1], +m[2]]) : null;
+}
+
+/* level-order tree "3,9,20,null,null,15,7": slot i has children 2i+1 and 2i+2 */
+function parseTree(text) {
+  const v = text.split(',').map(x => x.trim() === 'null' || x.trim() === '' ? null : Number(x));
+  return v.length <= 15 && v[0] !== null && v.every((x, i) => x === null || (Number.isInteger(x) && Math.abs(x) < 1000 && (!i || v[(i - 1) >> 1] !== null))) ? v : null;
+}
+function TREE(vals, o = {}) {
+  const nodes = {}, edges = [];
+  vals.forEach((x, i) => {
+    if (x === null) return;
+    const d = Math.floor(Math.log2(i + 1)), pos = i + 1 - 2 ** d;
+    nodes[i] = [(pos + .5) / 2 ** d * 420, 25 + d * 70, x];
+    if (i) edges.push([String((i - 1) >> 1), String(i)]);
+  });
+  return N(nodes, edges, o);
+}
+
+const LESSON = {title:'Multi-source BFS',
+story:'Several fires start at once. Each minute, every fire spreads to its neighbours together.',
+idea:'Put <strong>all sources in the queue first</strong>. BFS then grows from all of them together, so each cell is reached by its nearest source.',
+clues:['distance to nearest X','spreading every minute','many starting points'],
+demo:'Rotting oranges: 2 rotten, 1 fresh, 0 empty.',
+code:`def rot(g):
+    q = deque(all_rotten_cells)            #@start
+    mins = 0
+    while q and fresh:
+        for _ in range(len(q)):
+            r, c = q.popleft()
+            for nr, nc in neighbours(r, c):
+                if g[nr][nc] == 1:
+                    g[nr][nc] = 2; fresh -= 1; q.append((nr, nc))
+        mins += 1                          #@minute
+    return mins if not fresh else -1       #@end`,
+trace(s){const g=[[2,1,1,0],[1,1,1,1],[0,1,1,1],[1,1,1,2]];let q=[[0,0],[3,3]],mins=0;const count=()=>g.flat().filter(x=>x===1).length;const v=()=>[G(g,{hit:g.flatMap((r,i)=>r.map((x,j)=>x===2?[i,j]:null)).filter(Boolean)})];
+s('start','Both rotten oranges start in the queue.',v(),{mins,fresh:count()});
+while(q.length&&count()){const nx=[];for(const [r,c] of q)for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(g[r+a]?.[c+b]===1){g[r+a][c+b]=2;nx.push([r+a,c+b]);}q=nx;mins++;s('minute',`Minute ${mins}: ${nx.length} orange(s) turned.`,v(),{mins,fresh:count()},['How many fresh ones rot this minute?',[String(nx.length),String(nx.length+2)],0]);}
+s('end',`All rotten after ${mins} minutes.`,v(),{mins});},
+cost:'O(rows × cols).',
+traps:['Do not run BFS once per source.','Mark when pushing, not when popping.','Return -1 if fresh ones remain.'],
+quiz:[['Distance of each cell to the nearest 0.',true,'All zeros are sources.'],['Count islands.',false,'DFS is enough.'],['Time for infection to reach all.',true,'Levels are minutes.'],['Cheapest weighted route.',false,'Dijkstra.']],
+recall:[['Trick?','Seed the queue with every source.'],['What is one BFS level?','One unit of time.']]};
+const MORE = {brute:['One BFS from every cell (n cells)',n=>n*n,'One BFS from all sources',n=>n],
+drive:{intro:'Fill distances to the nearest 0.',hint:'Distance = 1 + the smallest neighbour already filled.',
+init:()=>({g:[[0,'?','?'],['?','?','?'],['?','?',0]],order:[[0,1],[1,0],[1,2],[2,1],[0,2],[1,1],[2,0]],k:0}),view:t=>[G(t.g,{cur:t.order[t.k]})],ask:()=>'Distance of the orange cell to the nearest 0?',actions:()=>['1','2','3'],
+right:t=>{const [r,c]=t.order[t.k];return Math.min(r+c,4-r-c)-1;},go:t=>{const [r,c]=t.order[t.k++];t.g[r][c]=Math.min(r+c,4-r-c);return 'Nearest source wins.';},done:t=>t.k>=7?'Filled ring by ring from both zeros.':''},
+first:{title:'Walkthrough: rotting oranges',inputs:{rows:'2110,1111,0111,1112'},check:v=>/^[012]{1,5}(,[012]{1,5}){0,4}$/.test(v.rows)&&new Set(v.rows.split(',').map(x=>x.length)).size===1?'':'Rows of 0, 1, 2 with equal length, up to 5×5.',
+trace(s,{rows}){const g=rows.split(',').map(r=>[...r].map(Number));let q=g.flatMap((r,i)=>r.map((x,j)=>x===2?[i,j]:null)).filter(Boolean),mins=0;const fresh=()=>g.flat().filter(x=>x===1).length,v=()=>[G(g,{hit:g.flatMap((r,i)=>r.map((x,j)=>x===2?[i,j]:null)).filter(Boolean)})];s('start','All rotten oranges start in the queue.',v(),{mins,fresh:fresh()});while(q.length&&fresh()){const nx=[];for(const [r,c] of q)for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(g[r+a]?.[c+b]===1){g[r+a][c+b]=2;nx.push([r+a,c+b]);}q=nx;mins++;s('minute',`Minute ${mins}: ${nx.length} turned.`,v(),{mins,fresh:fresh()},['How many rot this minute?',[`${nx.length}`,`${nx.length+1}`],0]);}s('end',fresh()?`${fresh()} never rot: -1.`:`Done after ${mins} minute(s).`,v(),{mins});}},
+walks:[
+{title:'Walkthrough: 01 matrix (easy)',intro:'Every 0 enters the queue at distance 0.',inputs:{},
+code:`def update_matrix(m):
+    q = deque(all_zeros)                   #@start
+    while q:
+        r, c = q.popleft()                 #@pop
+        for nr, nc in neighbours(r, c):
+            if d[nr][nc] is None:
+                d[nr][nc] = d[r][c] + 1    #@set
+                q.append((nr, nc))
+    return d                               #@end`,
+trace(s){const d=[[0,'','',''],['','','',''],['','','',0]],q=[[0,0],[2,3]];const v=c=>[G(d,{cur:c})];s('start','Two zeros start together.',v());while(q.length){const [r,c]=q.shift();s('pop',`Expand (${r},${c}) at distance ${d[r][c]}.`,v([r,c]));for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(d[r+a]?.[c+b]===''){d[r+a][c+b]=d[r][c]+1;q.push([r+a,c+b]);s('set',`(${r+a},${c+b}) = ${d[r][c]+1}.`,v([r+a,c+b]),{},['Distance of this new cell?',[`${d[r][c]+1}`,`${d[r][c]+2}`],0]);}}s('end','All distances found.',v());}},
+{title:'Walkthrough: shortest distance from all buildings (hard)',intro:'Here sources must stay separate: one BFS per building, adding distances. Pick the empty cell reached by all with the smallest total.',inputs:{},
+code:`def shortest_distance(g):
+    total = zeros; reach = zeros
+    for b in buildings:
+        for cell, d in bfs(g, b):          #@bfs
+            total[cell] += d; reach[cell] += 1     #@add
+    return min((total[c] for c in empty if reach[c] == len(buildings)), default=-1)   #@end`,
+trace(s){const B=[[0,0],[0,4],[2,2]],total=Array.from({length:3},()=>Array(5).fill(0));const v=(hit=[])=>[G(total.map((r,i)=>r.map((x,j)=>B.some(b=>b[0]===i&&b[1]===j)?'B':x)),{hit})];s('bfs','No walls here, so distance is Manhattan.',v());B.forEach(([a,b],k)=>{s('bfs',`BFS from building ${k+1} at (${a},${b}).`,v([[a,b]]));total.forEach((r,i)=>r.forEach((_,j)=>r[j]+=Math.abs(i-a)+Math.abs(j-b)));s('add','Add its distances to the totals.',v(),{},k?['Do we reset the totals for each building?',['No, keep adding','Yes'],0]:null);});let best=1e9,at;total.forEach((r,i)=>r.forEach((x,j)=>{if(!B.some(y=>y[0]===i&&y[1]===j)&&x<best){best=x;at=[i,j];}}));s('end',`Best empty cell (${at}) with total ${best}.`,v([at]));}}]};
+mount(LESSON, [{"level": "Easy", "title": "01 Matrix", "statement": "<p>Given an <code>m x n<\/code> binary matrix <code>mat<\/code> (every cell is either <code>0<\/code> or <code>1<\/code>), return a matrix of the same dimensions where each cell contains the <strong>distance to the nearest <code>0<\/code><\/strong> in <code>mat<\/code>. Distance between two adjacent cells (sharing an edge \u2014 up, down, left, right; not diagonal) is <code>1<\/code>.<\/p><p>There is guaranteed to be at least one <code>0<\/code> in the matrix.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input:<\/p><pre><span>mat = [[0,0,0],<\/span><span>       [0,1,0],<\/span><span>       [0,0,0]]<\/span><\/pre><p>Output:<\/p><pre><span>[[0,0,0],<\/span><span> [0,1,0],<\/span><span> [0,0,0]]<\/span><\/pre><p>Explanation: The single <code>1<\/code> is at the center of the grid, directly adjacent to <code>0<\/code>s on all 4 sides, so its nearest-0 distance is exactly <code>1<\/code>. Every original <code>0<\/code> naturally has distance <code>0<\/code>.<\/p><p><strong>Example 2<\/strong><\/p><p>Input:<\/p><pre><span>mat = [[0,0,0],<\/span><span>       [0,1,0],<\/span><span>       [1,1,1]]<\/span><\/pre><p>Output:<\/p><pre><span>[[0,0,0],<\/span><span> [0,1,0],<\/span><span> [1,2,1]]<\/span><\/pre><p>Explanation: The center <code>1<\/code> (row 1, col 1) has a <code>0<\/code> directly above it, so its distance is 1. The bottom-left <code>1<\/code> (row 2, col 0) and bottom-right <code>1<\/code> (row 2, col 2) each have a <code>0<\/code> directly above them (row 1, col 0 and row 1, col 2 respectively), so their distance is 1. The bottom-middle <code>1<\/code> (row 2, col 1) has no <code>0<\/code> adjacent to it directly \u2014 its nearest <code>0<\/code> is 2 steps away (e.g., up to row1,col1 which is a 1 not 0... actually nearest 0 is at row0,col1, reached via row1,col1(a 1) \u2014 steps: (2,1)-&gt;(1,1)-&gt;(0,1) is 2 steps, or (2,1)-&gt;(2,0)-&gt;(1,0) is also 2 steps to a 0). So its distance is 2.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= m, n &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= m * n &lt;= 10^4<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>mat[i][j]<\/code> is <code>0<\/code> or <code>1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 There is at least one <code>0<\/code> in <code>mat<\/code>.<\/div>", "intuition": "<p><strong>Naive approach<\/strong>: For every cell containing a <code>1<\/code>, run a separate BFS (or even a full scan) outward until you find the nearest <code>0<\/code>, recording that distance. This is correct, but in the worst case (a matrix almost entirely full of <code>1<\/code>s with very few <code>0<\/code>s), each individual BFS from a <code>1<\/code> might have to explore a large portion of the grid before finding a <code>0<\/code>, and you're doing this <strong>independently for every single <code>1<\/code> cell<\/strong> \u2014 with up to <code>10^4<\/code> cells, redoing a wide search from each one leads to a lot of duplicated exploration of the same territory, giving a complexity like O((m*n)^2) in the worst case.<\/p><p><strong>What's inefficient<\/strong>: Searching outward from every <code>1<\/code> looking for the nearest <code>0<\/code> re-explores the same intermediate cells over and over from slightly different starting points. Instead, we should search in the <strong>opposite direction<\/strong>: start from all the <code>0<\/code>s simultaneously (they're already at distance 0) and expand outward level by level \u2014 the first time a BFS wave reaches any <code>1<\/code> cell, that's necessarily its shortest distance to *some* <code>0<\/code> (BFS explores in increasing order of distance, and since we start from every <code>0<\/code> at once, the first wave to touch a cell comes from whichever <code>0<\/code> is nearest).<\/p><p><strong>The insight (Multi-Source BFS)<\/strong>: Seed a BFS queue with <strong>all<\/strong> the <code>0<\/code> cells at once (distance 0), instead of running BFS from a single source. Then run one single standard BFS expansion from that entire set of sources simultaneously \u2014 every cell gets visited exactly once, and the distance recorded when it's first reached is guaranteed to be the shortest distance to the *nearest* 0-source (not necessarily the same 0 for every cell, but each cell independently gets its own true nearest distance, because BFS naturally processes cells in non-decreasing order of distance from the source set). This turns an operation that looks like \"many BFS's, one per 1-cell\" into one single linear BFS pass over the whole grid.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Create a <code>dist<\/code> matrix of the same dimensions as <code>mat<\/code>, initialized to <code>-1<\/code> (or <code>None<\/code>) everywhere, meaning \"not yet visited.\"<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize a queue (deque) with every cell <code>(i, j)<\/code> where <code>mat[i][j] == 0<\/code>, and set <code>dist[i][j] = 0<\/code> for each of them (these are all the simultaneous BFS sources).<\/div><div class=\"li\" style=\"margin-left:0px\">3. While the queue is not empty:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Pop a cell <code>(r, c)<\/code> from the front of the queue.<\/div><div class=\"li\" style=\"margin-left:18px\">b. For each of its 4 neighbors <code>(nr, nc)<\/code> (up, down, left, right):<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 If <code>(nr, nc)<\/code> is within bounds and <code>dist[nr][nc]<\/code> is still <code>-1<\/code> (unvisited):<\/div><div class=\"li\" style=\"margin-left:48px\">\u2022 Set <code>dist[nr][nc] = dist[r][c] + 1<\/code>.<\/div><div class=\"li\" style=\"margin-left:48px\">\u2022 Push <code>(nr, nc)<\/code> onto the back of the queue.<\/div><div class=\"li\" style=\"margin-left:0px\">4. After the BFS completes, every cell has been visited exactly once (guaranteed since the whole grid is connected via adjacency and there's at least one <code>0<\/code>), and <code>dist<\/code> now holds the correct nearest-0 distance for every cell.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Return <code>dist<\/code>.<\/div>", "solution": "<pre><span>from collections import deque<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>class Solution:<\/span><span>    def updateMatrix(self, mat: List[List[int]]) -&gt; List[List[int]]:<\/span><span>        rows, cols = len(mat), len(mat[0])<\/span><span>        dist = [[-1] * cols for _ in range(rows)]<\/span><span>        queue = deque()<\/span><span><\/span><span>        for r in range(rows):<\/span><span>            for c in range(cols):<\/span><span>                if mat[r][c] == 0:<\/span><span>                    dist[r][c] = 0<\/span><span>                    queue.append((r, c))<\/span><span><\/span><span>        directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]<\/span><span><\/span><span>        while queue:<\/span><span>            r, c = queue.popleft()<\/span><span>            for dr, dc in directions:<\/span><span>                nr, nc = r + dr, c + dc<\/span><span>                if 0 &lt;= nr &lt; rows and 0 &lt;= nc &lt; cols and dist[nr][nc] == -1:<\/span><span>                    dist[nr][nc] = dist[r][c] + 1<\/span><span>                    queue.append((nr, nc))<\/span><span><\/span><span>        return dist<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    sol = Solution()<\/span><span>    print(sol.updateMatrix([[0, 0, 0], [0, 1, 0], [0, 0, 0]]))<\/span><span>    # [[0,0,0],[0,1,0],[0,0,0]]<\/span><span><\/span><span>    print(sol.updateMatrix([[0, 0, 0], [0, 1, 0], [1, 1, 1]]))<\/span><span>    # [[0,0,0],[0,1,0],[1,2,1]]<\/span><\/pre>", "dry": "<p><code>mat = [[0,0,0],[0,1,0],[1,1,1]]<\/code> (Example 2). Grid is 3x3, rows 0-2, cols 0-2.<\/p><p>Initialize <code>dist<\/code> to <code>-1<\/code> everywhere, then set all <code>0<\/code> cells to distance 0 and enqueue them: <code>0<\/code>s are at <code>(0,0), (0,1), (0,2), (1,0), (1,2)<\/code>. Queue (front to back): <code>[(0,0),(0,1),(0,2),(1,0),(1,2)]<\/code>. <code>dist<\/code> grid:<\/p><pre><span>[ 0,  0,  0]<\/span><span>[ 0, -1,  0]<\/span><span>[-1, -1, -1]<\/span><\/pre><p>Process each queued cell (BFS level by level):<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(0,0)<\/code>: neighbors <code>(1,0)<\/code> dist=0 already visited (skip), <code>(0,1)<\/code> already visited (skip). Nothing new.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(0,1)<\/code>: neighbors <code>(1,1)<\/code> unvisited! Set <code>dist[1][1] = dist[0][1]+1 = 1<\/code>. Enqueue <code>(1,1)<\/code>. Other neighbors already visited.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(0,2)<\/code>: neighbors <code>(1,2)<\/code> already visited. Nothing new.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(1,0)<\/code>: neighbors <code>(2,0)<\/code> unvisited! Set <code>dist[2][0] = dist[1][0]+1 = 1<\/code>. Enqueue <code>(2,0)<\/code>. <code>(1,1)<\/code> already visited (just set).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(1,2)<\/code>: neighbors <code>(2,2)<\/code> unvisited! Set <code>dist[2][2] = dist[1][2]+1 = 1<\/code>. Enqueue <code>(2,2)<\/code>. <code>(1,1)<\/code> already visited.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(1,1)<\/code> (dist=1): neighbors <code>(2,1)<\/code> unvisited! Set <code>dist[2][1] = dist[1][1]+1 = 2<\/code>. Enqueue <code>(2,1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(2,0)<\/code> (dist=1): neighbor <code>(2,1)<\/code> already visited (just set). Nothing new.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(2,2)<\/code> (dist=1): neighbor <code>(2,1)<\/code> already visited. Nothing new.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(2,1)<\/code> (dist=2): no unvisited neighbors. Nothing new.<\/div><p>Queue empty. Final <code>dist<\/code>:<\/p><pre><span>[0, 0, 0]<\/span><span>[0, 1, 0]<\/span><span>[1, 2, 1]<\/span><\/pre><p>This matches Example 2's expected output exactly.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(m * n) \u2014 every cell is enqueued and dequeued at most once, and each dequeue does O(1) work per neighbor (4 neighbors).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(m * n) \u2014 for the <code>dist<\/code> matrix and the BFS queue.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 Multi-source BFS is the standard technique whenever a problem asks for \"distance to the nearest X\" across a whole grid/graph, where there are potentially many X's \u2014 seed the BFS queue with *all* sources at distance 0 simultaneously, rather than running one BFS per source and taking a minimum.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: running a separate BFS (or DFS) from every <code>1<\/code> cell looking for the nearest <code>0<\/code> \u2014 this is correct but far slower, and defeats the purpose of the pattern; always prefer expanding *outward from the sources* (the 0's) rather than searching outward from *every query point* (the 1's).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting to mark source cells as visited (<code>dist = 0<\/code>) *before* starting the BFS loop \u2014 if you only mark cells visited as you pop them, you could re-add the same source multiple times or mishandle the initial distances.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>Rotting Oranges<\/strong> (see medium.md in this folder \u2014 adds a \"simulate time steps, some cells may remain unreachable\" twist on the same multi-source BFS skeleton) and <strong>Walls and Gates<\/strong> (LeetCode #286, nearly identical to this problem but the \"sources\" are gates and target cells are <code>INF<\/code>-marked empty rooms).<\/div>"}, {"level": "Medium", "title": "Rotting Oranges", "statement": "<p>You are given an <code>m x n<\/code> grid where each cell can have one of three values:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0<\/code> representing an empty cell,<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1<\/code> representing a fresh orange,<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>2<\/code> representing a rotten orange.<\/div><p>Every minute, any <strong>fresh orange<\/strong> that is <strong>4-directionally adjacent<\/strong> (up, down, left, right \u2014 not diagonal) to a <strong>rotten orange<\/strong> becomes rotten. This happens simultaneously across the whole grid, minute by minute.<\/p><p>Return the <strong>minimum number of minutes<\/strong> that must elapse until <strong>no cell has a fresh orange<\/strong>. If this is impossible (some fresh orange can never become rotten, because it's unreachable from any rotten orange through fresh-orange cells), return <code>-1<\/code>.<\/p><p>This adds a real twist over 01 Matrix (easy.md): instead of just computing a static distance field, you must <strong>simulate discrete time steps<\/strong> (multiple rotten oranges rot their neighbors *simultaneously*, minute by minute \u2014 this is literally what multi-source BFS level-order expansion computes for free) and you must detect and handle the case where the process <strong>never finishes<\/strong> (an unreachable fresh orange).<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input:<\/p><pre><span>grid = [[2,1,1],<\/span><span>        [1,1,0],<\/span><span>        [0,1,1]]<\/span><\/pre><p>Output: <code>4<\/code><\/p><p>Explanation: The single rotten orange at (0,0) spreads outward minute by minute. After minute 1, (0,1) and (1,0) rot. After minute 2, (0,2) and (1,1) rot. After minute 3, (2,1) rots (via (1,1)). After minute 4, (2,2) rots (via (2,1)). All fresh oranges are rotten after 4 minutes.<\/p><p><strong>Example 2<\/strong><\/p><p>Input:<\/p><pre><span>grid = [[2,1,1],<\/span><span>        [0,1,1],<\/span><span>        [1,0,1]]<\/span><\/pre><p>Output: <code>-1<\/code><\/p><p>Explanation: The fresh orange at grid position (2,0) is isolated \u2014 its only two in-bounds neighbors, (1,0) and (2,1), are both empty cells (<code>0<\/code>). Since rot can only spread through 4-directionally adjacent cells, and both of this orange's neighbors are empty (not fresh, not rotten), it has no path back to the rotten orange at (0,0). It can never rot, so the answer is <code>-1<\/code>.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= m, n &lt;= 10<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>grid[i][j]<\/code> is <code>0<\/code>, <code>1<\/code>, or <code>2<\/code>.<\/div>", "intuition": "<p><strong>Naive approach<\/strong>: Simulate minute by minute: on each simulated minute, scan the <strong>entire grid<\/strong> to find all currently-rotten oranges, then scan again to find which fresh oranges are adjacent to any of them, mark those as \"will rot next,\" apply all those changes, and repeat until no fresh oranges change in an entire pass. This works, but each full minute requires an O(m*n) scan of the whole grid, and you might need up to O(m*n) minutes in the worst case (a long snake-like path of oranges), giving O((m*n)^2) \u2014 and it also requires care to make the \"simultaneous\" rotting actually simultaneous (not rotting an orange and then immediately treating it as a source within the *same* minute, which would incorrectly extend its rotting radius further than 1 step per minute).<\/p><p><strong>What's inefficient<\/strong>: We're rescanning the whole grid every minute just to figure out \"which cells are currently rotten,\" when a BFS visiting each rotten orange node exactly once, expanding <strong>level by level<\/strong>, gives us \"simultaneity\" completely for free \u2014 every cell processed within the same BFS level corresponds to exactly the same simulated minute, without any need to rescan the grid.<\/p><p><strong>The insight (Multi-Source BFS with level tracking)<\/strong>: This is the *exact same skeleton* as 01 Matrix (easy.md) \u2014 seed the BFS queue with all rotten oranges at once (distance/time 0), then expand outward \u2014 except here, the \"distance\" BFS naturally computes *is* the number of minutes until that orange rots, and we specifically need to track <strong>the maximum such distance reached<\/strong> (that's the total time until everything that *can* rot has rotted) \u2014 and separately verify that no fresh orange was left unreached (that's the <code>-1<\/code> case).<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Scan the grid once: collect all rotten-orange coordinates <code>(r, c)<\/code> into a BFS queue (each seeded at time <code>0<\/code>), and count the total number of fresh oranges (<code>fresh_count<\/code>).<\/div><div class=\"li\" style=\"margin-left:0px\">2. If <code>fresh_count == 0<\/code> from the start, return <code>0<\/code> immediately (nothing needs to rot).<\/div><div class=\"li\" style=\"margin-left:0px\">3. Run multi-source BFS from all the rotten oranges simultaneously:<\/div><div class=\"li\" style=\"margin-left:18px\">a. While the queue is not empty and <code>fresh_count &gt; 0<\/code>:<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 Pop <code>(r, c, minute)<\/code> from the front.<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 For each of the 4 neighbors <code>(nr, nc)<\/code>:<\/div><div class=\"li\" style=\"margin-left:48px\">\u2022 If in bounds and <code>grid[nr][nc] == 1<\/code> (fresh): set <code>grid[nr][nc] = 2<\/code> (rot it, marking visited), decrement <code>fresh_count<\/code>, and enqueue <code>(nr, nc, minute + 1)<\/code>.<\/div><div class=\"li\" style=\"margin-left:36px\">\u2022 Track <code>max_minute = max(max_minute, minute)<\/code> as oranges are processed (or track it via the minute of the last dequeued item).<\/div><div class=\"li\" style=\"margin-left:0px\">4. After the BFS completes, if <code>fresh_count &gt; 0<\/code> (some fresh oranges were never reached), return <code>-1<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">5. Otherwise, return <code>max_minute<\/code> (the time at which the *last* orange rotted \u2014 equivalently, the BFS level at which the queue's final expansions happened).<\/div>", "solution": "<pre><span>from collections import deque<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>class Solution:<\/span><span>    def orangesRotting(self, grid: List[List[int]]) -&gt; int:<\/span><span>        rows, cols = len(grid), len(grid[0])<\/span><span>        queue = deque()<\/span><span>        fresh_count = 0<\/span><span><\/span><span>        for r in range(rows):<\/span><span>            for c in range(cols):<\/span><span>                if grid[r][c] == 2:<\/span><span>                    queue.append((r, c, 0))<\/span><span>                elif grid[r][c] == 1:<\/span><span>                    fresh_count += 1<\/span><span><\/span><span>        if fresh_count == 0:<\/span><span>            return 0<\/span><span><\/span><span>        directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]<\/span><span>        max_minute = 0<\/span><span><\/span><span>        while queue:<\/span><span>            r, c, minute = queue.popleft()<\/span><span>            max_minute = max(max_minute, minute)<\/span><span>            for dr, dc in directions:<\/span><span>                nr, nc = r + dr, c + dc<\/span><span>                if 0 &lt;= nr &lt; rows and 0 &lt;= nc &lt; cols and grid[nr][nc] == 1:<\/span><span>                    grid[nr][nc] = 2<\/span><span>                    fresh_count -= 1<\/span><span>                    queue.append((nr, nc, minute + 1))<\/span><span><\/span><span>        return max_minute if fresh_count == 0 else -1<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    sol = Solution()<\/span><span>    print(sol.orangesRotting([[2, 1, 1], [1, 1, 0], [0, 1, 1]]))  # 4<\/span><span>    print(sol.orangesRotting([[2, 1, 1], [0, 1, 1], [1, 0, 1]]))  # -1<\/span><span>    print(sol.orangesRotting([[0, 2]]))                            # 0 (no fresh oranges)<\/span><\/pre>", "dry": "<p><code>grid = [[2,1,1],[1,1,0],[0,1,1]]<\/code> (Example 1). Rows 0-2, cols 0-2. Rotten at <code>(0,0)<\/code>. <code>fresh_count<\/code> = count of 1's = positions <code>(0,1),(0,2),(1,0),(1,1),(2,1),(2,2)<\/code> = 6.<\/p><p>Queue starts: <code>[(0,0,0)]<\/code>. <code>max_minute = 0<\/code>.<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(0,0,0)<\/code>: neighbors <code>(0,1)<\/code>=1 fresh -&gt; rot, enqueue <code>(0,1,1)<\/code>, fresh_count=5. <code>(1,0)<\/code>=1 fresh -&gt; rot, enqueue <code>(1,0,1)<\/code>, fresh_count=4.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(0,1,1)<\/code>: neighbors <code>(0,2)<\/code>=1 fresh -&gt; rot, enqueue <code>(0,2,2)<\/code>, fresh_count=3. <code>(1,1)<\/code>=1 fresh -&gt; rot, enqueue <code>(1,1,2)<\/code>, fresh_count=2. <code>(0,0)<\/code> already rotten, skip.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(1,0,1)<\/code>: neighbors <code>(2,0)<\/code>=0 empty, skip. <code>(1,1)<\/code> already rotten (just rotted above), skip. <code>(0,0)<\/code> already rotten, skip.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(0,2,2)<\/code>: neighbor <code>(1,2)<\/code>=0 empty, skip. <code>(0,1)<\/code> already rotten, skip. <code>max_minute<\/code> candidate 2.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(1,1,2)<\/code>: neighbors <code>(2,1)<\/code>=1 fresh -&gt; rot, enqueue <code>(2,1,3)<\/code>, fresh_count=1. <code>(1,2)<\/code>=0 empty, skip. <code>(1,0)<\/code>,<code>(0,1)<\/code> already rotten.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(2,1,3)<\/code>: neighbor <code>(2,0)<\/code>=0 empty, skip. <code>(2,2)<\/code>=1 fresh -&gt; rot, enqueue <code>(2,2,4)<\/code>, fresh_count=0. <code>(1,1)<\/code> already rotten.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Pop <code>(2,2,4)<\/code>: neighbors <code>(1,2)<\/code>=0 empty, <code>(2,1)<\/code> already rotten. Nothing new.<\/div><p>Queue empty. <code>fresh_count == 0<\/code> (all rotted). The maximum minute value seen among processed entries is <code>4<\/code> (from <code>(2,2,4)<\/code>). Return <code>4<\/code>, matching Example 1's expected output.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(m * n) \u2014 the initial scan is O(m*n), and the BFS visits each cell at most once.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(m * n) \u2014 for the BFS queue in the worst case (e.g., a grid that's almost entirely rotten oranges initially).<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 BFS level number == simulated time step, exactly, whenever \"all currently-active sources act simultaneously each minute\" \u2014 this is the deepest reason multi-source BFS models this kind of simulation perfectly, without any special-casing for simultaneity.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: using a single global <code>time<\/code> variable incremented once per pop from the queue (as if BFS were sequential) \u2014 instead, track time either per-queue-entry (as done above, tagging each entry with its own minute) or by processing the queue <strong>level by level<\/strong> (draining the entire current level before starting the next), so that all sources active at a given minute are correctly treated as acting together.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: forgetting the <code>fresh_count == 0<\/code> early return, or forgetting to check <code>fresh_count &gt; 0<\/code> after the BFS to detect unreachable fresh oranges \u2014 both are easy edge cases to miss and are exactly what the official test cases target.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>01 Matrix<\/strong> (see easy.md in this folder \u2014 the pure distance-field version, without the time-simulation and reachability-failure twist) and <strong>Shortest Distance from All Buildings<\/strong> (see hard.md \u2014 combines multi-source-style BFS with an outer loop over each individual source, and much tighter complexity bookkeeping).<\/div>"}, {"level": "Hard", "title": "Shortest Distance from All Buildings", "statement": "<p>You are given an <code>m x n<\/code> grid <code>grid<\/code> of values <code>0<\/code>, <code>1<\/code>, or <code>2<\/code>:<\/p><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>0<\/code> marks an <strong>empty land<\/strong> which you can freely pass through.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1<\/code> marks a <strong>building<\/strong> which you <strong>cannot<\/strong> pass through.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>2<\/code> marks an <strong>obstacle<\/strong> which you <strong>cannot<\/strong> pass through.<\/div><p>You want to build a house on an empty land, such that the <strong>total travel distance to all buildings is minimized<\/strong>. Travel distance for a single building is measured as the length of the shortest path from that building to the chosen empty-land cell, moving only up/down/left/right through empty-land cells (you cannot cut through other buildings or obstacles, and you cannot walk diagonally).<\/p><p>Return the <strong>minimum total travel distance<\/strong> (summed over all buildings) achievable by any single empty-land cell. If it is impossible for <strong>some<\/strong> building to reach <strong>any<\/strong> empty land at all (i.e., no single empty cell can reach every building), return <code>-1<\/code>.<\/p><p>This combines multi-source BFS with an extra outer loop: instead of one BFS seeded from all sources at once (as in 01 Matrix and Rotting Oranges), here <strong>each building is its own independent BFS source<\/strong>, and you must aggregate results <strong>across multiple separate BFS runs<\/strong>, then find the cell that minimizes the aggregated sum \u2014 all while every single BFS run must skip over other buildings and obstacles as impassable, and while tracking which cells were successfully reached by *every* building (not just some), for the final <code>-1<\/code> check.<\/p>", "examples": "<h3>Examples<\/h3><p><strong>Example 1<\/strong><\/p><p>Input:<\/p><pre><span>grid = [[1,0,2,0,1],<\/span><span>        [0,0,0,0,0],<\/span><span>        [0,0,1,0,0]]<\/span><\/pre><p>Output: <code>7<\/code><\/p><p>Explanation: There are 3 buildings, at <code>(0,0)<\/code>, <code>(0,4)<\/code>, and <code>(2,2)<\/code>, and one obstacle at <code>(0,2)<\/code>. The optimal empty-land cell to build on is <code>(1,2)<\/code>: its shortest-path distance to <code>(0,0)<\/code> is 3 (path around the obstacle), to <code>(0,4)<\/code> is 3, and to <code>(2,2)<\/code> is 1. Total = <code>3 + 3 + 1 = 7<\/code>, which is the minimum achievable over all empty cells.<\/p><p><strong>Example 2<\/strong><\/p><p>Input:<\/p><pre><span>grid = [[1,0]]<\/span><\/pre><p>Output: <code>1<\/code><\/p><p>Explanation: One building at <code>(0,0)<\/code>, one empty cell at <code>(0,1)<\/code>. The only choice is <code>(0,1)<\/code>, at distance 1 from the sole building.<\/p>", "constraints": "<h3>Constraints<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>1 &lt;= rows, cols &lt;= 50<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>rows * cols &lt;= 2500<\/code><\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 <code>grid[i][j]<\/code> is <code>0<\/code>, <code>1<\/code>, or <code>2<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The total number of buildings (<code>1<\/code>s) that <code>grid<\/code> contains is in the range <code>[1, 100]<\/code>.<\/div>", "intuition": "<p><strong>Naive approach<\/strong>: For every pair of (empty cell, building), compute the shortest path between them via a fresh BFS every time. With up to <code>2500<\/code> cells and up to <code>100<\/code> buildings, that's up to <code>2500 * 100 = 250,000<\/code> separate BFS runs, each potentially O(rows*cols) \u2014 wildly redundant and far too slow.<\/p><p><strong>What's inefficient<\/strong>: We don't need \"distance from cell X to building Y\" one pair at a time \u2014 a single BFS <strong>started from one building<\/strong> simultaneously computes that building's distance to <strong>every<\/strong> reachable cell in one pass (this is the core \"multi-source-flavored\" insight: BFS naturally radiates outward to all destinations at once, it just usually starts from many sources \u2014 here we instead run it once <strong>per building<\/strong>, but each single run still gives us distances to *all* cells for free).<\/p><p><strong>The insight (per-source BFS aggregation)<\/strong>: Run one full BFS <strong>starting from each building<\/strong> (there are at most 100 buildings, a small number), each BFS computing the shortest distance from that one building to every empty cell it can reach. As each per-building BFS runs, accumulate two pieces of information into grid-shaped aggregator arrays: <code>total_dist[r][c]<\/code> (running sum of distances from every building processed so far to cell <code>(r,c)<\/code>) and <code>reach_count[r][c]<\/code> (how many of the buildings processed so far can reach <code>(r,c)<\/code> at all). After all buildings' BFS runs are done, the answer is <code>min(total_dist[r][c])<\/code> over every empty cell <code>(r,c)<\/code> where <code>reach_count[r][c] == total number of buildings<\/code> (meaning literally every building can reach it) \u2014 if no such cell exists, return <code>-1<\/code>. This turns the naive O(buildings * cells) *pairwise* BFS explosion into just O(buildings) full-grid BFS runs, each O(rows*cols), for a total of O(buildings * rows * cols) \u2014 a very meaningful improvement, and about as good as this problem structurally allows.<\/p>", "approach": "<div class=\"li\" style=\"margin-left:0px\">1. Scan the grid once to collect the list of building coordinates, and let <code>num_buildings = len(buildings)<\/code>.<\/div><div class=\"li\" style=\"margin-left:0px\">2. Initialize <code>total_dist<\/code> and <code>reach_count<\/code> as <code>rows x cols<\/code> grids of zeros.<\/div><div class=\"li\" style=\"margin-left:0px\">3. For each building <code>(br, bc)<\/code> in <code>buildings<\/code>:<\/div><div class=\"li\" style=\"margin-left:18px\">a. Run a standard single-source BFS starting at <code>(br, bc)<\/code>, distance <code>0<\/code>, using a fresh <code>visited<\/code> grid for this BFS run.<\/div><div class=\"li\" style=\"margin-left:18px\">b. When expanding to a neighbor <code>(nr, nc)<\/code>: only proceed if it's in bounds, not yet visited <strong>in this BFS run<\/strong>, and <code>grid[nr][nc] == 0<\/code> (empty land \u2014 cannot pass through other buildings <code>1<\/code> or obstacles <code>2<\/code>).<\/div><div class=\"li\" style=\"margin-left:18px\">c. Whenever a new empty cell <code>(nr, nc)<\/code> is first reached at distance <code>d+1<\/code>, add <code>d+1<\/code> to <code>total_dist[nr][nc]<\/code> and increment <code>reach_count[nr][nc]<\/code> by 1 (this building successfully reached this cell).<\/div><div class=\"li\" style=\"margin-left:0px\">4. After processing all buildings, scan every empty cell <code>(r, c)<\/code> (<code>grid[r][c] == 0<\/code>) where <code>reach_count[r][c] == num_buildings<\/code> (reachable by literally every building), and track the minimum <code>total_dist[r][c]<\/code> among them.<\/div><div class=\"li\" style=\"margin-left:0px\">5. If no empty cell achieved <code>reach_count == num_buildings<\/code>, return <code>-1<\/code>. Otherwise return the minimum found.<\/div>", "solution": "<pre><span>from collections import deque<\/span><span>from typing import List<\/span><span><\/span><span><\/span><span>class Solution:<\/span><span>    def shortestDistance(self, grid: List[List[int]]) -&gt; int:<\/span><span>        rows, cols = len(grid), len(grid[0])<\/span><span>        buildings = [<\/span><span>            (r, c)<\/span><span>            for r in range(rows)<\/span><span>            for c in range(cols)<\/span><span>            if grid[r][c] == 1<\/span><span>        ]<\/span><span>        num_buildings = len(buildings)<\/span><span>        if num_buildings == 0:<\/span><span>            return -1<\/span><span><\/span><span>        total_dist = [[0] * cols for _ in range(rows)]<\/span><span>        reach_count = [[0] * cols for _ in range(rows)]<\/span><span>        directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]<\/span><span><\/span><span>        for br, bc in buildings:<\/span><span>            visited = [[False] * cols for _ in range(rows)]<\/span><span>            visited[br][bc] = True<\/span><span>            queue = deque([(br, bc, 0)])<\/span><span>            while queue:<\/span><span>                r, c, d = queue.popleft()<\/span><span>                for dr, dc in directions:<\/span><span>                    nr, nc = r + dr, c + dc<\/span><span>                    if (<\/span><span>                        0 &lt;= nr &lt; rows<\/span><span>                        and 0 &lt;= nc &lt; cols<\/span><span>                        and not visited[nr][nc]<\/span><span>                        and grid[nr][nc] == 0<\/span><span>                    ):<\/span><span>                        visited[nr][nc] = True<\/span><span>                        total_dist[nr][nc] += d + 1<\/span><span>                        reach_count[nr][nc] += 1<\/span><span>                        queue.append((nr, nc, d + 1))<\/span><span><\/span><span>        best = -1<\/span><span>        for r in range(rows):<\/span><span>            for c in range(cols):<\/span><span>                if grid[r][c] == 0 and reach_count[r][c] == num_buildings:<\/span><span>                    if best == -1 or total_dist[r][c] &lt; best:<\/span><span>                        best = total_dist[r][c]<\/span><span><\/span><span>        return best<\/span><span><\/span><span><\/span><span>if __name__ == \"__main__\":<\/span><span>    sol = Solution()<\/span><span>    print(sol.shortestDistance([[1, 0, 2, 0, 1], [0, 0, 0, 0, 0], [0, 0, 1, 0, 0]]))  # 7<\/span><span>    print(sol.shortestDistance([[1, 0]]))                                             # 1<\/span><span>    print(sol.shortestDistance([[1, 1]]))                                             # -1 (no empty land at all)<\/span><\/pre>", "dry": "<p>Use Example 1: <code>grid = [[1,0,2,0,1],[0,0,0,0,0],[0,0,1,0,0]]<\/code>. Buildings: <code>A=(0,0)<\/code>, <code>B=(0,4)<\/code>, <code>C=(2,2)<\/code>. Obstacle at <code>(0,2)<\/code>. <code>num_buildings = 3<\/code>.<\/p><p><strong>BFS from building A=(0,0)<\/strong> (distances to reachable empty cells, <code>X<\/code> = building/obstacle, blank = unreached):<\/p><pre><span>X   1   X   5   X<\/span><span>1   2   3   4   5<\/span><span>2   3   X   5   6<\/span><\/pre><p>(Reading row0: (0,1)=1,(0,3)=5; row1: (1,0)=1,(1,1)=2,(1,2)=3,(1,3)=4,(1,4)=5; row2: (2,0)=2,(2,1)=3,(2,3)=5,(2,4)=6. Path must detour around the obstacle at (0,2) and the building at (2,2).)<\/p><p><strong>BFS from building B=(0,4)<\/strong> (by the grid's left-right symmetry, this mirrors A's result across the vertical center column):<\/p><pre><span>X   5   X   1   X<\/span><span>5   4   3   2   1<\/span><span>6   5   X   1   2<\/span><\/pre><p><strong>BFS from building C=(2,2)<\/strong>: Neighbors of (2,2): (2,1) dist1, (2,3) dist1, (1,2) dist1 (down is out of bounds). From (2,1): (2,0) dist2, (1,1) dist2. From (2,3): (2,4) dist2, (1,3) dist2. From (1,2): (0,2) is an obstacle, skip. From (2,0): (1,0) dist3. From (1,1): (0,1) dist3. From (2,4): (1,4) dist3. From (1,3): (0,3) dist3.<\/p><pre><span>X   3   X   3   X<\/span><span>3   2   1   2   3<\/span><span>2   1   X   1   2<\/span><\/pre><p>Now sum <code>total_dist = A + B + C<\/code> for every empty cell:<\/p><div class=\"scroll\"><table class=\"grid wide\"><tr><th>cell<\/th><th>A<\/th><th>B<\/th><th>C<\/th><th>total_dist<\/th><\/tr><tr><td>(0,1)<\/td><td>1<\/td><td>5<\/td><td>3<\/td><td>9<\/td><\/tr><tr><td>(0,3)<\/td><td>5<\/td><td>1<\/td><td>3<\/td><td>9<\/td><\/tr><tr><td>(1,0)<\/td><td>1<\/td><td>5<\/td><td>3<\/td><td>9<\/td><\/tr><tr><td>(1,1)<\/td><td>2<\/td><td>4<\/td><td>2<\/td><td>8<\/td><\/tr><tr><td>(1,2)<\/td><td>3<\/td><td>3<\/td><td>1<\/td><td>7<\/td><\/tr><tr><td>(1,3)<\/td><td>4<\/td><td>2<\/td><td>2<\/td><td>8<\/td><\/tr><tr><td>(1,4)<\/td><td>5<\/td><td>1<\/td><td>3<\/td><td>9<\/td><\/tr><tr><td>(2,0)<\/td><td>2<\/td><td>6<\/td><td>2<\/td><td>10<\/td><\/tr><tr><td>(2,1)<\/td><td>3<\/td><td>5<\/td><td>1<\/td><td>9<\/td><\/tr><tr><td>(2,3)<\/td><td>5<\/td><td>3<\/td><td>1<\/td><td>9<\/td><\/tr><tr><td>(2,4)<\/td><td>6<\/td><td>2<\/td><td>2<\/td><td>10<\/td><\/tr><\/table><\/div><p>Every empty cell was reached by all 3 buildings (<code>reach_count == 3<\/code> for all of them, since the grid is small and fully connected around the two blockers), so all are eligible. The minimum <code>total_dist<\/code> value in the table is <strong>7<\/strong>, achieved at cell <code>(1,2)<\/code>.<\/p><p>Final answer: <code>7<\/code>, matching Example 1's expected output exactly.<\/p>", "complexity": "<div class=\"li\" style=\"margin-left:0px\">\u2022 Time: O(B * R * C), where <code>B<\/code> is the number of buildings and <code>R * C<\/code> is the grid size \u2014 one full BFS per building.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Space: O(R * C) for <code>total_dist<\/code>, <code>reach_count<\/code>, the per-BFS <code>visited<\/code> grid, and the BFS queue.<\/div>", "takeaways": "<h3>Takeaways<\/h3><div class=\"li\" style=\"margin-left:0px\">\u2022 When a problem has multiple distinguished \"sources\" but requires information about *each source individually* (not just \"distance to nearest source,\" as in 01 Matrix), you can't merge them into one BFS \u2014 instead run one BFS <strong>per source<\/strong> and aggregate the per-source results into shared accumulator grids (<code>total_dist<\/code>, <code>reach_count<\/code> here). This is a common and important variant of the multi-source BFS pattern: \"BFS from each source separately, then combine,\" rather than \"BFS from all sources at once.\"<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 The <code>reach_count[r][c] == num_buildings<\/code> check is essential and easy to forget \u2014 without it, a cell that only some buildings can reach (e.g., isolated by obstacles from a subset of buildings) could be wrongly selected as the \"minimum,\" when it's actually infeasible as a universal meeting point.<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Common mistake: reusing a single global <code>visited<\/code> grid across all buildings' BFS runs \u2014 each building's BFS must use its <strong>own fresh<\/strong> <code>visited<\/code> grid, since different buildings may legitimately reach the same empty cell (that's the whole point \u2014 we're summing per-building distances to the same cell).<\/div><div class=\"li\" style=\"margin-left:0px\">\u2022 Related/variant problems to try next: <strong>01 Matrix<\/strong> and <strong>Rotting Oranges<\/strong> (see easy.md and medium.md in this folder \u2014 both single combined-source BFS runs, contrasted with this problem's per-source-then-aggregate approach), and <strong>Walls and Gates<\/strong> (LeetCode #286) as another direct application of the simpler combined multi-source BFS skeleton.<\/div>"}], "43_multi_source_bfs-done", MORE);
+</script>
+</body>
+</html>
